@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -14,6 +20,7 @@ class ExpenseManagementScreen extends StatefulWidget {
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _newExpenseSectionKey = GlobalKey();
 
   final amountController = TextEditingController();
   final paidController = TextEditingController();
@@ -444,6 +451,75 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
     });
   }
 
+  Future<void> generateExpenseReceipt(int id) async {
+    final doc = pw.Document();
+    final dateText = DateFormat('dd MMM yyyy').format(expenseDate);
+    final receiptNo = 'EXP-$id';
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(36),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Center(
+              child: pw.Text(
+                'EXPENSE RECEIPT',
+                style: pw.TextStyle(
+                  fontSize: 22,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ),
+            pw.SizedBox(height: 22),
+            pw.Text('Receipt Number: $receiptNo'),
+            pw.Text('Date: $dateText'),
+            pw.Divider(),
+            pw.Text('Expense: $expenseType'),
+            pw.Text('Category: $mainCategory / $typeCategory'),
+            pw.Text(
+                'Paid To: ${vendorController.text.trim().isEmpty ? "—" : vendorController.text.trim()}'),
+            pw.Text('Payment Method: $paymentMethod'),
+            pw.Text('Payment Status: $paymentStatus'),
+            pw.SizedBox(height: 12),
+            pw.Text(
+              'Total Amount: Rs. ${amount.toStringAsFixed(2)}',
+              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 8),
+            pw.Text(
+                'Paid Amount: Rs. ${paidAmountForReceipt().toStringAsFixed(2)}'),
+            pw.Text(
+                'Remaining: Rs. ${remainingForReceipt().toStringAsFixed(2)}'),
+            if (descriptionController.text.trim().isNotEmpty) ...[
+              pw.SizedBox(height: 12),
+              pw.Text('Notes: ${descriptionController.text.trim()}'),
+            ],
+            pw.Spacer(),
+            pw.Divider(),
+            pw.Center(child: pw.Text('Computer-generated expense receipt')),
+          ],
+        ),
+      ),
+    );
+
+    final directory = await getApplicationDocumentsDirectory();
+    final receiptDir = Directory('${directory.path}/ExpenseReceipts');
+    await receiptDir.create(recursive: true);
+    final file = File('${receiptDir.path}/$receiptNo.pdf');
+    await file.writeAsBytes(await doc.save());
+  }
+
+  double paidAmountForReceipt() {
+    if (paymentStatus == 'Paid') return amount;
+    if (paymentStatus == 'Unpaid') return 0;
+    return paid;
+  }
+
+  double remainingForReceipt() =>
+      (amount - paidAmountForReceipt()).clamp(0, double.infinity);
+
   Future<void> saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -464,7 +540,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
 
     try {
       if (editingExpenseId == null) {
-        await AppDatabase.instance.saveExpense(
+        final newExpenseId = await AppDatabase.instance.saveExpense(
           category: '$mainCategory / $typeCategory',
           title: expenseType,
           amount: amount,
@@ -480,6 +556,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           frequency: frequency,
           attachmentPath: attachmentPath,
         );
+        await generateExpenseReceipt(newExpenseId);
       } else {
         await AppDatabase.instance.updateExpense(
           id: editingExpenseId!,
@@ -498,6 +575,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           frequency: frequency,
           attachmentPath: attachmentPath,
         );
+        await generateExpenseReceipt(editingExpenseId!);
       }
 
       await loadExpenseHistory();
@@ -561,6 +639,18 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       expenseDate = parsedDate ?? DateTime.now();
       selectedSection = 'New Expense';
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final targetContext = _newExpenseSectionKey.currentContext;
+      if (targetContext != null) {
+        Scrollable.ensureVisible(
+          targetContext,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+          alignment: 0,
+        );
+      }
+    });
   }
 
   @override
@@ -616,6 +706,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             Form(
               key: _formKey,
               child: Column(
+                key: _newExpenseSectionKey,
                 children: [
                   formCard(
                     title: 'New Expense',
@@ -865,6 +956,22 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                 ],
               ),
             ),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: saveExpense,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 42),
+                  backgroundColor: const Color(0xFF173F73),
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  editingExpenseId == null ? 'Save Expense' : 'Update Expense',
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            historySection(),
           ] else if (selectedSection == 'Expense History') ...[
             historySection(),
           ] else if (selectedSection == 'Expense Reports') ...[
@@ -971,28 +1078,147 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
     );
   }
 
+  Future<File?> _expenseReceiptFile(Map<String, dynamic> record) async {
+    final id = record['id'];
+    if (id == null) return null;
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File('${directory.path}/ExpenseReceipts/EXP-$id.pdf');
+    return await file.exists() ? file : null;
+  }
+
   void viewExpense(Map<String, dynamic> record) {
+    final id = record['id'];
+    final title =
+        (record['expense_type'] ?? record['title'] ?? 'Expense').toString();
+    final main =
+        (record['main_category'] ?? record['category'] ?? '—').toString();
+    final sub = (record['expense_type_category'] ?? '—').toString();
+    final type = (record['expense_type'] ?? '—').toString();
+    final date = DateTime.tryParse((record['expense_date'] ?? '').toString());
+    final dateText =
+        date == null ? '—' : DateFormat('dd MMM yyyy').format(date);
+    final vendor = (record['paid_to'] ?? '').toString();
+    final method = (record['payment_method'] ?? '—').toString();
+    final status = (record['payment_status'] ?? 'Unpaid').toString();
+    final total = (record['amount'] as num?)?.toDouble() ?? 0;
+    final paidValue = (record['paid_amount'] as num?)?.toDouble() ?? 0;
+    final remainingValue = (total - paidValue).clamp(0, double.infinity);
+    final notes = (record['description'] ?? '').toString();
+
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Expense Details'),
         content: SingleChildScrollView(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            children: record.entries.map((entry) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 7),
-                child: Text(
-                    '${entry.key.replaceAll('_', ' ')}: ${entry.value ?? '—'}'),
-              );
-            }).toList(),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _viewDetailRow('Receipt No.', id == null ? '—' : 'EXP-$id'),
+              _viewDetailRow('Expense Name', title),
+              _viewDetailRow('Main Category', main),
+              _viewDetailRow('Type Category', sub),
+              _viewDetailRow('Expense Type', type),
+              _viewDetailRow('Date', dateText),
+              _viewDetailRow('Paid To', vendor.isEmpty ? '—' : vendor),
+              _viewDetailRow('Payment Method', method),
+              _viewDetailRow('Payment Status', status),
+              const Divider(height: 22),
+              _viewDetailRow(
+                'Total Amount',
+                'Rs. ${total.toStringAsFixed(2)}',
+                bold: true,
+              ),
+              _viewDetailRow(
+                'Paid Amount',
+                'Rs. ${paidValue.toStringAsFixed(2)}',
+              ),
+              _viewDetailRow(
+                'Remaining',
+                'Rs. ${remainingValue.toStringAsFixed(2)}',
+              ),
+              if (notes.isNotEmpty) ...[
+                const Divider(height: 22),
+                const Text(
+                  'Notes',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(notes),
+              ],
+            ],
           ),
         ),
         actions: [
           TextButton(
+            onPressed: () async {
+              final file = await _expenseReceiptFile(record);
+              if (!dialogContext.mounted) return;
+              if (file == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Receipt PDF is not available yet.'),
+                  ),
+                );
+                return;
+              }
+              await Printing.layoutPdf(
+                onLayout: (_) async => file.readAsBytes(),
+              );
+            },
+            child: const Text('View Receipt PDF'),
+          ),
+          TextButton(
+            onPressed: () async {
+              final file = await _expenseReceiptFile(record);
+              if (!dialogContext.mounted) return;
+              if (file == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Receipt PDF is not available yet.'),
+                  ),
+                );
+                return;
+              }
+              await Share.shareXFiles(
+                [XFile(file.path)],
+                text: 'Expense Receipt EXP-$id',
+              );
+            },
+            child: const Text('Share'),
+          ),
+          TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _viewDetailRow(String label, String value, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 5,
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
+            ),
+          ),
+          Expanded(
+            flex: 6,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),
