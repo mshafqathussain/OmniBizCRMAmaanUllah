@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/dashboard/dashboard_screen.dart' as approved_dashboard;
 import 'screens/expenses/expense_management_screen.dart';
 import 'screens/products/product_management_screen.dart';
 import 'screens/sales/new_sale_screen.dart';
@@ -54,9 +54,15 @@ class OmniBizCRM extends StatelessWidget {
           ),
         ),
       ),
-      home: NewDashboardScreen(
-        modules: modules,
-        onOpenModule: (context, module) => openModule(context, module),
+      home: Builder(
+        builder: (homeContext) => approved_dashboard.DashboardScreen(
+          onNewOrder: () => openModuleByName(homeContext, 'New Sale'),
+          onNewSale: () => openModuleByName(homeContext, 'New Sale'),
+          onNewPurchase: () =>
+              openModuleByName(homeContext, 'Purchase & Purchase Return'),
+          onAddExpense: () => openModuleByName(homeContext, 'Expenses'),
+          onOpenModule: (name) => openModuleByName(homeContext, name),
+        ),
       ),
     );
   }
@@ -829,6 +835,19 @@ void openModule(BuildContext context, AppModule module) {
   );
 }
 
+void openModuleByName(BuildContext context, String name) {
+  for (final module in modules) {
+    if (module.name == name) {
+      openModule(context, module);
+      return;
+    }
+  }
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('$name module nahi mila')),
+  );
+}
+
 class ModuleScreen extends StatelessWidget {
   final AppModule module;
   const ModuleScreen({super.key, required this.module});
@@ -953,9 +972,13 @@ class _OmniSplashScreenState extends State<OmniSplashScreen>
           transitionDuration: const Duration(milliseconds: 500),
           pageBuilder: (_, animation, __) => FadeTransition(
             opacity: animation,
-            child: NewDashboardScreen(
-              modules: modules,
-              onOpenModule: (context, module) => openModule(context, module),
+            child: approved_dashboard.DashboardScreen(
+              onNewOrder: () => openModuleByName(context, 'New Sale'),
+              onNewSale: () => openModuleByName(context, 'New Sale'),
+              onNewPurchase: () =>
+                  openModuleByName(context, 'Purchase & Purchase Return'),
+              onAddExpense: () => openModuleByName(context, 'Expenses'),
+              onOpenModule: (name) => openModuleByName(context, name),
             ),
           ),
         ),
