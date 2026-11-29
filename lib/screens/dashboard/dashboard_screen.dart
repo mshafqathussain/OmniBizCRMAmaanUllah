@@ -1,498 +1,707 @@
 import 'package:flutter/material.dart';
-import '../products/product_management_screen.dart';
 import '../../database/app_database.dart';
 
-class NewDashboardScreen extends StatefulWidget {
-  final List<dynamic> modules;
-  final void Function(BuildContext, dynamic) onOpenModule;
+typedef DashboardAction = void Function();
+typedef DashboardModuleAction = void Function(String module);
+typedef DashboardSaleAction = void Function(Map<String, dynamic> sale);
 
-  const NewDashboardScreen({
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({
     super.key,
-    required this.modules,
-    required this.onOpenModule,
+    this.onNewOrder,
+    this.onNewSale,
+    this.onNewPurchase,
+    this.onAddExpense,
+    this.onOpenModule,
+    this.onViewSale,
+    this.onEditSale,
+    this.onDeleteSale,
   });
 
+  final DashboardAction? onNewOrder;
+  final DashboardAction? onNewSale;
+  final DashboardAction? onNewPurchase;
+  final DashboardAction? onAddExpense;
+  final DashboardModuleAction? onOpenModule;
+  final DashboardSaleAction? onViewSale;
+  final DashboardSaleAction? onEditSale;
+  final DashboardSaleAction? onDeleteSale;
+
   @override
-  State<NewDashboardScreen> createState() => _NewDashboardScreenState();
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _NewDashboardScreenState extends State<NewDashboardScreen> {
-  String period = 'Today';
-  late Future<Map<String, dynamic>> dashboardData;
-
-  static const bg = Color(0xFF0B1220);
-  static const panel = Color(0xFF172337);
-  static const muted = Color(0xFF94A3B8);
-  static const accent = Color(0xFF41D6B5);
+class _DashboardScreenState extends State<DashboardScreen> {
+  static const Color navy = Color(0xFF173F73);
+  static const Color page = Color(0xFFF3F5F8);
+  Map<String, dynamic> allSummary = {};
+  Map<String, dynamic> todaySummary = {};
+  List<Map<String, dynamic>> bills = [];
+  bool loading = true;
+  bool historyLoading = true;
+  String filter = 'All';
+  String search = '';
 
   @override
   void initState() {
     super.initState();
-    dashboardData = loadData();
+    loadDashboard();
   }
 
-  Future<Map<String, dynamic>> loadData() async {
-    final db = await AppDatabase.instance.database;
-    final today = await AppDatabase.instance.getDashboardSummary(
-      period: 'Today',
-    );
-    final selected = await AppDatabase.instance.getDashboardSummary(
-      period: period,
-    );
-    final all = await AppDatabase.instance.getDashboardSummary(
-      period: 'All Time',
-    );
-
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day).toIso8601String();
-    final end = DateTime(now.year, now.month, now.day)
-        .add(const Duration(days: 1)).toIso8601String();
-
-    final collection = await db.rawQuery('''
-      SELECT COALESCE(SUM(amount), 0) AS total
-      FROM payments
-      WHERE payment_date >= ? AND payment_date < ?
-    ''', [start, end]);
-
-    final suppliers = await db.rawQuery('''
-      SELECT COUNT(*) AS total,
-             COALESCE(SUM(balance), 0) AS balance
-      FROM suppliers
-    ''');
-
-    final bills = await db.rawQuery('''
-      SELECT sales.id, sales.bill_number, sales.sale_date,
-             sales.total, sales.paid, sales.remaining,
-             sales.payment_status,
-             COALESCE(customers.name, 'Walk-in Customer') AS customer_name
-      FROM sales
-      LEFT JOIN customers ON customers.id = sales.customer_id
-      ORDER BY sales.id DESC
-      LIMIT 10
-    ''');
-
-    final credit = await db.rawQuery('''
-      SELECT COALESCE(SUM(total), 0) AS total
-      FROM sales WHERE remaining > 0
-    ''');
-
-    return {
-      'today': today,
-      'selected': selected,
-      'all': all,
-      'collection': (collection.first['total'] as num).toDouble(),
-      'suppliers': suppliers.first['total'],
-      'supplierBalance': (suppliers.first['balance'] as num).toDouble(),
-      'bills': bills,
-      'credit': (credit.first['total'] as num).toDouble(),
-    };
-  }
-
-  String money(dynamic value) {
-    if (value == null) return 'Rs. —';
-    final n = (value as num).toDouble();
-    return 'Rs. ${n.toStringAsFixed(0)}';
-  }
-
-  void refresh() {
-    setState(() {
-      dashboardData = loadData();
-    });
-  }
-
-  void openNamedModule(String name) {
-    final matches = widget.modules.where((m) => m.name == name);
-    if (matches.isNotEmpty) {
-      widget.onOpenModule(context, matches.first);
+  Future<void> loadDashboard() async {
+    if (mounted) setState(() => loading = true);
+    try {
+      final all =
+          await AppDatabase.instance.getDashboardSummary(period: 'All Time');
+      final today =
+          await AppDatabase.instance.getDashboardSummary(period: 'Today');
+      if (!mounted) return;
+      setState(() {
+        allSummary = all;
+        todaySummary = today;
+        loading = false;
+      });
+      await loadBills();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      message('Dashboard data load nahi ho saka: $e');
     }
   }
 
-  Widget heading(String text) => Padding(
-    padding: const EdgeInsets.only(top: 5, bottom: 3),
-    child: Text(text, style: const TextStyle(
-      color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold,
-    )),
-  );
-
-  Widget overviewCard(
-    String title, String value, IconData icon, Color color,
-  ) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => openNamedModule(title),
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: panel,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF26364C)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(.15),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, color: color, size: 21),
-              ),
-              const Spacer(),
-              const Icon(Icons.chevron_right, color: muted, size: 18),
-            ]),
-            const SizedBox(height: 13),
-            Text(value, style: const TextStyle(
-              color: Colors.white, fontSize: 17,
-              fontWeight: FontWeight.bold,
-            )),
-            const SizedBox(height: 4),
-            Text(title, style: const TextStyle(
-              color: Color(0xFFCBD5E1), fontSize: 11,
-            )),
-          ],
-        ),
-      ),
-    );
+  Future<void> loadBills() async {
+    if (mounted) setState(() => historyLoading = true);
+    try {
+      final db = await AppDatabase.instance.database;
+      final rows = await db.rawQuery(
+        'SELECT s.id, s.bill_number, s.sale_date, s.total, s.paid, '
+        's.remaining, s.payment_status, s.reference_number, s.notes, '
+        's.customer_id, COALESCE(c.name, "Walk-in Customer") AS customer_name '
+        'FROM sales s LEFT JOIN customers c ON c.id = s.customer_id '
+        'ORDER BY s.id DESC LIMIT 100',
+      );
+      if (!mounted) return;
+      setState(() {
+        bills = rows;
+        historyLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => historyLoading = false);
+      message('Billing history load nahi hui: $e');
+    }
   }
 
-  Widget quickAction(String title, IconData icon, String module) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(13),
-      onTap: () {
-        if (title == 'Add Product') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const ProductFormScreen(),
-            ),
-          );
-        } else {
-          openNamedModule(module);
-        }
-      },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 70),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: panel,
-          borderRadius: BorderRadius.circular(13),
+  void message(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  String money(dynamic value) =>
+      'Rs. ${((value as num?)?.toDouble() ?? 0).toStringAsFixed(2)}';
+
+  String dateText(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return value?.toString() ?? 'Date unavailable';
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  List<Map<String, dynamic>> get filteredBills => bills.where((bill) {
+        final status = (bill['payment_status'] ?? 'Unpaid').toString();
+        final matchesFilter =
+            filter == 'All' || status.toLowerCase() == filter.toLowerCase();
+        final q = search.trim().toLowerCase();
+        final matchesSearch = q.isEmpty ||
+            (bill['bill_number'] ?? '').toString().toLowerCase().contains(q) ||
+            (bill['customer_name'] ?? '').toString().toLowerCase().contains(q);
+        return matchesFilter && matchesSearch;
+      }).toList();
+
+  void runAction(DashboardAction? action, String name) {
+    if (action != null) {
+      action();
+    } else {
+      message('$name navigation Main Menu ke saath connect karna baqi hai.');
+    }
+  }
+
+  void openModule(String name) {
+    if (widget.onOpenModule != null) {
+      widget.onOpenModule!(name);
+    } else {
+      message('$name navigation Main Menu ke saath connect karna baqi hai.');
+    }
+  }
+
+  Future<void> confirmDelete(Map<String, dynamic> bill) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Billing Record?'),
+        content: Text(
+          'Invoice ${bill['bill_number']} delete karne se stock aur payments mutasir ho sakte hain. Safe deletion existing sale workflow se honi chahiye.',
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: accent, size: 25),
-            const SizedBox(height: 8),
-            Text(title, textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 11)),
-          ],
-        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue'),
+          ),
+        ],
       ),
     );
+    if (ok != true || !mounted) return;
+    if (widget.onDeleteSale == null) {
+      message('Delete handler connect nahi hua; record delete nahi kiya gaya.');
+      return;
+    }
+    widget.onDeleteSale!(bill);
+    await loadDashboard();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: page,
       appBar: AppBar(
-        backgroundColor: bg,
-        foregroundColor: Colors.white,
-        title: const Text('OmniBizCRM',
-          style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        foregroundColor: navy,
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('OmniBizCRM', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('Business Management System',
+                style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+          ],
+        ),
         actions: [
+          IconButton(onPressed: loadDashboard, icon: const Icon(Icons.refresh)),
           IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () => openNamedModule('Customer Notifications'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: refresh,
-          ),
+              onPressed: () => message('Notifications'),
+              icon: const Icon(Icons.notifications_none)),
         ],
       ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: dashboardData,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text('Database error: ${snapshot.error}',
-                style: const TextStyle(color: Colors.redAccent)),
-            ));
-          }
-
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final data = snapshot.data!;
-          final today = data['today'] as Map<String, dynamic>;
-          final selected = data['selected'] as Map<String, dynamic>;
-          final all = data['all'] as Map<String, dynamic>;
-
-          final cards = <Map<String, dynamic>>[
-            {'n':'Total Sale','v':money(selected['sales']),'i':Icons.trending_up,'c':Colors.blue},
-            {'n':'Total Products','v':'${selected['products']}','i':Icons.inventory_2,'c':Colors.purple},
-            {'n':'Total Stock Value','v':money(selected['stockValue']),'i':Icons.warehouse,'c':Colors.teal},
-            {'n':'Total Outstanding Balance','v':money(all['remaining']),'i':Icons.account_balance_wallet,'c':Colors.red},
-            {'n':'Total Amount Received','v':money(all['paid']),'i':Icons.payments,'c':Colors.green},
-            {'n':"Today's Collection",'v':money(data['collection']),'i':Icons.handshake,'c':Colors.cyan},
-            {'n':"Today's Credit",'v':money(today['remaining']),'i':Icons.menu_book,'c':Colors.orange},
-            {'n':'Total Customers','v':'${selected['customers']}','i':Icons.people,'c':Colors.blueAccent},
-            {'n':"Today's Expenses",'v':money(today['expenses']),'i':Icons.receipt_long,'c':Colors.deepOrange},
-            {'n':"Today's Profit",'v':money(today['profit']),'i':Icons.show_chart,'c':Colors.lightGreen},
-            {'n':'Total Purchases','v':'—','i':Icons.shopping_bag,'c':Colors.purpleAccent},
-            {'n':'Cash in Hand','v':'—','i':Icons.wallet,'c':Colors.amber},
-            {'n':'Bank Balance','v':'—','i':Icons.account_balance,'c':Colors.lightBlue},
-            {'n':'Cash Sales','v':'—','i':Icons.money,'c':Colors.green},
-            {'n':'Credit Sales','v':money(data['credit']),'i':Icons.book,'c':Colors.pink},
-            {'n':'Total Suppliers','v':'${data['suppliers']}','i':Icons.local_shipping,'c':Colors.blueGrey},
-            {'n':'Pending Payments','v':money(data['supplierBalance']),'i':Icons.pending_actions,'c':Colors.redAccent},
-          ];
-
-          final actions = <Map<String, dynamic>>[
-            {'n':'New Sale','i':Icons.point_of_sale,'m':'New Sale'},
-            {'n':'Add Customer','i':Icons.person_add,'m':'Customers'},
-            {'n':'Add Product','i':Icons.add_box,'m':'Products'},
-            {'n':'Add Expense','i':Icons.receipt,'m':'Expenses'},
-            {'n':'Cash Book','i':Icons.menu_book,'m':'Accounting & Cashbook'},
-            {'n':'New Ledger','i':Icons.menu_book,'m':'Khata'},
-            {'n':'Earning & Summary','i':Icons.bar_chart,'m':'Reports & Profit & Loss'},
-            {'n':'Scan Barcode','i':Icons.qr_code_scanner,'m':'Barcode Generate & Labels'},
-            {'n':'Reports','i':Icons.bar_chart,'m':'Reports & Profit & Loss'},
-          ];
-
-          final hiddenDashboardModules = {
-            'Discounts & Taxes',
-            'Customer Notifications',
-            'Bills & Printers',
-            'Barcode Generate & Labels',
-            'Security & Permissions',
-            'Languages',
-            'Support',
-            'Subscription & License',
-            'Packages & Subscription',
-            'Backup & Restore',
-          };
-          final dashboardModules = widget.modules
-              .where((module) =>
-                  !hiddenDashboardModules.contains(module.name))
-              .toList();
-
-          return RefreshIndicator(
-            onRefresh: () async => refresh(),
-            child: ListView(
-              padding: const EdgeInsets.all(10),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF123B42),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('WELCOME TO OMNIBIZCRM',
-                        style: TextStyle(color: Color(0xFF7EEAD5), fontSize: 11)),
-                      SizedBox(height: 7),
-                      Text('Your Business, Your Control',
-                        style: TextStyle(color: Colors.white,
-                          fontSize: 19, fontWeight: FontWeight.bold)),
-                      Text('Manage your complete business in one place',
-                        style: TextStyle(color: Color(0xFFC1E7E1), fontSize: 12)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: panel, borderRadius: BorderRadius.circular(16)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text("Today's Sale",
-                        style: TextStyle(color: Colors.white, fontSize: 16,
-                          fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 10),
-                      Text(money(selected['sales']),
-                        style: const TextStyle(color: Colors.white,
-                          fontSize: 23, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 12),
-                      Wrap(spacing: 5, children: [
-                        for (final p in ['Today','Weekly','Monthly','Year','All Time'])
-                          ChoiceChip(
-                            label: Text(p, style: const TextStyle(fontSize: 11)),
-                            selected: period == p,
-                            onSelected: (_) {
-                              setState(() {
-                                period = p;
-                                dashboardData = loadData();
-                              });
-                            },
-                          ),
-                      ]),
-                    ],
-                  ),
-                ),
-                heading('Business Overview'),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: cards.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2, mainAxisSpacing: 9,
-                    crossAxisSpacing: 9, childAspectRatio: 1.55,
-                  ),
-                  itemBuilder: (_, i) {
-                    final c = cards[i];
-                    return overviewCard(c['n'], c['v'], c['i'], c['c']);
-                  },
-                ),
-                heading('Quick Actions'),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: actions.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4, mainAxisSpacing: 8,
-                    crossAxisSpacing: 8, childAspectRatio: 1.15,
-                  ),
-                  itemBuilder: (_, i) {
-                    final a = actions[i];
-                    return quickAction(a['n'], a['i'], a['m']);
-                  },
-                ),
-                Row(children: [
-                  Expanded(child: heading('Main Menu')),
-                  const Text('39 Modules',
-                    style: TextStyle(color: accent, fontSize: 12)),
-                ]),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: dashboardModules.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.0,
-                  ),
-                  itemBuilder: (_, i) {
-                    final module = dashboardModules[i];
-                    return InkWell(
-                      onTap: () => widget.onOpenModule(context, module),
+      body: RefreshIndicator(
+        onRefresh: loadDashboard,
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            section(
+                'Dashboard',
+                const Text('Welcome to your business overview',
+                    style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+            const SizedBox(height: 10),
+            section(
+                'Business Overview',
+                loading
+                    ? const Loader()
+                    : GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 9,
+                        mainAxisSpacing: 9,
+                        childAspectRatio: 1.62,
+                        children: [
+                          metric(
+                              'Total Sales',
+                              money(allSummary['sales']),
+                              Icons.trending_up,
+                              const Color(0xFF2563EB),
+                              const Color(0xFFEFF6FF)),
+                          metric(
+                              'Total Expenses',
+                              money(allSummary['expenses']),
+                              Icons.account_balance_wallet_outlined,
+                              const Color(0xFFEA580C),
+                              const Color(0xFFFFF7ED)),
+                          metric(
+                              'Net Profit',
+                              money(allSummary['profit']),
+                              Icons.analytics_outlined,
+                              const Color(0xFF16A34A),
+                              const Color(0xFFF0FDF4)),
+                          metric(
+                              'Receivables',
+                              money(allSummary['remaining']),
+                              Icons.handshake_outlined,
+                              const Color(0xFF7C3AED),
+                              const Color(0xFFF5F3FF)),
+                          metric(
+                              'Total Purchases',
+                              'Rs. 0',
+                              Icons.shopping_bag_outlined,
+                              const Color(0xFF0891B2),
+                              const Color(0xFFECFEFF)),
+                          metric(
+                              'Total Customers',
+                              '${allSummary['customers'] ?? 0}',
+                              Icons.people_outline,
+                              const Color(0xFFDB2777),
+                              const Color(0xFFFDF2F8)),
+                        ],
+                      )),
+            const SizedBox(height: 10),
+            section(
+                'Quick Actions',
+                Column(children: [
+                  Material(
+                    color: const Color(0xFF16A34A),
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: panel,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(module.icon, color: accent, size: 26),
-                            const SizedBox(height: 6),
-                            Text(
-                              module.displayName,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ],
-                        ),
+                      onTap: () => runAction(widget.onNewOrder, 'New Order'),
+                      child: const Padding(
+                        padding: EdgeInsets.all(15),
+                        child: Row(children: [
+                          Icon(Icons.add_circle_outline,
+                              color: Colors.white, size: 30),
+                          SizedBox(width: 12),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text('New Order',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 17)),
+                                Text('Create a new customer order',
+                                    style: TextStyle(
+                                        color: Color(0xFFDBEAFE),
+                                        fontSize: 11)),
+                              ])),
+                          Icon(Icons.chevron_right, color: Colors.white),
+                        ]),
                       ),
-                    );
-                  },
-                ),
-                heading('Quick Summary'),
-                Container(
-                  padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
-                    color: panel, borderRadius: BorderRadius.circular(15)),
-                  child: Column(children: [
-                    summaryRow('Total Credit', money(all['sales'])),
-                    summaryRow('Total Collection', money(all['paid'])),
-                    summaryRow('Total Outstanding Balance', money(all['remaining'])),
-                  ]),
-                ),
-                heading('Complete Bill History'),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: panel, borderRadius: BorderRadius.circular(15)),
-                  child: Column(
-                    children: [
-                      Row(children: [
-                        const Expanded(child: Text('Recent Bills',
-                          style: TextStyle(color: Colors.white,
-                            fontWeight: FontWeight.bold))),
-                        TextButton(
-                          onPressed: () => openNamedModule('Bills & Printers'),
-                          child: const Text('View All'),
-                        ),
-                      ]),
-                      if ((data['bills'] as List).isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(18),
-                          child: Text('No bill records yet',
-                            style: TextStyle(color: muted)),
-                        ),
-                      for (final bill in data['bills'])
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 7),
-                          decoration: const BoxDecoration(
-                            border: Border(bottom: BorderSide(color: Color(0xFF334155)))),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                Expanded(child: Text('${bill['bill_number']}',
-                                  style: const TextStyle(color: Colors.white,
-                                    fontWeight: FontWeight.bold))),
-                                Text(money(bill['total']),
-                                  style: const TextStyle(color: Colors.white)),
-                              ]),
-                              const SizedBox(height: 4),
-                              Text('${bill['customer_name']} • ${bill['sale_date']}',
-                                style: const TextStyle(color: muted, fontSize: 11)),
-                              const SizedBox(height: 4),
-                              Text('Paid: ${money(bill['paid'])}   Remaining: ${money(bill['remaining'])}   ${bill['payment_status']}',
-                                style: const TextStyle(color: Color(0xFF7EEAD5), fontSize: 11)),
-                            ],
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 22),
-                const Center(child: Text('OmniBizCRM • Business Management',
-                  style: TextStyle(color: muted, fontSize: 11))),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 9),
+                  Row(children: [
+                    Expanded(
+                        child: quick('New Sale', Icons.shopping_cart_outlined,
+                            () => runAction(widget.onNewSale, 'New Sale'))),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: quick('Purchase', Icons.inventory_2_outlined,
+                            () => runAction(widget.onNewPurchase, 'Purchase'))),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: quick(
+                            'Add Expense',
+                            Icons.receipt_long_outlined,
+                            () =>
+                                runAction(widget.onAddExpense, 'Add Expense'))),
+                  ]),
+                ])),
+            const SizedBox(height: 10),
+            section(
+                'Business Modules',
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 1.05,
+                  children: const [
+                    ModuleData('Customers', Icons.people_outline),
+                    ModuleData('Suppliers', Icons.local_shipping_outlined),
+                    ModuleData('Products', Icons.inventory_2_outlined),
+                    ModuleData('Inventory', Icons.warehouse_outlined),
+                    ModuleData('Orders', Icons.assignment_outlined),
+                    ModuleData('Billing', Icons.receipt_long_outlined),
+                    ModuleData('Reports', Icons.bar_chart_outlined),
+                    ModuleData('Collections', Icons.payments_outlined),
+                    ModuleData(
+                        'Payments', Icons.account_balance_wallet_outlined),
+                    ModuleData('Expenses', Icons.receipt_outlined),
+                    ModuleData('Profit', Icons.pie_chart_outline),
+                    ModuleData('History', Icons.history),
+                    ModuleData('Categories', Icons.sell_outlined),
+                    ModuleData('Stock', Icons.stacked_bar_chart),
+                    ModuleData('Settings', Icons.settings_outlined),
+                  ]
+                      .map((m) => ModuleTile(
+                          title: m.title,
+                          icon: m.icon,
+                          onTap: () => openModule(m.title)))
+                      .toList(),
+                )),
+            const SizedBox(height: 10),
+            section(
+                "Today's Summary",
+                loading
+                    ? const Loader()
+                    : Column(children: [
+                        summaryRow(
+                            'Total Orders', '—', Icons.assignment_outlined),
+                        const Divider(height: 17),
+                        summaryRow('Sales Transactions', '—',
+                            Icons.shopping_cart_outlined),
+                        const Divider(height: 17),
+                        summaryRow(
+                            'Payments Received',
+                            money(todaySummary['paid']),
+                            Icons.payments_outlined),
+                        const Divider(height: 17),
+                        summaryRow(
+                            'Expenses Today',
+                            money(todaySummary['expenses']),
+                            Icons.receipt_outlined),
+                      ])),
+            const SizedBox(height: 10),
+            section(
+                'Total Billing History',
+                Column(children: [
+                  TextField(
+                    decoration: InputDecoration(
+                      hintText: 'Search invoice / customer...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: const Color(0xFFF1F5F9),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none),
+                    ),
+                    onChanged: (v) => setState(() => search = v),
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                        children: ['All', 'Paid', 'Unpaid', 'Partial']
+                            .map((v) => Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    label: Text(v),
+                                    selected: filter == v,
+                                    onSelected: (_) =>
+                                        setState(() => filter = v),
+                                    selectedColor: const Color(0xFFE4EEFA),
+                                  ),
+                                ))
+                            .toList()),
+                  ),
+                  const SizedBox(height: 8),
+                  if (historyLoading)
+                    const Loader()
+                  else if (filteredBills.isEmpty)
+                    const Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Text('No billing records found.',
+                            style: TextStyle(color: Colors.blueGrey)))
+                  else
+                    ...filteredBills.map(billingCard),
+                ])),
+            const SizedBox(height: 12),
+            bottomNavigation(),
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
     );
   }
 
-  Widget summaryRow(String title, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(children: [
-        Expanded(child: Text(title,
-          style: const TextStyle(color: Color(0xFFE2E8F0)))),
-        Text(value, style: const TextStyle(color: Colors.white,
-          fontWeight: FontWeight.bold)),
+  Widget section(String title, Widget child) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(13),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x08000000), blurRadius: 5, offset: Offset(0, 2))
+          ],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: const TextStyle(
+                  color: navy, fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 11),
+          child,
+        ]),
+      );
+
+  Widget metric(
+          String title, String value, IconData icon, Color color, Color bg) =>
+      Container(
+        padding: const EdgeInsets.all(11),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(children: [
+                Icon(icon, color: color, size: 19),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: Text(title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.blueGrey, fontSize: 11))),
+              ]),
+              const SizedBox(height: 7),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value,
+                      style: const TextStyle(
+                          color: navy,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 17))),
+            ]),
+      );
+
+  Widget quick(String title, IconData icon, VoidCallback onTap) => Material(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            child: Column(children: [
+              Icon(icon, color: navy, size: 22),
+              const SizedBox(height: 5),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: Color(0xFF334155),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget summaryRow(String title, String value, IconData icon) =>
+      Row(children: [
+        Icon(icon, color: navy, size: 19),
+        const SizedBox(width: 9),
+        Expanded(
+            child: Text(title,
+                style: const TextStyle(color: Colors.blueGrey, fontSize: 12))),
+        Text(value,
+            style: const TextStyle(
+                color: navy, fontWeight: FontWeight.bold, fontSize: 12)),
+      ]);
+
+  Widget billingCard(Map<String, dynamic> bill) {
+    final status = (bill['payment_status'] ?? 'Unpaid').toString();
+    final color = status.toLowerCase() == 'paid'
+        ? const Color(0xFF15803D)
+        : status.toLowerCase() == 'partial'
+            ? const Color(0xFFB45309)
+            : const Color(0xFFDC2626);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(11)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+              child: Text((bill['bill_number'] ?? 'Invoice').toString(),
+                  style: const TextStyle(
+                      color: navy, fontWeight: FontWeight.bold))),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+                color: color.withOpacity(.10),
+                borderRadius: BorderRadius.circular(20)),
+            child: Text(status,
+                style: TextStyle(
+                    color: color, fontSize: 10, fontWeight: FontWeight.bold)),
+          ),
+        ]),
+        const SizedBox(height: 5),
+        Text('Customer: ${bill['customer_name'] ?? 'Walk-in Customer'}',
+            style: const TextStyle(color: Colors.blueGrey, fontSize: 11)),
+        const SizedBox(height: 8),
+        Row(children: [
+          const Expanded(
+              child: Text('Billing Amount',
+                  style: TextStyle(color: Colors.blueGrey, fontSize: 11))),
+          Text(money(bill['total']),
+              style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 4),
+        Text('Date: ${dateText(bill['sale_date'])}',
+            style: const TextStyle(color: Colors.blueGrey, fontSize: 10)),
+        const Divider(height: 17),
+        Row(children: [
+          Expanded(
+              child: billButton(
+                  'View', Icons.visibility_outlined, const Color(0xFF2563EB),
+                  () {
+            if (widget.onViewSale != null) {
+              widget.onViewSale!(bill);
+            } else {
+              showSaleDetails(bill);
+            }
+          })),
+          const SizedBox(width: 7),
+          Expanded(
+              child: billButton(
+                  'Edit', Icons.edit_outlined, const Color(0xFF16A34A), () {
+            if (widget.onEditSale != null)
+              widget.onEditSale!(bill);
+            else
+              message(
+                  'Edit ko existing New Sale form ke saath connect karna baqi hai.');
+          })),
+          const SizedBox(width: 7),
+          Expanded(
+              child: billButton('Delete', Icons.delete_outline,
+                  const Color(0xFFDC2626), () => confirmDelete(bill))),
+        ]),
       ]),
     );
   }
+
+  Widget billButton(
+          String label, IconData icon, Color color, VoidCallback action) =>
+      OutlinedButton(
+        onPressed: action,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          backgroundColor: color.withOpacity(.06),
+          side: BorderSide(color: color.withOpacity(.12)),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 15),
+          const SizedBox(width: 4),
+          Text(label, style: const TextStyle(fontSize: 11)),
+        ]),
+      );
+
+  Future<void> showSaleDetails(Map<String, dynamic> bill) async {
+    final db = await AppDatabase.instance.database;
+    final items = await db.query('sale_items',
+        where: 'sale_id = ?', whereArgs: [bill['id']], orderBy: 'id ASC');
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text((bill['bill_number'] ?? 'Billing Details').toString()),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Customer: ${bill['customer_name']}'),
+                  Text('Date: ${dateText(bill['sale_date'])}'),
+                  Text('Total: ${money(bill['total'])}'),
+                  Text('Paid: ${money(bill['paid'])}'),
+                  Text('Remaining: ${money(bill['remaining'])}'),
+                  Text('Status: ${bill['payment_status']}'),
+                  const Divider(),
+                  const Text('Items',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  ...items.map((item) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                            '${item['product_name']} x ${item['quantity']} = ${money(item['total'])}'),
+                      )),
+                ]),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Close'))
+        ],
+      ),
+    );
+  }
+
+  Widget bottomNavigation() {
+    const items = [
+      (Icons.home_outlined, 'Home'),
+      (Icons.assignment_outlined, 'Orders'),
+      (Icons.people_outline, 'Customers'),
+      (Icons.bar_chart_outlined, 'Reports'),
+      (Icons.menu, 'More'),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
+      decoration: BoxDecoration(
+          color: Colors.white, borderRadius: BorderRadius.circular(13)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: items.map((item) {
+          final selected = item.$2 == 'Home';
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(item.$1, color: selected ? navy : Colors.blueGrey),
+            const SizedBox(height: 3),
+            Text(item.$2,
+                style: TextStyle(
+                    color: selected ? navy : Colors.blueGrey, fontSize: 10)),
+          ]);
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class ModuleData {
+  const ModuleData(this.title, this.icon);
+  final String title;
+  final IconData icon;
+}
+
+class ModuleTile extends StatelessWidget {
+  const ModuleTile(
+      {super.key,
+      required this.title,
+      required this.icon,
+      required this.onTap});
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(10)),
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: const Color(0xFF173F73), size: 23),
+              const SizedBox(height: 5),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: Color(0xFF334155),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      );
+}
+
+class Loader extends StatelessWidget {
+  const Loader({super.key});
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
 }
