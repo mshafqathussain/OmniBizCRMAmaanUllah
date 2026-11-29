@@ -467,9 +467,6 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       },
     );
 
-    searchController.dispose();
-    customController.dispose();
-
     if (selected != null && mounted) {
       setState(() => selectedCategory = selected);
     }
@@ -1520,7 +1517,6 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                             ],
                           ),
                         );
-                        controller.dispose();
 
                         if (value != null && value.trim().isNotEmpty) {
                           final normalized = value.trim();
