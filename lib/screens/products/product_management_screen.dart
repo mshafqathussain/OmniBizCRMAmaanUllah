@@ -923,7 +923,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             height: 170,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFF0B1220),
+              color: const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(10),
             ),
             clipBehavior: Clip.antiAlias,
@@ -1461,7 +1461,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               child: FilledButton(
                 onPressed: saving ? null : saveProduct,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF111827),
+                  backgroundColor: const Color(0xFF16A34A),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
