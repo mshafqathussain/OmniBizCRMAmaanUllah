@@ -71,167 +71,338 @@ class _ModuleEntryScreenState extends State<ModuleEntryScreen> {
 
   static const Map<String, List<String>> moduleFields = {
     'Orders & Quotations': [
-      'Order / Quotation Number', 'Customer Name', 'Mobile Number',
-      'Order Date', 'Delivery Date', 'Products / Details',
-      'Quantity', 'Total Amount', 'Advance Payment', 'Notes'
+      'Order / Quotation Number',
+      'Customer Name',
+      'Mobile Number',
+      'Order Date',
+      'Delivery Date',
+      'Products / Details',
+      'Quantity',
+      'Total Amount',
+      'Advance Payment',
+      'Notes'
     ],
     'Customers': [
-      'Customer Name', 'Mobile Number', 'WhatsApp Number',
-      'Email', 'Business Name', 'Address', 'Opening Balance', 'Notes'
+      'Customer Name',
+      'Mobile Number',
+      'WhatsApp Number',
+      'Email',
+      'Business Name',
+      'Address',
+      'Opening Balance',
+      'Notes'
     ],
     'Khata': [
-      'Account Title', 'Customer / Supplier Name', 'Mobile Number',
-      'Transaction Date', 'Previous Balance', 'Amount Received',
-      'Credit Amount', 'Description', 'Notes'
+      'Account Title',
+      'Customer / Supplier Name',
+      'Mobile Number',
+      'Transaction Date',
+      'Previous Balance',
+      'Amount Received',
+      'Credit Amount',
+      'Description',
+      'Notes'
     ],
     'Baqaya Udhaar': [
-      'Customer Name', 'Mobile Number', 'Invoice Number',
-      'Total Amount', 'Received Amount', 'Remaining Amount',
-      'Payment Date', 'Notes'
+      'Customer Name',
+      'Mobile Number',
+      'Invoice Number',
+      'Total Amount',
+      'Received Amount',
+      'Remaining Amount',
+      'Payment Date',
+      'Notes'
     ],
     'Jama Raqam & Udhar Dein': [
-      'Person / Account Name', 'Mobile Number', 'Transaction Type',
-      'Transaction Date', 'Amount', 'Payment Method', 'Description'
+      'Person / Account Name',
+      'Mobile Number',
+      'Transaction Type',
+      'Transaction Date',
+      'Amount',
+      'Payment Method',
+      'Description'
     ],
     'Expenses': [
-      'Expense Title', 'Category', 'Expense Date', 'Amount',
-      'Payment Method', 'Paid To', 'Reference Number', 'Description'
+      'Expense Title',
+      'Category',
+      'Expense Date',
+      'Amount',
+      'Payment Method',
+      'Paid To',
+      'Reference Number',
+      'Description'
     ],
     'Inventory & In Stock': [
-      'Product Name', 'SKU / Barcode', 'Category', 'Quantity',
-      'Unit', 'Warehouse', 'Minimum Stock', 'Notes'
+      'Product Name',
+      'SKU / Barcode',
+      'Category',
+      'Quantity',
+      'Unit',
+      'Warehouse',
+      'Minimum Stock',
+      'Notes'
     ],
     'Warehouse': [
-      'Warehouse Name', 'Warehouse Code', 'Manager Name',
-      'Mobile Number', 'Address', 'Capacity', 'Notes'
+      'Warehouse Name',
+      'Warehouse Code',
+      'Manager Name',
+      'Mobile Number',
+      'Address',
+      'Capacity',
+      'Notes'
     ],
     'Stock Transfer & Adjustment': [
-      'Product Name', 'SKU / Barcode', 'From Warehouse',
-      'To Warehouse', 'Transfer / Adjustment Type', 'Quantity',
-      'Date', 'Reason', 'Notes'
+      'Product Name',
+      'SKU / Barcode',
+      'From Warehouse',
+      'To Warehouse',
+      'Transfer / Adjustment Type',
+      'Quantity',
+      'Date',
+      'Reason',
+      'Notes'
     ],
     'Expiry & Damaged Stock': [
-      'Product Name', 'SKU / Barcode', 'Batch Number',
-      'Expiry Date', 'Quantity', 'Damage Type',
-      'Estimated Loss', 'Description'
+      'Product Name',
+      'SKU / Barcode',
+      'Batch Number',
+      'Expiry Date',
+      'Quantity',
+      'Damage Type',
+      'Estimated Loss',
+      'Description'
     ],
     'Purchase & Purchase Return': [
-      'Purchase / Return Number', 'Supplier Name', 'Mobile Number',
-      'Purchase Date', 'Product Details', 'Quantity',
-      'Total Amount', 'Paid Amount', 'Remaining Amount', 'Notes'
+      'Purchase / Return Number',
+      'Supplier Name',
+      'Mobile Number',
+      'Purchase Date',
+      'Product Details',
+      'Quantity',
+      'Total Amount',
+      'Paid Amount',
+      'Remaining Amount',
+      'Notes'
     ],
     'Suppliers': [
-      'Supplier Name', 'Company Name', 'Mobile Number',
-      'WhatsApp Number', 'Email', 'Address',
-      'Opening Balance', 'Notes'
+      'Supplier Name',
+      'Company Name',
+      'Mobile Number',
+      'WhatsApp Number',
+      'Email',
+      'Address',
+      'Opening Balance',
+      'Notes'
     ],
     'Reports & Profit & Loss': [
-      'Report Title', 'Report Type', 'From Date', 'To Date',
-      'Total Sales', 'Total Purchases', 'Total Expenses',
-      'Profit / Loss', 'Notes'
+      'Report Title',
+      'Report Type',
+      'From Date',
+      'To Date',
+      'Total Sales',
+      'Total Purchases',
+      'Total Expenses',
+      'Profit / Loss',
+      'Notes'
     ],
     'Barcode Generate & Labels': [
-      'Product Name', 'SKU / Barcode', 'Barcode Type',
-      'Label Quantity', 'Label Size', 'Notes'
+      'Product Name',
+      'SKU / Barcode',
+      'Barcode Type',
+      'Label Quantity',
+      'Label Size',
+      'Notes'
     ],
     'Bills & Printers': [
-      'Bill Title', 'Invoice Number', 'Customer Name',
-      'Bill Date', 'Total Amount', 'Printer Name', 'Notes'
+      'Bill Title',
+      'Invoice Number',
+      'Customer Name',
+      'Bill Date',
+      'Total Amount',
+      'Printer Name',
+      'Notes'
     ],
     'WhatsApp': [
-      'Customer Name', 'Mobile / WhatsApp Number',
-      'Message Type', 'Message', 'Reference Number', 'Notes'
+      'Customer Name',
+      'Mobile / WhatsApp Number',
+      'Message Type',
+      'Message',
+      'Reference Number',
+      'Notes'
     ],
     'Raast & Instant Pay': [
-      'Transaction Title', 'Account Name', 'Raast ID / IBAN',
-      'Mobile Number', 'Transaction Date', 'Amount',
-      'Transaction Reference', 'Notes'
+      'Transaction Title',
+      'Account Name',
+      'Raast ID / IBAN',
+      'Mobile Number',
+      'Transaction Date',
+      'Amount',
+      'Transaction Reference',
+      'Notes'
     ],
     'Payments': [
-      'Payment Title', 'Person / Company Name', 'Mobile Number',
-      'Payment Type', 'Payment Method', 'Date', 'Amount',
-      'Reference Number', 'Description'
+      'Payment Title',
+      'Person / Company Name',
+      'Mobile Number',
+      'Payment Type',
+      'Payment Method',
+      'Date',
+      'Amount',
+      'Reference Number',
+      'Description'
     ],
     'Business & Branches': [
-      'Business / Branch Name', 'Business Type', 'Owner Name',
-      'Mobile Number', 'Email', 'Address', 'City',
-      'Tax Number', 'Notes'
+      'Business / Branch Name',
+      'Business Type',
+      'Owner Name',
+      'Mobile Number',
+      'Email',
+      'Address',
+      'City',
+      'Tax Number',
+      'Notes'
     ],
     'Admin & Staff Management': [
-      'Employee Name', 'Employee ID', 'Mobile Number',
-      'Job Title', 'Department', 'Joining Date',
-      'Monthly Salary', 'Address', 'Notes'
+      'Employee Name',
+      'Employee ID',
+      'Mobile Number',
+      'Job Title',
+      'Department',
+      'Joining Date',
+      'Monthly Salary',
+      'Address',
+      'Notes'
     ],
     'Discounts & Taxes': [
-      'Rule / Tax Name', 'Rule Type', 'Percentage',
-      'Fixed Amount', 'Start Date', 'End Date',
-      'Description', 'Status'
+      'Rule / Tax Name',
+      'Rule Type',
+      'Percentage',
+      'Fixed Amount',
+      'Start Date',
+      'End Date',
+      'Description',
+      'Status'
     ],
     'Appointments & Reminders': [
-      'Title', 'Customer / Person Name', 'Mobile Number',
-      'Appointment Date', 'Appointment Time', 'Location',
-      'Reminder Details', 'Notes'
+      'Title',
+      'Customer / Person Name',
+      'Mobile Number',
+      'Appointment Date',
+      'Appointment Time',
+      'Location',
+      'Reminder Details',
+      'Notes'
     ],
     'Customer Loyalty': [
-      'Customer Name', 'Mobile Number', 'Loyalty Points',
-      'Points Earned', 'Points Redeemed', 'Reward Details',
-      'Expiry Date', 'Notes'
+      'Customer Name',
+      'Mobile Number',
+      'Loyalty Points',
+      'Points Earned',
+      'Points Redeemed',
+      'Reward Details',
+      'Expiry Date',
+      'Notes'
     ],
     'Accounting & Cashbook': [
-      'Transaction Title', 'Transaction Type', 'Date',
-      'Cash In', 'Cash Out', 'Payment Method',
-      'Account Name', 'Description'
+      'Transaction Title',
+      'Transaction Type',
+      'Date',
+      'Cash In',
+      'Cash Out',
+      'Payment Method',
+      'Account Name',
+      'Description'
     ],
     'Bank & Cash Accounts': [
-      'Account Name', 'Bank Name', 'Account Type',
-      'Account Number / IBAN', 'Opening Balance',
-      'Current Balance', 'Branch Name', 'Notes'
+      'Account Name',
+      'Bank Name',
+      'Account Type',
+      'Account Number / IBAN',
+      'Opening Balance',
+      'Current Balance',
+      'Branch Name',
+      'Notes'
     ],
     'Online Store / Website': [
-      'Store Name', 'Website Address', 'Product / Order',
-      'Customer Name', 'Mobile Number', 'Order Date',
-      'Order Amount', 'Status', 'Notes'
+      'Store Name',
+      'Website Address',
+      'Product / Order',
+      'Customer Name',
+      'Mobile Number',
+      'Order Date',
+      'Order Amount',
+      'Status',
+      'Notes'
     ],
-    'Settings': [
-      'Setting Name', 'Setting Value', 'Description'
-    ],
+    'Settings': ['Setting Name', 'Setting Value', 'Description'],
     'Security & Permissions': [
-      'User Name', 'Role', 'Permission Details',
-      'Security Setting', 'Description'
+      'User Name',
+      'Role',
+      'Permission Details',
+      'Security Setting',
+      'Description'
     ],
     'Languages': [
-      'Language Name', 'Language Code', 'Text Direction',
-      'Status', 'Notes'
+      'Language Name',
+      'Language Code',
+      'Text Direction',
+      'Status',
+      'Notes'
     ],
     'Backup & Restore': [
-      'Backup Title', 'Backup Date', 'Backup Type',
-      'File Name', 'Description'
+      'Backup Title',
+      'Backup Date',
+      'Backup Type',
+      'File Name',
+      'Description'
     ],
     'Packages & Subscription': [
-      'Package Name', 'Subscription Type', 'Start Date',
-      'Expiry Date', 'Amount', 'Payment Reference', 'Notes'
+      'Package Name',
+      'Subscription Type',
+      'Start Date',
+      'Expiry Date',
+      'Amount',
+      'Payment Reference',
+      'Notes'
     ],
     'Support': [
-      'Complaint / Request Title', 'Customer Name',
-      'Mobile Number', 'Issue Type', 'Date',
-      'Description', 'Resolution', 'Status'
+      'Complaint / Request Title',
+      'Customer Name',
+      'Mobile Number',
+      'Issue Type',
+      'Date',
+      'Description',
+      'Resolution',
+      'Status'
     ],
     'History & Records': [
-      'Record Title', 'Record Type', 'Reference Number',
-      'Record Date', 'Description', 'Notes'
+      'Record Title',
+      'Record Type',
+      'Reference Number',
+      'Record Date',
+      'Description',
+      'Notes'
     ],
     'Activity History': [
-      'Activity Title', 'User Name', 'Activity Type',
-      'Activity Date', 'Description'
+      'Activity Title',
+      'User Name',
+      'Activity Type',
+      'Activity Date',
+      'Description'
     ],
     'Customer Notifications': [
-      'Notification Title', 'Customer Name',
-      'Mobile Number', 'Message', 'Notification Date',
-      'Notification Type', 'Status'
+      'Notification Title',
+      'Customer Name',
+      'Mobile Number',
+      'Message',
+      'Notification Date',
+      'Notification Type',
+      'Status'
     ],
   };
 
-  List<String> get fields => moduleFields[widget.moduleName] ??
+  List<String> get fields =>
+      moduleFields[widget.moduleName] ??
       ['Title', 'Date', 'Description', 'Amount', 'Notes'];
 
   String get moduleKey => widget.moduleName;
@@ -427,9 +598,7 @@ class _ModuleEntryScreenState extends State<ModuleEntryScreen> {
             formData: data,
             amount: amount,
             status: status,
-            recordDate: date.isEmpty
-                ? DateTime.now().toIso8601String()
-                : date,
+            recordDate: date.isEmpty ? DateTime.now().toIso8601String() : date,
           );
           showMessage('Previous expense record updated successfully.');
         }
@@ -440,9 +609,7 @@ class _ModuleEntryScreenState extends State<ModuleEntryScreen> {
           formData: data,
           amount: amount,
           status: status,
-          recordDate: date.isEmpty
-              ? DateTime.now().toIso8601String()
-              : date,
+          recordDate: date.isEmpty ? DateTime.now().toIso8601String() : date,
         );
         showMessage('Record saved successfully.');
       } else {
@@ -453,9 +620,7 @@ class _ModuleEntryScreenState extends State<ModuleEntryScreen> {
           formData: data,
           amount: amount,
           status: status,
-          recordDate: date.isEmpty
-              ? DateTime.now().toIso8601String()
-              : date,
+          recordDate: date.isEmpty ? DateTime.now().toIso8601String() : date,
         );
         showMessage('Record updated successfully.');
       }
@@ -530,189 +695,485 @@ class _ModuleEntryScreenState extends State<ModuleEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const grey = Colors.blueGrey;
+    final inputFields = fields;
+
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F5F7),
       appBar: AppBar(
-        title: Text(widget.moduleName),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        title: Text(
+          widget.moduleName,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        ),
         actions: [
           IconButton(
             tooltip: 'Refresh Records',
             onPressed: loadRecords,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
           ),
+          const SizedBox(width: 6),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  height: 52,
+                  width: 52,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F2F4),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Icon(widget.icon, size: 27, color: grey.shade700),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        editingId == null ? 'Manual Entry' : 'Edit Entry',
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF20252B),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        editingId == null
+                            ? 'Enter details below to save a new record'
+                            : 'Update the details and save your changes',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.blueGrey.shade500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (editingId != null)
+                  IconButton(
+                    tooltip: 'Cancel Edit',
+                    onPressed: clearForm,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: Form(
+              key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(widget.icon, size: 28),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          editingId == null
-                              ? 'New ${widget.moduleName} Entry'
-                              : 'Edit ${widget.moduleName}',
-                          style: Theme.of(context).textTheme.titleLarge,
+                      Icon(Icons.edit_note_rounded,
+                          color: grey.shade700, size: 22),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Entry Information',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      children: [
-                        for (int i = 0; i < fields.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 13),
-                            child: TextFormField(
-                              controller: controllers[fields[i]],
-                              readOnly: fields[i].toLowerCase().contains('date'),
-                              onTap: fields[i].toLowerCase().contains('date')
-                                  ? () => pickDate(fields[i])
-                                  : null,
-                              keyboardType:
-                                  fields[i].toLowerCase().contains('amount') ||
-                                          fields[i].toLowerCase().contains('quantity') ||
-                                          fields[i].toLowerCase().contains('salary') ||
-                                          fields[i].toLowerCase().contains('balance') ||
-                                          fields[i].toLowerCase().contains('points') ||
-                                          fields[i].toLowerCase().contains('percentage')
-                                      ? const TextInputType.numberWithOptions(
-                                          decimal: true,
-                                        )
-                                      : TextInputType.text,
-                              maxLines: fields[i].toLowerCase().contains('description') ||
-                                      fields[i].toLowerCase().contains('notes') ||
-                                      fields[i].toLowerCase().contains('address') ||
-                                      fields[i].toLowerCase().contains('message')
-                                  ? 3
-                                  : 1,
-                              validator: i == 0
-                                  ? (value) => value == null ||
-                                          value.trim().isEmpty
-                                      ? '${fields[i]} zaroori hai'
-                                      : null
-                                  : null,
-                              decoration: InputDecoration(
-                                labelText: fields[i],
-                                border: const OutlineInputBorder(),
-                                prefixIcon: Icon(
-                                  fields[i].toLowerCase().contains('date')
-                                      ? Icons.calendar_today
-                                      : fields[i].toLowerCase().contains('amount') ||
-                                              fields[i].toLowerCase().contains('salary')
-                                          ? Icons.currency_rupee
-                                          : Icons.edit_note,
-                                ),
-                              ),
-                            ),
-                          ),
-                        DropdownButtonFormField<String>(
-                          value: status,
-                          decoration: const InputDecoration(
-                            labelText: 'Record Status',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: const [
-                            DropdownMenuItem(value: 'Saved', child: Text('Saved')),
-                            DropdownMenuItem(value: 'Pending', child: Text('Pending')),
-                            DropdownMenuItem(value: 'Completed', child: Text('Completed')),
-                            DropdownMenuItem(value: 'Paid', child: Text('Paid')),
-                            DropdownMenuItem(value: 'Cancelled', child: Text('Cancelled')),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => status = value);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: saveRecord,
-                                icon: const Icon(Icons.save),
-                                label: Text(
-                                  editingId == null ? 'Save Entry' : 'Update Entry',
-                                ),
-                              ),
-                            ),
-                            if (editingId != null) ...[
-                              const SizedBox(width: 8),
-                              IconButton(
-                                tooltip: 'Cancel Edit',
-                                onPressed: clearForm,
-                                icon: const Icon(Icons.close),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
+                  const SizedBox(height: 5),
+                  Text(
+                    'Complete the required information',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blueGrey.shade400,
                     ),
+                  ),
+                  const SizedBox(height: 20),
+                  for (int i = 0; i < inputFields.length; i++) ...[
+                    Text(
+                      inputFields[i],
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF454B52),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    TextFormField(
+                      controller: controllers[inputFields[i]],
+                      readOnly: inputFields[i].toLowerCase().contains('date'),
+                      onTap: inputFields[i].toLowerCase().contains('date')
+                          ? () => pickDate(inputFields[i])
+                          : null,
+                      keyboardType: inputFields[i]
+                                  .toLowerCase()
+                                  .contains('amount') ||
+                              inputFields[i]
+                                  .toLowerCase()
+                                  .contains('quantity') ||
+                              inputFields[i].toLowerCase().contains('salary') ||
+                              inputFields[i]
+                                  .toLowerCase()
+                                  .contains('balance') ||
+                              inputFields[i].toLowerCase().contains('points') ||
+                              inputFields[i]
+                                  .toLowerCase()
+                                  .contains('percentage')
+                          ? const TextInputType.numberWithOptions(
+                              decimal: true,
+                            )
+                          : TextInputType.text,
+                      maxLines: inputFields[i].toLowerCase().contains(
+                                    'description',
+                                  ) ||
+                              inputFields[i].toLowerCase().contains(
+                                    'notes',
+                                  ) ||
+                              inputFields[i].toLowerCase().contains(
+                                    'address',
+                                  ) ||
+                              inputFields[i].toLowerCase().contains(
+                                    'message',
+                                  )
+                          ? 3
+                          : 1,
+                      validator: i == 0
+                          ? (value) => value == null || value.trim().isEmpty
+                              ? '${inputFields[i]} zaroori hai'
+                              : null
+                          : null,
+                      decoration: InputDecoration(
+                        hintText: 'Enter ${inputFields[i].toLowerCase()}',
+                        hintStyle: TextStyle(
+                          color: Colors.blueGrey.shade300,
+                          fontSize: 13,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFFAFBFC),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                        prefixIcon: Icon(
+                          inputFields[i].toLowerCase().contains('date')
+                              ? Icons.calendar_today_outlined
+                              : inputFields[i].toLowerCase().contains(
+                                            'amount',
+                                          ) ||
+                                      inputFields[i].toLowerCase().contains(
+                                            'salary',
+                                          )
+                                  ? Icons.currency_rupee_rounded
+                                  : Icons.edit_outlined,
+                          size: 19,
+                          color: Colors.blueGrey.shade400,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE1E5E9)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE1E5E9)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: grey.shade500,
+                            width: 1.4,
+                          ),
+                        ),
+                        errorBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Colors.red),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                  ],
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Record Status',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF454B52),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  DropdownButtonFormField<String>(
+                    initialValue: status,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: const Color(0xFFFAFBFC),
+                      prefixIcon: Icon(
+                        Icons.flag_outlined,
+                        color: Colors.blueGrey.shade400,
+                        size: 19,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE1E5E9)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE1E5E9)),
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'Saved', child: Text('Saved')),
+                      DropdownMenuItem(
+                          value: 'Pending', child: Text('Pending')),
+                      DropdownMenuItem(
+                          value: 'Completed', child: Text('Completed')),
+                      DropdownMenuItem(value: 'Paid', child: Text('Paid')),
+                      DropdownMenuItem(
+                          value: 'Cancelled', child: Text('Cancelled')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => status = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF45545F),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(49),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: saveRecord,
+                          icon: const Icon(Icons.save_rounded, size: 19),
+                          label: Text(
+                            editingId == null ? 'Save Entry' : 'Update Entry',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.blueGrey.shade700,
+                            minimumSize: const Size.fromHeight(49),
+                            side: const BorderSide(color: Color(0xFFD5DADF)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: clearForm,
+                          icon: const Icon(Icons.restart_alt_rounded, size: 19),
+                          label: const Text('Reset'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Saved Records',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF20252B),
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9EDF0),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${filteredRecords.length} / ${records.length}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: grey.shade800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
           TextField(
             onChanged: (value) => setState(() => recordSearch = value),
-            decoration: const InputDecoration(
-              labelText: 'Search saved records',
-              hintText: 'Name, mobile, reference, status...',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: 'Search name, mobile, reference or status...',
+              hintStyle: TextStyle(
+                color: Colors.blueGrey.shade300,
+                fontSize: 12,
+              ),
+              prefixIcon: const Icon(Icons.search_rounded),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(13),
+                borderSide: const BorderSide(color: Color(0xFFE1E5E9)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(13),
+                borderSide: const BorderSide(color: Color(0xFFE1E5E9)),
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Saved Records',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              Text('${filteredRecords.length} / ${records.length}'),
-            ],
-          ),
-          const SizedBox(height: 8),
           if (loading)
-            const Center(child: CircularProgressIndicator())
+            const Padding(
+              padding: EdgeInsets.all(25),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else if (filteredRecords.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Center(child: Text('No records available yet.')),
+            Container(
+              padding: const EdgeInsets.all(25),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.inbox_outlined,
+                      size: 35, color: Colors.blueGrey.shade300),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'No records available yet',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your saved entries will appear here',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blueGrey.shade400,
+                    ),
+                  ),
+                ],
               ),
             )
           else
             ...filteredRecords.map((record) {
               final title = record['title']?.toString() ?? 'Record';
+              final recordStatus = record['status']?.toString() ?? 'Saved';
 
-              return Card(
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
                 child: ListTile(
-                  leading: CircleAvatar(child: Icon(widget.icon)),
-                  title: Text(title),
-                  subtitle: Text(
-                    recordSummary(record),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  leading: Container(
+                    height: 42,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0F2F4),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(widget.icon, color: grey.shade700, size: 21),
+                  ),
+                  title: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      recordSummary(record),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.4,
+                        color: Colors.blueGrey.shade500,
+                      ),
+                    ),
                   ),
                   onTap: () => editRecord(record),
-                  trailing: IconButton(
-                    tooltip: 'Delete',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => deleteRecord(record),
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F2F4),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          recordStatus,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      IconButton(
+                        tooltip: 'Delete',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.blueGrey,
+                          size: 20,
+                        ),
+                        onPressed: () => deleteRecord(record),
+                      ),
+                    ],
                   ),
                 ),
               );
