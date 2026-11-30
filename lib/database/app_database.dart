@@ -1134,6 +1134,284 @@ class AppDatabase {
     });
   }
 
+
+  Future<void> deleteSaleSafely(int saleId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final sales = await txn.query('sales', where: 'id = ?', whereArgs: [saleId], limit: 1);
+      if (sales.isEmpty) throw StateError('Sale not found.');
+      final sale = sales.first;
+      final bill = sale['bill_number'].toString();
+
+      final returns = await txn.query(
+        'sale_returns',
+        where: 'sale_id = ?',
+        whereArgs: [saleId],
+        limit: 1,
+      );
+      if (returns.isNotEmpty) {
+        throw StateError('This bill has linked Sale Returns and cannot be deleted.');
+      }
+
+      final receivedPayments = await txn.query(
+        'payments',
+        where: "sale_id = ? AND payment_type = 'Received Payment'",
+        whereArgs: [saleId],
+        limit: 1,
+      );
+      if (receivedPayments.isNotEmpty) {
+        throw StateError(
+          'This bill has received payments. Reverse or settle those payments before deleting it.',
+        );
+      }
+
+      final items = await txn.query('sale_items', where: 'sale_id = ?', whereArgs: [saleId]);
+      for (final item in items) {
+        final productId = item['product_id'];
+        if (productId != null) {
+          final qty = (item['quantity'] as num).toDouble();
+          await txn.rawUpdate('UPDATE products SET quantity = quantity + ? WHERE id = ?', [qty, productId]);
+          await txn.delete('stock_movements',
+            where: "product_id = ? AND movement_type = 'Sale' AND note = ?",
+            whereArgs: [productId, 'Sold in bill $bill']);
+        }
+      }
+
+      await txn.delete('payments', where: 'sale_id = ?', whereArgs: [saleId]);
+      await txn.delete('sale_items', where: 'sale_id = ?', whereArgs: [saleId]);
+      await txn.delete('sales', where: 'id = ?', whereArgs: [saleId]);
+    });
+  }
+
+
+  Future<void> updateSaleSafely({
+    required int saleId,
+    required List<Map<String, dynamic>> items,
+    int? customerId,
+    double discount = 0,
+    double tax = 0,
+    required double paid,
+    String paymentMethod = 'Cash',
+    String? referenceNumber,
+    String? notes,
+  }) async {
+    if (items.isEmpty) {
+      throw ArgumentError('Sale must contain at least one item');
+    }
+    if (!discount.isFinite || discount < 0 ||
+        !tax.isFinite || tax < 0 ||
+        !paid.isFinite || paid < 0) {
+      throw ArgumentError('Invalid discount, tax or payment amount');
+    }
+
+    final db = await database;
+    final now = DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+
+    await db.transaction((txn) async {
+      final saleRows = await txn.query(
+        'sales', where: 'id = ?', whereArgs: [saleId], limit: 1,
+      );
+      if (saleRows.isEmpty) throw StateError('Sale not found.');
+
+      final sale = saleRows.first;
+      final bill = sale['bill_number'].toString();
+
+      final returns = await txn.query(
+        'sale_returns', where: 'sale_id = ?', whereArgs: [saleId], limit: 1,
+      );
+      if (returns.isNotEmpty) {
+        throw StateError('This bill has linked Sale Returns and cannot be edited.');
+      }
+
+      final receivedRows = await txn.query(
+        'payments',
+        where: "sale_id = ? AND payment_type = 'Received Payment'",
+        whereArgs: [saleId],
+      );
+      final receivedTotal = receivedRows.fold<double>(
+        0, (sum, row) => sum + (row['amount'] as num).toDouble(),
+      );
+
+      if (receivedTotal > paid + 0.000001) {
+        throw StateError(
+          'Paid amount cannot be less than already received payments (Rs. ${receivedTotal.toStringAsFixed(2)}).',
+        );
+      }
+
+      if (receivedRows.isNotEmpty && customerId != sale['customer_id']) {
+        throw StateError('Customer cannot be changed because this bill has received payments.');
+      }
+
+      if (customerId != null) {
+        final customer = await txn.query(
+          'customers', where: 'id = ?', whereArgs: [customerId], limit: 1,
+        );
+        if (customer.isEmpty) throw StateError('Selected customer does not exist.');
+      }
+
+      final oldItems = await txn.query(
+        'sale_items', where: 'sale_id = ?', whereArgs: [saleId],
+      );
+
+      // Restore stock from the old bill before validating its replacement.
+      for (final old in oldItems) {
+        final productId = old['product_id'];
+        if (productId != null) {
+          await txn.rawUpdate(
+            'UPDATE products SET quantity = quantity + ? WHERE id = ?',
+            [(old['quantity'] as num).toDouble(), productId],
+          );
+        }
+      }
+
+      await txn.delete(
+        'stock_movements',
+        where: "movement_type = 'Sale' AND note = ?",
+        whereArgs: ['Sold in bill $bill'],
+      );
+
+      final prepared = <Map<String, dynamic>>[];
+      double subtotal = 0;
+
+      for (final item in items) {
+        final quantity = (item['quantity'] as num?)?.toDouble();
+        final price = (item['price'] as num?)?.toDouble();
+        final rawId = item['productId'];
+        final productId = rawId == null ? null : (rawId as num).toInt();
+
+        if (quantity == null || !quantity.isFinite || quantity <= 0 ||
+            price == null || !price.isFinite || price < 0) {
+          throw ArgumentError('Invalid item quantity or price');
+        }
+
+        String name;
+        String? category;
+        String unit;
+        double costPrice;
+
+        if (productId != null) {
+          final rows = await txn.query(
+            'products', where: 'id = ?', whereArgs: [productId], limit: 1,
+          );
+          if (rows.isEmpty) throw StateError('A selected product no longer exists.');
+          final product = rows.first;
+          final stock = (product['quantity'] as num).toDouble();
+          if (stock < quantity) {
+            throw StateError('Insufficient stock for ${product['name']}. Available: $stock');
+          }
+          name = product['name'] as String;
+          category = product['category'] as String?;
+          unit = product['unit'] as String? ?? 'pcs';
+          costPrice = (product['purchase_price'] as num).toDouble();
+        } else {
+          name = (item['productName'] as String? ?? '').trim();
+          if (name.isEmpty) throw ArgumentError('Manual item name is required');
+          category = item['category'] as String?;
+          unit = (item['unit'] as String? ?? 'pcs').trim();
+          costPrice = 0;
+        }
+
+        final lineTotal = quantity * price;
+        if (!lineTotal.isFinite) throw ArgumentError('Item total is too large');
+        subtotal += lineTotal;
+        if (!subtotal.isFinite) throw ArgumentError('Sale subtotal is too large');
+
+        prepared.add({
+          'product_id': productId,
+          'product_name': name,
+          'product_category': category,
+          'unit': unit,
+          'quantity': quantity,
+          'price': price,
+          'cost_price': costPrice,
+          'total': lineTotal,
+        });
+      }
+
+      if (discount > subtotal) throw ArgumentError('Discount cannot exceed subtotal');
+      final total = subtotal - discount + tax;
+      if (!total.isFinite || total < 0 || paid > total) {
+        throw ArgumentError('Paid amount cannot exceed bill total');
+      }
+      final remaining = total - paid;
+      if (remaining > 0.000001 && customerId == null) {
+        throw ArgumentError('A customer is required for unpaid or partially paid sales.');
+      }
+
+      final status = remaining <= 0.000001
+          ? 'Paid'
+          : paid > 0 ? 'Partial' : 'Unpaid';
+
+      await txn.update('sales', {
+        'customer_id': customerId,
+        'subtotal': subtotal,
+        'discount': discount,
+        'tax': tax,
+        'reference_number': referenceNumber?.trim(),
+        'notes': notes?.trim(),
+        'total': total,
+        'paid': paid,
+        'remaining': remaining,
+        'payment_status': status,
+      }, where: 'id = ?', whereArgs: [saleId]);
+
+      await txn.delete('sale_items', where: 'sale_id = ?', whereArgs: [saleId]);
+
+      for (final item in prepared) {
+        await txn.insert('sale_items', {'sale_id': saleId, ...item});
+        final productId = item['product_id'] as int?;
+        if (productId != null) {
+          final quantity = item['quantity'] as double;
+          final changed = await txn.rawUpdate(
+            'UPDATE products SET quantity = quantity - ? WHERE id = ? AND quantity >= ?',
+            [quantity, productId, quantity],
+          );
+          if (changed != 1) throw StateError('Stock update failed for product ID $productId.');
+
+          await txn.insert('stock_movements', {
+            'product_id': productId,
+            'movement_type': 'Sale',
+            'quantity': -quantity,
+            'note': 'Sold in bill $bill',
+            'movement_date': now,
+          });
+        }
+      }
+
+      final initialPayment = paid - receivedTotal;
+      final oldInitial = await txn.query(
+        'payments',
+        where: "sale_id = ? AND payment_type = 'Sale Payment'",
+        whereArgs: [saleId],
+        limit: 1,
+      );
+
+      if (initialPayment > 0.000001) {
+        final paymentData = {
+          'customer_id': customerId,
+          'sale_id': saleId,
+          'amount': initialPayment,
+          'payment_type': 'Sale Payment',
+          'payment_method': paymentMethod,
+          'payment_date': now,
+          'note': 'Initial payment for $bill',
+        };
+        if (oldInitial.isEmpty) {
+          await txn.insert('payments', paymentData);
+        } else {
+          await txn.update(
+            'payments', paymentData,
+            where: 'id = ?', whereArgs: [oldInitial.first['id']],
+          );
+        }
+      } else if (oldInitial.isNotEmpty) {
+        await txn.delete(
+          'payments', where: 'id = ?', whereArgs: [oldInitial.first['id']],
+        );
+      }
+    });
+  }
+
   Future<Map<String, dynamic>?> getSaleDetails(int saleId) async {
     final db = await database;
     final saleRows = await db.rawQuery(

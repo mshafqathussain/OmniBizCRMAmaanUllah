@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'navigation/app_route_observer.dart';
+import 'database/app_database.dart';
 import 'screens/dashboard/dashboard_screen.dart' as approved_dashboard;
 import 'screens/expenses/expense_management_screen.dart';
 import 'screens/products/product_management_screen.dart';
@@ -17,6 +19,7 @@ class OmniBizCRM extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorObservers: [appRouteObserver],
       debugShowCheckedModeBanner: false,
       title: 'OmniBizCRM',
       theme: ThemeData(
@@ -62,6 +65,27 @@ class OmniBizCRM extends StatelessWidget {
               openModuleByName(homeContext, 'Purchase & Purchase Return'),
           onAddExpense: () => openModuleByName(homeContext, 'Expenses'),
           onOpenModule: (name) => openModuleByName(homeContext, name),
+          onEditSale: (bill) async {
+            await Navigator.push(
+              homeContext,
+              MaterialPageRoute(
+                builder: (_) => NewSaleScreen(
+                  saleId: (bill['id'] as num).toInt(),
+                ),
+              ),
+            );
+          },
+          onDeleteSale: (bill) async {
+            try {
+              await AppDatabase.instance.deleteSaleSafely(
+                (bill['id'] as num).toInt(),
+              );
+            } catch (e) {
+              ScaffoldMessenger.of(homeContext).showSnackBar(
+                SnackBar(content: Text('Sale delete failed: $e')),
+              );
+            }
+          },
         ),
       ),
     );
@@ -979,6 +1003,27 @@ class _OmniSplashScreenState extends State<OmniSplashScreen>
                   openModuleByName(context, 'Purchase & Purchase Return'),
               onAddExpense: () => openModuleByName(context, 'Expenses'),
               onOpenModule: (name) => openModuleByName(context, name),
+              onEditSale: (bill) async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => NewSaleScreen(
+                      saleId: (bill['id'] as num).toInt(),
+                    ),
+                  ),
+                );
+              },
+              onDeleteSale: (bill) async {
+                try {
+                  await AppDatabase.instance.deleteSaleSafely(
+                    (bill['id'] as num).toInt(),
+                  );
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Sale delete failed: $e')),
+                  );
+                }
+              },
             ),
           ),
         ),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../navigation/app_route_observer.dart';
 import '../../database/app_database.dart';
 
 typedef DashboardAction = void Function();
 typedef DashboardModuleAction = void Function(String module);
 typedef DashboardSaleAction = void Function(Map<String, dynamic> sale);
+typedef DashboardSaleAsyncAction = Future<void> Function(
+    Map<String, dynamic> sale);
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
@@ -25,13 +28,13 @@ class DashboardScreen extends StatefulWidget {
   final DashboardModuleAction? onOpenModule;
   final DashboardSaleAction? onViewSale;
   final DashboardSaleAction? onEditSale;
-  final DashboardSaleAction? onDeleteSale;
+  final DashboardSaleAsyncAction? onDeleteSale;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   static const Color navy = Color(0xFF173F73);
   static const Color page = Color(0xFFF3F5F8);
   Map<String, dynamic> allSummary = {};
@@ -41,6 +44,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool historyLoading = true;
   String filter = 'All';
   String search = '';
+
+  PageRoute<dynamic>? _subscribedRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() {
+    loadDashboard();
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -158,8 +187,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       message('Delete handler connect nahi hua; record delete nahi kiya gaya.');
       return;
     }
-    widget.onDeleteSale!(bill);
-    await loadDashboard();
+    await widget.onDeleteSale!(bill);
+    if (mounted) await loadDashboard();
   }
 
   @override
@@ -627,19 +656,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _showMoreModules() {
     const modules = [
-      'New Sale', 'Sales Return', 'Orders & Quotations', 'Products',
-      'Customers', 'Khata', 'Baqaya Udhaar', 'Jama Raqam & Udhar Dein',
-      'Expenses', 'Inventory & In Stock', 'Warehouse',
-      'Stock Transfer & Adjustment', 'Expiry & Damaged Stock',
-      'Purchase & Purchase Return', 'Suppliers', 'Reports & Profit & Loss',
-      'Barcode Generate & Labels', 'Bills & Printers', 'WhatsApp',
-      'Raast & Instant Pay', 'Payments', 'Business & Branches',
-      'Admin & Staff Management', 'Discounts & Taxes',
-      'Appointments & Reminders', 'Customer Loyalty',
-      'Accounting & Cashbook', 'Bank & Cash Accounts',
-      'Online Store / Website', 'Settings', 'Security & Permissions',
-      'Languages', 'Backup & Restore', 'Packages & Subscription',
-      'Support', 'History & Records', 'Activity History',
+      'New Sale',
+      'Sales Return',
+      'Orders & Quotations',
+      'Products',
+      'Customers',
+      'Khata',
+      'Baqaya Udhaar',
+      'Jama Raqam & Udhar Dein',
+      'Expenses',
+      'Inventory & In Stock',
+      'Warehouse',
+      'Stock Transfer & Adjustment',
+      'Expiry & Damaged Stock',
+      'Purchase & Purchase Return',
+      'Suppliers',
+      'Reports & Profit & Loss',
+      'Barcode Generate & Labels',
+      'Bills & Printers',
+      'WhatsApp',
+      'Raast & Instant Pay',
+      'Payments',
+      'Business & Branches',
+      'Admin & Staff Management',
+      'Discounts & Taxes',
+      'Appointments & Reminders',
+      'Customer Loyalty',
+      'Accounting & Cashbook',
+      'Bank & Cash Accounts',
+      'Online Store / Website',
+      'Settings',
+      'Security & Permissions',
+      'Languages',
+      'Backup & Restore',
+      'Packages & Subscription',
+      'Support',
+      'History & Records',
+      'Activity History',
       'Customer Notifications',
     ];
 
@@ -654,7 +707,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text('All Business Modules',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
               ...modules.map((name) => ListTile(
                     leading: const Icon(Icons.apps),
@@ -697,7 +751,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 3),
                 Text(item.$2,
                     style: TextStyle(
-                        color: selected ? navy : Colors.blueGrey, fontSize: 10)),
+                        color: selected ? navy : Colors.blueGrey,
+                        fontSize: 10)),
               ]),
             ),
           );
