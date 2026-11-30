@@ -339,20 +339,8 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   childAspectRatio: 1.05,
                   children: const [
                     ModuleData('Customers', Icons.people_outline),
-                    ModuleData('Suppliers', Icons.local_shipping_outlined),
                     ModuleData('Products', Icons.inventory_2_outlined),
-                    ModuleData('Inventory', Icons.warehouse_outlined),
-                    ModuleData('Orders', Icons.assignment_outlined),
-                    ModuleData('Billing', Icons.receipt_long_outlined),
-                    ModuleData('Reports', Icons.bar_chart_outlined),
-                    ModuleData('Collections', Icons.payments_outlined),
-                    ModuleData(
-                        'Payments', Icons.account_balance_wallet_outlined),
                     ModuleData('Expenses', Icons.receipt_outlined),
-                    ModuleData('Profit', Icons.pie_chart_outline),
-                    ModuleData('History', Icons.history),
-                    ModuleData('Categories', Icons.sell_outlined),
-                    ModuleData('Stock', Icons.stacked_bar_chart),
                     ModuleData('Settings', Icons.settings_outlined),
                   ]
                       .map((m) => ModuleTile(
