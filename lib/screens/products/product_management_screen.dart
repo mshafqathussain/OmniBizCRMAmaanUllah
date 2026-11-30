@@ -17,9 +17,9 @@ class ProductManagementScreen extends StatefulWidget {
 }
 
 class _ProductManagementScreenState extends State<ProductManagementScreen> {
-  static const bg = Color(0xFF0B1220);
-  static const panel = Color(0xFF172337);
-  static const accent = Color(0xFF41D6B5);
+  static const bg = Color(0xFFF5F7FA);
+  static const panel = Colors.white;
+  static const accent = Color(0xFF16A34A);
 
   final searchController = TextEditingController();
   List<Map<String, dynamic>> products = [];
@@ -188,7 +188,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
-        foregroundColor: Colors.white,
+        foregroundColor: const Color(0xFF172033),
         title: const Text(
           'Product Management',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -212,7 +212,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => openForm(),
         backgroundColor: accent,
-        foregroundColor: bg,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Product'),
       ),
@@ -223,10 +223,10 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
             child: TextField(
               controller: searchController,
               onChanged: (value) => setState(() => search = value),
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: Color(0xFF172033)),
               decoration: InputDecoration(
                 hintText: 'Search name, SKU or category...',
-                hintStyle: const TextStyle(color: Colors.white54),
+                hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixIcon: const Icon(Icons.search, color: accent),
                 suffixIcon: search.isEmpty
                     ? null
@@ -235,7 +235,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                           searchController.clear();
                           setState(() => search = '');
                         },
-                        icon: const Icon(Icons.clear, color: Colors.white70),
+                        icon: const Icon(Icons.clear, color: Color(0xFF6B7280)),
                       ),
                 filled: true,
                 fillColor: panel,
@@ -262,9 +262,9 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                       setState(() => selectedCategory = category);
                     },
                     selectedColor: accent,
-                    backgroundColor: panel,
+                    backgroundColor: Colors.white,
                     labelStyle: TextStyle(
-                      color: selected ? bg : Colors.white,
+                      color: selected ? Colors.white : const Color(0xFF172033),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -280,7 +280,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                 const Text(
                   'Products',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF172033),
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
@@ -288,7 +288,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                 const Spacer(),
                 Text(
                   '${products.length} items',
-                  style: const TextStyle(color: accent),
+                  style: const TextStyle(color: Color(0xFF16A34A)),
                 ),
               ],
             ),
@@ -303,7 +303,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                           products.isEmpty
                               ? 'No products added yet'
                               : 'No matching products found',
-                          style: const TextStyle(color: Colors.white70),
+                          style: const TextStyle(color: Color(0xFF6B7280)),
                         ),
                       )
                     : RefreshIndicator(
@@ -319,7 +319,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                             final low = quantity <= minStock;
 
                             return Card(
-                              color: const Color(0xFF172337),
+                              color: Colors.white,
                               margin: const EdgeInsets.only(bottom: 10),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(13),
@@ -366,7 +366,8 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                                               Text(
                                                 '${p['name']}',
                                                 style: const TextStyle(
-                                                  color: Colors.white,
+                                                  color:
+                                                      const Color(0xFF172033),
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 15,
                                                 ),
@@ -374,7 +375,8 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                                               Text(
                                                 '${p['category'] ?? 'Uncategorized'} • SKU: ${p['sku'] ?? '—'}',
                                                 style: const TextStyle(
-                                                  color: Colors.white60,
+                                                  color:
+                                                      const Color(0xFF6B7280),
                                                   fontSize: 11,
                                                 ),
                                               ),
@@ -384,7 +386,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                                         PopupMenuButton<String>(
                                           icon: const Icon(
                                             Icons.more_vert,
-                                            color: Colors.white70,
+                                            color: const Color(0xFF6B7280),
                                           ),
                                           onSelected: (value) {
                                             if (value == 'edit') {
@@ -406,7 +408,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                                         ),
                                       ],
                                     ),
-                                    const Divider(color: Colors.white12),
+                                    const Divider(color: Color(0xFFE5E7EB)),
                                     Wrap(
                                       spacing: 18,
                                       runSpacing: 8,
@@ -451,7 +453,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
                                         Text(
                                           'Min: ${minStock.toStringAsFixed(2)}',
                                           style: const TextStyle(
-                                            color: Colors.white54,
+                                            color: const Color(0xFF6B7280),
                                             fontSize: 11,
                                           ),
                                         ),
@@ -476,13 +478,13 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
       children: [
         Text(
           title,
-          style: const TextStyle(color: Colors.white54, fontSize: 10),
+          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 10),
         ),
         const SizedBox(height: 3),
         Text(
           value,
           style: const TextStyle(
-            color: Colors.white,
+            color: const Color(0xFF172033),
             fontWeight: FontWeight.w600,
           ),
         ),

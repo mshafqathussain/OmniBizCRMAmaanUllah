@@ -835,7 +835,7 @@ void openModule(BuildContext context, AppModule module) {
       break;
 
     case 'Products':
-      screen = const ProductManagementScreen();
+      screen = ModuleScreen(module: module);
       break;
 
     case 'Sales Return':
@@ -903,6 +903,18 @@ class ModuleScreen extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(context, MaterialPageRoute(
                     builder: (_) {
+                      if (module.name == 'Products') {
+                        if (option == 'Add Product') {
+                          return const ProductFormScreen();
+                        }
+                        if (option == 'Product List' ||
+                            option == 'Edit Product') {
+                          return const ProductManagementScreen();
+                        }
+                        if (option == 'Product Categories') {
+                          return const ProductCategoryManagementScreen();
+                        }
+                      }
                       if (module.name == 'New Sale' &&
                           option == 'Create New Sale') {
                         return const NewSaleScreen();
