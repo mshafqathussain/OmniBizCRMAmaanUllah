@@ -18,7 +18,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 16,
+      version: 17,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -289,6 +289,7 @@ class AppDatabase {
             product_id INTEGER,
             product_name TEXT NOT NULL,
             quantity REAL NOT NULL,
+            item_condition TEXT NOT NULL DEFAULT 'Damaged',
             recorded_at TEXT NOT NULL,
             notes TEXT,
             FOREIGN KEY (return_id) REFERENCES sale_returns(id),
@@ -621,6 +622,12 @@ class AppDatabase {
           await db.execute('ALTER TABLE products ADD COLUMN barcode TEXT');
         }
 
+        if (oldVersion < 17) {
+          await db.execute(
+            "ALTER TABLE damaged_stock ADD COLUMN item_condition TEXT NOT NULL DEFAULT 'Damaged'",
+          );
+        }
+
         if (oldVersion < 16) {
           await db
               .execute('ALTER TABLE expenses ADD COLUMN main_category TEXT');
@@ -634,6 +641,28 @@ class AppDatabase {
           await db.execute('ALTER TABLE expenses ADD COLUMN frequency TEXT');
           await db
               .execute('ALTER TABLE expenses ADD COLUMN attachment_path TEXT');
+        }
+      },
+      onOpen: (db) async {
+        final columns = await db.rawQuery('PRAGMA table_info(expenses)');
+        final existing = columns.map((c) => c['name'].toString()).toSet();
+
+        final repairs = <String, String>{
+          'main_category': 'TEXT',
+          'expense_type_category': 'TEXT',
+          'expense_type': 'TEXT',
+          'payment_status': "TEXT NOT NULL DEFAULT 'Unpaid'",
+          'paid_amount': 'REAL NOT NULL DEFAULT 0',
+          'frequency': 'TEXT',
+          'attachment_path': 'TEXT',
+        };
+
+        for (final entry in repairs.entries) {
+          if (!existing.contains(entry.key)) {
+            await db.execute(
+              'ALTER TABLE expenses ADD COLUMN ${entry.key} ${entry.value}',
+            );
+          }
         }
       },
     );
@@ -1534,6 +1563,12 @@ class AppDatabase {
         sr.sale_id,
         sr.return_date,
         sr.total_amount,
+        COALESCE(rt.amount, 0) AS refund_amount,
+        (
+          SELECT COALESCE(SUM(sri.return_quantity), 0)
+          FROM sale_return_items sri
+          WHERE sri.return_id = sr.id
+        ) AS returned_items,
         sr.refund_method,
         sr.reason,
         sr.status,
@@ -1623,15 +1658,22 @@ class AppDatabase {
               'movement_date': now,
             });
           }
-        } else if (condition == 'damaged') {
+        } else if ({
+          'damaged',
+          'defective',
+          'expired',
+          'opened/used',
+          'quarantine',
+        }.contains(condition)) {
           await txn.insert('damaged_stock', {
             'return_id': returnId,
             'return_item_id': item['id'],
             'product_id': productId,
             'product_name': item['product_name'],
             'quantity': quantity,
+            'item_condition': condition,
             'recorded_at': now,
-            'notes': 'Approved damaged return $refundId',
+            'notes': 'Approved non-sellable return $refundId',
           });
         } else {
           throw StateError('Unknown item condition: $condition');
@@ -1654,7 +1696,7 @@ class AppDatabase {
 
       await txn.update(
         'refund_transactions',
-        {'status': 'Completed', 'completed_at': now, 'verified_by': approverId},
+        {'status': 'Processing'},
         where: 'refund_id = ? AND status = ?',
         whereArgs: [refundId, 'Pending'],
       );
@@ -1662,12 +1704,96 @@ class AppDatabase {
       await txn.insert('refund_audit', {
         'return_id': returnId,
         'refund_id': refundId,
-        'action': 'APPROVED_AND_REFUNDED',
+        'action': 'RETURN_APPROVED_REFUND_PROCESSING',
         'amount': request['total_amount'],
         'method': request['refund_method'],
         'actor_id': approverId,
         'event_time': now,
-        'notes': 'Return approved; refund marked completed.',
+        'notes':
+            'Return approved; refund is awaiting actual payment processing.',
+      });
+
+      return {
+        'return_id': returnId,
+        'refund_id': refundId,
+        'status': 'Approved',
+        'refund_status': 'Processing',
+      };
+    });
+  }
+
+  Future<Map<String, dynamic>> processSaleReturnRefund({
+    required int returnId,
+    required String paymentReference,
+    String? processorId,
+    String? notes,
+  }) async {
+    final reference = paymentReference.trim();
+    if (reference.isEmpty) {
+      throw ArgumentError('Payment reference is required.');
+    }
+
+    final db = await database;
+    final now =
+        DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+
+    return db.transaction((txn) async {
+      final returns = await txn.query(
+        'sale_returns',
+        where: 'id = ?',
+        whereArgs: [returnId],
+        limit: 1,
+      );
+
+      if (returns.isEmpty) {
+        throw StateError('Return request not found.');
+      }
+
+      final request = returns.first;
+      if (request['status'] != 'Approved') {
+        throw StateError('Only approved returns can be refunded.');
+      }
+
+      final refundId = request['refund_id'].toString();
+      final refunds = await txn.query(
+        'refund_transactions',
+        where: 'refund_id = ?',
+        whereArgs: [refundId],
+        limit: 1,
+      );
+
+      if (refunds.isEmpty) {
+        throw StateError('Refund transaction not found.');
+      }
+
+      final refund = refunds.first;
+      if (refund['status'] != 'Processing') {
+        throw StateError('Refund must be in Processing status.');
+      }
+
+      await txn.update(
+        'refund_transactions',
+        {
+          'status': 'Completed',
+          'completed_at': now,
+          'verified_by': processorId,
+          'payment_reference': reference,
+        },
+        where: 'refund_id = ? AND status = ?',
+        whereArgs: [refundId, 'Processing'],
+      );
+
+      await txn.insert('refund_audit', {
+        'return_id': returnId,
+        'refund_id': refundId,
+        'action': 'REFUND_COMPLETED',
+        'amount': refund['amount'],
+        'method': refund['method'],
+        'actor_id': processorId,
+        'event_time': now,
+        'notes': notes?.trim().isNotEmpty == true
+            ? notes!.trim()
+            : 'Refund payment completed. Reference: $reference',
       });
 
       return {
@@ -1675,7 +1801,142 @@ class AppDatabase {
         'refund_id': refundId,
         'status': 'Approved',
         'refund_status': 'Completed',
+        'payment_reference': reference,
+        'completed_at': now,
       };
+    });
+  }
+
+  Future<Map<String, dynamic>> rejectSaleReturn({
+    required int returnId,
+    String? reviewerId,
+    String? reason,
+  }) async {
+    final db = await database;
+    final now =
+        DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+
+    return db.transaction((txn) async {
+      final returns = await txn.query(
+        'sale_returns',
+        where: 'id = ?',
+        whereArgs: [returnId],
+        limit: 1,
+      );
+
+      if (returns.isEmpty) {
+        throw StateError('Return request not found.');
+      }
+
+      final request = returns.first;
+      if (request['status'] != 'Pending') {
+        throw StateError('Only Pending returns can be rejected.');
+      }
+
+      final refundId = request['refund_id'].toString();
+      final refunds = await txn.query(
+        'refund_transactions',
+        where: 'refund_id = ?',
+        whereArgs: [refundId],
+        limit: 1,
+      );
+
+      if (refunds.isEmpty || refunds.first['status'] != 'Pending') {
+        throw StateError('Pending refund transaction not found.');
+      }
+
+      final refund = refunds.first;
+
+      await txn.update(
+        'sale_returns',
+        {'status': 'Rejected'},
+        where: 'id = ? AND status = ?',
+        whereArgs: [returnId, 'Pending'],
+      );
+
+      await txn.update(
+        'refund_transactions',
+        {'status': 'Rejected'},
+        where: 'refund_id = ? AND status = ?',
+        whereArgs: [refundId, 'Pending'],
+      );
+
+      await txn.insert('refund_audit', {
+        'return_id': returnId,
+        'refund_id': refundId,
+        'action': 'RETURN_REJECTED',
+        'amount': refund['amount'],
+        'method': refund['method'],
+        'actor_id': reviewerId,
+        'event_time': now,
+        'notes': reason?.trim().isNotEmpty == true
+            ? reason!.trim()
+            : 'Return request rejected.',
+      });
+
+      return {
+        'return_id': returnId,
+        'refund_id': refundId,
+        'status': 'Rejected',
+        'refund_status': 'Rejected',
+      };
+    });
+  }
+
+  Future<void> cancelSaleReturn({
+    required int returnId,
+    String? reason,
+  }) async {
+    final db = await database;
+    final now =
+        DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'sale_returns',
+        where: 'id = ?',
+        whereArgs: [returnId],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Return request not found.');
+      if (rows.first['status'] != 'Pending') {
+        throw StateError('Only Pending returns can be cancelled.');
+      }
+
+      final refundId = rows.first['refund_id'].toString();
+      final refunds = await txn.query(
+        'refund_transactions',
+        where: 'refund_id = ?',
+        whereArgs: [refundId],
+        limit: 1,
+      );
+      if (refunds.isEmpty || refunds.first['status'] != 'Pending') {
+        throw StateError('Pending refund transaction not found.');
+      }
+
+      await txn.update(
+        'sale_returns',
+        {'status': 'Cancelled'},
+        where: 'id = ? AND status = ?',
+        whereArgs: [returnId, 'Pending'],
+      );
+      await txn.update(
+        'refund_transactions',
+        {'status': 'Cancelled'},
+        where: 'refund_id = ? AND status = ?',
+        whereArgs: [refundId, 'Pending'],
+      );
+      await txn.insert('refund_audit', {
+        'return_id': returnId,
+        'refund_id': refundId,
+        'action': 'RETURN_CANCELLED',
+        'amount': refunds.first['amount'],
+        'method': refunds.first['method'],
+        'event_time': now,
+        'notes': reason?.trim().isNotEmpty == true
+            ? reason!.trim()
+            : 'Pending return cancelled.',
+      });
     });
   }
 

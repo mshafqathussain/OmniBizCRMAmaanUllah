@@ -625,6 +625,52 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _showMoreModules() {
+    const modules = [
+      'New Sale', 'Sales Return', 'Orders & Quotations', 'Products',
+      'Customers', 'Khata', 'Baqaya Udhaar', 'Jama Raqam & Udhar Dein',
+      'Expenses', 'Inventory & In Stock', 'Warehouse',
+      'Stock Transfer & Adjustment', 'Expiry & Damaged Stock',
+      'Purchase & Purchase Return', 'Suppliers', 'Reports & Profit & Loss',
+      'Barcode Generate & Labels', 'Bills & Printers', 'WhatsApp',
+      'Raast & Instant Pay', 'Payments', 'Business & Branches',
+      'Admin & Staff Management', 'Discounts & Taxes',
+      'Appointments & Reminders', 'Customer Loyalty',
+      'Accounting & Cashbook', 'Bank & Cash Accounts',
+      'Online Store / Website', 'Settings', 'Security & Permissions',
+      'Languages', 'Backup & Restore', 'Packages & Subscription',
+      'Support', 'History & Records', 'Activity History',
+      'Customer Notifications',
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * 0.75,
+          child: ListView(
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('All Business Modules',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              ...modules.map((name) => ListTile(
+                    leading: const Icon(Icons.apps),
+                    title: Text(name),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      openModule(name);
+                    },
+                  )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget bottomNavigation() {
     const items = [
       (Icons.home_outlined, 'Home'),
@@ -641,13 +687,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: items.map((item) {
           final selected = item.$2 == 'Home';
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(item.$1, color: selected ? navy : Colors.blueGrey),
-            const SizedBox(height: 3),
-            Text(item.$2,
-                style: TextStyle(
-                    color: selected ? navy : Colors.blueGrey, fontSize: 10)),
-          ]);
+          return InkWell(
+            onTap: item.$2 == 'More' ? _showMoreModules : null,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(item.$1, color: selected ? navy : Colors.blueGrey),
+                const SizedBox(height: 3),
+                Text(item.$2,
+                    style: TextStyle(
+                        color: selected ? navy : Colors.blueGrey, fontSize: 10)),
+              ]),
+            ),
+          );
         }).toList(),
       ),
     );
