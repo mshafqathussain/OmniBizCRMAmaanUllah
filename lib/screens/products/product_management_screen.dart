@@ -74,7 +74,8 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
       ...products
           .map((p) => (p['category'] ?? '').toString().trim())
           .where((value) => value.isNotEmpty),
-    }.toList()..sort();
+    }.toList()
+      ..sort();
     return ['All', ...values];
   }
 
@@ -97,8 +98,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
       final matchesCategory =
           selectedCategory == 'All' || category == selectedCategory;
 
-      final matchesSearch =
-          q.isEmpty ||
+      final matchesSearch = q.isEmpty ||
           (p['name'] ?? '').toString().toLowerCase().contains(q) ||
           (p['sku'] ?? '').toString().toLowerCase().contains(q) ||
           category.toLowerCase().contains(q);
@@ -298,170 +298,172 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : list.isEmpty
-                ? Center(
-                    child: Text(
-                      products.isEmpty
-                          ? 'No products added yet'
-                          : 'No matching products found',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: loadProducts,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
-                      itemCount: list.length,
-                      itemBuilder: (context, index) {
-                        final p = list[index];
-                        final quantity = (p['quantity'] as num).toDouble();
-                        final minStock = (p['min_stock'] as num).toDouble();
+                    ? Center(
+                        child: Text(
+                          products.isEmpty
+                              ? 'No products added yet'
+                              : 'No matching products found',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: loadProducts,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
+                          itemCount: list.length,
+                          itemBuilder: (context, index) {
+                            final p = list[index];
+                            final quantity = (p['quantity'] as num).toDouble();
+                            final minStock = (p['min_stock'] as num).toDouble();
 
-                        final low = quantity <= minStock;
+                            final low = quantity <= minStock;
 
-                        return Card(
-                          color: const Color(0xFF172337),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                            return Card(
+                              color: const Color(0xFF172337),
+                              margin: const EdgeInsets.only(bottom: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Builder(
-                                      builder: (_) {
-                                        final photo = (p['image_path'] ?? '')
-                                            .toString();
-                                        final hasPhoto =
-                                            photo.isNotEmpty &&
-                                            File(photo).existsSync();
-                                        return CircleAvatar(
-                                          radius: 25,
-                                          backgroundColor: const Color(
-                                            0xFF21443F,
-                                          ),
-                                          backgroundImage: hasPhoto
-                                              ? FileImage(File(photo))
-                                              : null,
-                                          child: hasPhoto
-                                              ? null
-                                              : const Icon(
-                                                  Icons.inventory_2,
-                                                  color: const Color(
-                                                    0xFF41D6B5,
-                                                  ),
-                                                ),
-                                        );
-                                      },
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '${p['name']}',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                            ),
-                                          ),
-                                          Text(
-                                            '${p['category'] ?? 'Uncategorized'} • SKU: ${p['sku'] ?? '—'}',
-                                            style: const TextStyle(
-                                              color: Colors.white60,
-                                              fontSize: 11,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    PopupMenuButton<String>(
-                                      icon: const Icon(
-                                        Icons.more_vert,
-                                        color: Colors.white70,
-                                      ),
-                                      onSelected: (value) {
-                                        if (value == 'edit') {
-                                          openForm(product: p);
-                                        } else if (value == 'delete') {
-                                          deleteProduct(p);
-                                        }
-                                      },
-                                      itemBuilder: (_) => const [
-                                        PopupMenuItem(
-                                          value: 'edit',
-                                          child: Text('Edit Product'),
+                                    Row(
+                                      children: [
+                                        Builder(
+                                          builder: (_) {
+                                            final photo =
+                                                (p['image_path'] ?? '')
+                                                    .toString();
+                                            final hasPhoto = photo.isNotEmpty &&
+                                                File(photo).existsSync();
+                                            return CircleAvatar(
+                                              radius: 25,
+                                              backgroundColor: const Color(
+                                                0xFF21443F,
+                                              ),
+                                              backgroundImage: hasPhoto
+                                                  ? FileImage(File(photo))
+                                                  : null,
+                                              child: hasPhoto
+                                                  ? null
+                                                  : const Icon(
+                                                      Icons.inventory_2,
+                                                      color: const Color(
+                                                        0xFF41D6B5,
+                                                      ),
+                                                    ),
+                                            );
+                                          },
                                         ),
-                                        PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text('Delete Product'),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${p['name']}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${p['category'] ?? 'Uncategorized'} • SKU: ${p['sku'] ?? '—'}',
+                                                style: const TextStyle(
+                                                  color: Colors.white60,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        PopupMenuButton<String>(
+                                          icon: const Icon(
+                                            Icons.more_vert,
+                                            color: Colors.white70,
+                                          ),
+                                          onSelected: (value) {
+                                            if (value == 'edit') {
+                                              openForm(product: p);
+                                            } else if (value == 'delete') {
+                                              deleteProduct(p);
+                                            }
+                                          },
+                                          itemBuilder: (_) => const [
+                                            PopupMenuItem(
+                                              value: 'edit',
+                                              child: Text('Edit Product'),
+                                            ),
+                                            PopupMenuItem(
+                                              value: 'delete',
+                                              child: Text('Delete Product'),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    const Divider(color: Colors.white12),
+                                    Wrap(
+                                      spacing: 18,
+                                      runSpacing: 8,
+                                      children: [
+                                        _detail(
+                                          'Sale Price',
+                                          money(p['sale_price']),
+                                        ),
+                                        _detail(
+                                          'Purchase',
+                                          money(p['purchase_price']),
+                                        ),
+                                        _detail(
+                                          'Stock',
+                                          '${quantity.toStringAsFixed(2)} ${p['unit']}',
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          low
+                                              ? Icons.warning_amber
+                                              : Icons.check_circle,
+                                          size: 15,
+                                          color: low
+                                              ? Colors.orangeAccent
+                                              : accent,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          low ? 'Low Stock' : 'In Stock',
+                                          style: TextStyle(
+                                            color: low
+                                                ? Colors.orangeAccent
+                                                : accent,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          'Min: ${minStock.toStringAsFixed(2)}',
+                                          style: const TextStyle(
+                                            color: Colors.white54,
+                                            fontSize: 11,
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ],
                                 ),
-                                const Divider(color: Colors.white12),
-                                Wrap(
-                                  spacing: 18,
-                                  runSpacing: 8,
-                                  children: [
-                                    _detail(
-                                      'Sale Price',
-                                      money(p['sale_price']),
-                                    ),
-                                    _detail(
-                                      'Purchase',
-                                      money(p['purchase_price']),
-                                    ),
-                                    _detail(
-                                      'Stock',
-                                      '${quantity.toStringAsFixed(2)} ${p['unit']}',
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      low
-                                          ? Icons.warning_amber
-                                          : Icons.check_circle,
-                                      size: 15,
-                                      color: low ? Colors.orangeAccent : accent,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      low ? 'Low Stock' : 'In Stock',
-                                      style: TextStyle(
-                                        color: low
-                                            ? Colors.orangeAccent
-                                            : accent,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      'Min: ${minStock.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        color: Colors.white54,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
           ),
         ],
       ),
@@ -586,14 +588,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }
 
   Future<void> addProductCategory() async {
-    final controller = TextEditingController();
+    String value = '';
+
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Add Product Category'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
           autofocus: true,
+          onChanged: (text) => value = text,
           decoration: const InputDecoration(
             labelText: 'Category Name',
             hintText: 'e.g. Grocery, Drinks, Clothing',
@@ -606,9 +609,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ),
           FilledButton(
             onPressed: () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) {
-                Navigator.pop(dialogContext, value);
+              final entered = value.trim();
+              if (entered.isNotEmpty) {
+                Navigator.pop(dialogContext, entered);
               }
             },
             child: const Text('Save Category'),
@@ -616,33 +619,40 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         ],
       ),
     );
-    controller.dispose();
 
-    if (result == null || result.trim().isEmpty) return;
+    if (!mounted || result == null || result.trim().isEmpty) return;
 
-    final value = result.trim();
+    final categoryName = result.trim();
     final db = await AppDatabase.instance.database;
+
     try {
-      await db.insert('product_categories', {
-        'name': value,
-        'created_at': DateTime.now().toIso8601String(),
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      await db.insert(
+        'product_categories',
+        {
+          'name': categoryName,
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+
       await loadSavedCategories();
       if (!mounted) return;
 
-      if (savedCategories.any((v) => v.toLowerCase() == value.toLowerCase())) {
-        setState(() {
-          category.text = savedCategories.firstWhere(
-            (v) => v.toLowerCase() == value.toLowerCase(),
-          );
-        });
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$value category selected')));
+      final matching = savedCategories.where(
+        (v) => v.toLowerCase() == categoryName.toLowerCase(),
+      );
+
+      if (matching.isNotEmpty) {
+        setState(() => category.text = matching.first);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$categoryName category selected')),
+        );
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save category: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save category: $e')),
+      );
     }
   }
 
@@ -697,10 +707,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final value = result.trim();
     final db = await AppDatabase.instance.database;
 
-    await db.insert('measurement_units', {
-      'name': value,
-      'created_at': DateTime.now().toIso8601String(),
-    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    await db.insert(
+        'measurement_units',
+        {
+          'name': value,
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore);
 
     await loadSavedUnits();
 
@@ -803,8 +816,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       final found = await db.query(
         'products',
         columns: ['id'],
-        where:
-            'LOWER(TRIM(COALESCE(barcode, '
+        where: 'LOWER(TRIM(COALESCE(barcode, '
             '))) = LOWER(?) OR LOWER(TRIM(COALESCE(sku, '
             '))) = LOWER(?)',
         whereArgs: [code, code],
@@ -832,7 +844,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Photo could not be selected: $e')));
+      ).showSnackBar(
+          SnackBar(content: Text('Photo could not be selected: $e')));
     }
   }
 
@@ -877,13 +890,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Photo could not be processed: $e')));
+      ).showSnackBar(
+          SnackBar(content: Text('Photo could not be processed: $e')));
     }
   }
 
   Widget productPhotoSection() {
-    final hasPhoto =
-        imagePath != null &&
+    final hasPhoto = imagePath != null &&
         imagePath!.isNotEmpty &&
         File(imagePath!).existsSync();
 
@@ -930,24 +943,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
-                onPressed: saving
-                    ? null
-                    : () => pickProductImage(ImageSource.gallery),
+                onPressed:
+                    saving ? null : () => pickProductImage(ImageSource.gallery),
                 icon: const Icon(Icons.photo_library_outlined),
                 label: const Text('Gallery'),
               ),
               OutlinedButton.icon(
-                onPressed: saving
-                    ? null
-                    : () => pickProductImage(ImageSource.camera),
+                onPressed:
+                    saving ? null : () => pickProductImage(ImageSource.camera),
                 icon: const Icon(Icons.camera_alt_outlined),
                 label: const Text('Camera'),
               ),
               if (imagePath != null && imagePath!.isNotEmpty)
                 TextButton.icon(
-                  onPressed: saving
-                      ? null
-                      : () => setState(() => imagePath = null),
+                  onPressed:
+                      saving ? null : () => setState(() => imagePath = null),
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Remove'),
                 ),
@@ -999,18 +1009,20 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       final productId = widget.product?['id'] as int?;
 
       await db.transaction((txn) async {
-        await txn.insert('measurement_units', {
-          'name': unit.text.trim().isEmpty ? 'pcs' : unit.text.trim(),
-          'created_at': now,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        await txn.insert(
+            'measurement_units',
+            {
+              'name': unit.text.trim().isEmpty ? 'pcs' : unit.text.trim(),
+              'created_at': now,
+            },
+            conflictAlgorithm: ConflictAlgorithm.ignore);
 
         final values = <String, Object?>{
           'name': name.text.trim(),
           'barcode': barcode.text.trim().isEmpty ? null : barcode.text.trim(),
           'sku': sku.text.trim().isEmpty ? null : sku.text.trim(),
-          'category': category.text.trim().isEmpty
-              ? null
-              : category.text.trim(),
+          'category':
+              category.text.trim().isEmpty ? null : category.text.trim(),
           'brand': brand.text.trim().isEmpty ? null : brand.text.trim(),
           'purchase_price': double.parse(purchase.text.trim()),
           'sale_price': double.parse(sale.text.trim()),
@@ -1018,9 +1030,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               ? 0.0
               : double.parse(taxPercent.text.trim()),
           'status': productStatus,
-          'description': description.text.trim().isEmpty
-              ? null
-              : description.text.trim(),
+          'description':
+              description.text.trim().isEmpty ? null : description.text.trim(),
           'quantity': newQuantity,
           'min_stock': double.parse(minStock.text.trim()),
           'unit': unit.text.trim().isEmpty ? 'pcs' : unit.text.trim(),
@@ -1096,13 +1107,23 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }
 
   Widget twoFields(Widget first, Widget second) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: first),
-        const SizedBox(width: 12),
-        Expanded(child: second),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 380) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [first, second],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
     );
   }
 
@@ -1161,22 +1182,24 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'Plate',
       ...savedUnits,
       if (unit.text.trim().isNotEmpty) unit.text.trim(),
-    }.toList()..sort();
+    }.toList()
+      ..sort();
 
     InputDecoration dropdownDecoration(String label) => InputDecoration(
-      labelText: label,
-      filled: true,
-      fillColor: const Color(0xFFF8FAFC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-    );
+          labelText: label,
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(11),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(11),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+        );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -1226,7 +1249,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               ],
             ),
             const SizedBox(height: 16),
-
             formSection('Product Information', [
               field('Product Name *', name, validator: requiredText),
               twoFields(
@@ -1266,7 +1288,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
                 field('Brand', brand, hint: 'Enter brand name'),
               ),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   TextButton.icon(
                     onPressed: saving ? null : addProductCategory,
@@ -1274,9 +1298,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     label: const Text('Add Category'),
                   ),
                   TextButton(
-                    onPressed: saving
-                        ? null
-                        : () => setState(() => category.clear()),
+                    onPressed:
+                        saving ? null : () => setState(() => category.clear()),
                     child: const Text('Clear'),
                   ),
                 ],
@@ -1316,7 +1339,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
               ),
             ]),
-
             formSection('Pricing Information', [
               twoFields(
                 field(
@@ -1380,7 +1402,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
               ),
             ]),
-
             formSection('Stock Information', [
               twoFields(
                 field(
@@ -1401,7 +1422,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
               ),
             ]),
-
             formSection('Additional Details', [
               field(
                 'Product Description',
@@ -1409,9 +1429,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 hint: 'Enter product details (optional)',
               ),
             ]),
-
             formSection('Product Image', [productPhotoSection()]),
-
             Row(
               children: [
                 Expanded(
@@ -1509,14 +1527,16 @@ class _ProductCategoryManagementScreenState
   }
 
   Future<void> editCategory(Map<String, dynamic> item) async {
-    final controller = TextEditingController(text: item['name'].toString());
+    String newName = item['name'].toString();
+
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Edit Category'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: newName,
           autofocus: true,
+          onChanged: (value) => newName = value,
           decoration: const InputDecoration(labelText: 'Category Name'),
         ),
         actions: [
@@ -1526,9 +1546,8 @@ class _ProductCategoryManagementScreenState
           ),
           FilledButton(
             onPressed: () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) {
-                Navigator.pop(dialogContext, value);
+              if (newName.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, newName.trim());
               }
             },
             child: const Text('Update'),
@@ -1536,31 +1555,33 @@ class _ProductCategoryManagementScreenState
         ],
       ),
     );
-    controller.dispose();
 
-    if (result == null || result.trim().isEmpty) return;
+    if (!mounted || result == null || result.trim().isEmpty) return;
+
     final oldName = item['name'].toString();
-    final newName = result.trim();
-    if (oldName == newName) return;
+    final updatedName = result.trim();
+    if (oldName == updatedName) return;
 
     final db = await AppDatabase.instance.database;
     try {
       await db.transaction((txn) async {
         await txn.update(
           'product_categories',
-          {'name': newName},
+          {'name': updatedName},
           where: 'id = ?',
           whereArgs: [item['id']],
         );
         await txn.update(
           'products',
-          {'category': newName},
+          {'category': updatedName},
           where: 'category = ?',
           whereArgs: [oldName],
         );
       });
+
       await loadCategories();
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Category updated successfully')),
       );
@@ -1575,14 +1596,15 @@ class _ProductCategoryManagementScreenState
   }
 
   Future<void> addCategory() async {
-    final controller = TextEditingController();
+    String categoryName = '';
+
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Add Category'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
           autofocus: true,
+          onChanged: (value) => categoryName = value,
           decoration: const InputDecoration(
             labelText: 'Category Name',
             hintText: 'e.g. Grocery, Bakery, Drinks',
@@ -1595,9 +1617,8 @@ class _ProductCategoryManagementScreenState
           ),
           FilledButton(
             onPressed: () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) {
-                Navigator.pop(dialogContext, value);
+              if (categoryName.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, categoryName.trim());
               }
             },
             child: const Text('Save'),
@@ -1605,17 +1626,23 @@ class _ProductCategoryManagementScreenState
         ],
       ),
     );
-    controller.dispose();
 
-    if (result == null || result.trim().isEmpty) return;
+    if (!mounted || result == null || result.trim().isEmpty) return;
+
     final db = await AppDatabase.instance.database;
     try {
-      final id = await db.insert('product_categories', {
-        'name': result.trim(),
-        'created_at': DateTime.now().toIso8601String(),
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      final id = await db.insert(
+        'product_categories',
+        {
+          'name': result.trim(),
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+
       await loadCategories();
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -1625,8 +1652,9 @@ class _ProductCategoryManagementScreenState
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not add category: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not add category: $e')),
+      );
     }
   }
 
@@ -1697,55 +1725,56 @@ class _ProductCategoryManagementScreenState
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : categories.isEmpty
-          ? const Center(
-              child: Text(
-                'No categories yet. Add your first category.',
-                style: TextStyle(color: Colors.white70),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 90),
-              itemCount: categories.length,
-              itemBuilder: (context, index) {
-                final item = categories[index];
-                return Card(
-                  color: const Color(0xFF172337),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFF21443F),
-                      child: Icon(Icons.category, color: accent),
-                    ),
-                    title: Text(
-                      item['name'].toString(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    trailing: PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, color: Colors.white70),
-                      onSelected: (value) {
-                        if (value == 'edit') {
-                          editCategory(item);
-                        } else if (value == 'delete') {
-                          deleteCategory(item);
-                        }
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit Category'),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete Category'),
-                        ),
-                      ],
-                    ),
+              ? const Center(
+                  child: Text(
+                    'No categories yet. Add your first category.',
+                    style: TextStyle(color: Colors.white70),
                   ),
-                );
-              },
-            ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 90),
+                  itemCount: categories.length,
+                  itemBuilder: (context, index) {
+                    final item = categories[index];
+                    return Card(
+                      color: const Color(0xFF172337),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFF21443F),
+                          child: Icon(Icons.category, color: accent),
+                        ),
+                        title: Text(
+                          item['name'].toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: PopupMenuButton<String>(
+                          icon: const Icon(Icons.more_vert,
+                              color: Colors.white70),
+                          onSelected: (value) {
+                            if (value == 'edit') {
+                              editCategory(item);
+                            } else if (value == 'delete') {
+                              deleteCategory(item);
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Edit Category'),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text('Delete Category'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
     );
   }
 }
