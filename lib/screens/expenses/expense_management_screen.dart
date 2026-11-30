@@ -1558,7 +1558,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(7, 7, 7, 7),
+          padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
           decoration: BoxDecoration(
             color: Colors.white,
             boxShadow: [
@@ -1586,7 +1586,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
         borderRadius: BorderRadius.circular(9),
         onTap: () => setState(() => selectedSection = title),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
           decoration: BoxDecoration(
             color: active ? const Color(0xFF6B7280) : Colors.white,
             borderRadius: BorderRadius.circular(9),

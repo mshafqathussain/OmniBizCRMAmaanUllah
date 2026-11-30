@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.example.omnibizcrm"
     compileSdk = 36
+    buildToolsVersion = "35.0.0"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
