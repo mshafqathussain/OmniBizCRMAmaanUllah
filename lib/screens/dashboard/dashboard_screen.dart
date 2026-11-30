@@ -234,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                         physics: const NeverScrollableScrollPhysics(),
                         crossAxisSpacing: 9,
                         mainAxisSpacing: 9,
-                        childAspectRatio: 1.62,
+                        childAspectRatio: 1.85,
                         children: [
                           metric(
                               'Total Sales',
@@ -446,7 +446,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   Widget metric(
           String title, String value, IconData icon, Color color, Color bg) =>
       Container(
-        padding: const EdgeInsets.all(11),
+        padding: const EdgeInsets.all(8),
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
         child: Column(
