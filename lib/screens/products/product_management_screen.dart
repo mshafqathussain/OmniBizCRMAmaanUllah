@@ -512,6 +512,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late final TextEditingController brand;
   late final TextEditingController purchase;
   late final TextEditingController sale;
+  late final TextEditingController wholesale;
   late final TextEditingController taxPercent;
   late final TextEditingController description;
   String productStatus = 'Active';
@@ -552,6 +553,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       text: p?['purchase_price']?.toString() ?? '',
     );
     sale = TextEditingController(text: p?['sale_price']?.toString() ?? '');
+    wholesale = TextEditingController(
+      text: p?['wholesale_price']?.toString() ?? '0',
+    );
     purchase.addListener(updateProfitDisplay);
     sale.addListener(updateProfitDisplay);
     quantity = TextEditingController(text: p?['quantity']?.toString() ?? '0');
@@ -741,6 +745,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     brand.dispose();
     purchase.dispose();
     sale.dispose();
+    wholesale.dispose();
     taxPercent.dispose();
     description.dispose();
     quantity.dispose();
@@ -777,6 +782,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         maxLines: maxLines,
         style: const TextStyle(color: Color(0xFF172033)),
         decoration: InputDecoration(
+          constraints:
+              maxLines == 1 ? const BoxConstraints(minHeight: 54) : null,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: maxLines == 1 ? 14 : 12,
+          ),
           labelText: label,
           hintText: hint,
           labelStyle: const TextStyle(color: Color(0xFF64748B)),
@@ -1029,6 +1040,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           'brand': brand.text.trim().isEmpty ? null : brand.text.trim(),
           'purchase_price': double.parse(purchase.text.trim()),
           'sale_price': double.parse(sale.text.trim()),
+          'wholesale_price': wholesale.text.trim().isEmpty
+              ? 0.0
+              : double.parse(wholesale.text.trim()),
           'tax_percent': taxPercent.text.trim().isEmpty
               ? 0.0
               : double.parse(taxPercent.text.trim()),
@@ -1084,8 +1098,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget formSection(String title, List<Widget> children) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
@@ -1139,6 +1153,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       brand.clear();
       purchase.clear();
       sale.clear();
+      wholesale.text = '0';
       taxPercent.text = '0';
       description.clear();
       quantity.text = '0';
@@ -1234,6 +1249,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             ),
             const SizedBox(height: 16),
 
+            // PRODUCT PHOTO
+            formSection('Product Photo', [productPhotoSection()]),
+
             // PRODUCT INFORMATION
             formSection('Product Information', [
               field('Product Name *', name, validator: requiredText),
@@ -1318,6 +1336,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               ),
               twoFields(
                 field(
+                  'Wholesale Price (Rs.)',
+                  wholesale,
+                  validator: validOptionalNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+                field(
                   'Tax (%)',
                   taxPercent,
                   validator: validOptionalNumber,
@@ -1325,38 +1351,39 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     decimal: true,
                   ),
                 ),
-                Container(
-                  margin: const EdgeInsets.only(bottom: 13),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 13,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEAF8EF),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Profit Per Unit',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF166534),
-                        ),
+              ),
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 13),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF8EF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Profit Per Unit',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF166534),
                       ),
-                      const SizedBox(height: 7),
-                      Text(
-                        'Rs. ${profitPerUnit.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF15803D),
-                          fontSize: 18,
-                        ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'Rs. ${profitPerUnit.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF15803D),
+                        fontSize: 18,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ]),
@@ -1426,9 +1453,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 maxLines: 3,
               ),
             ]),
-
-            // PRODUCT PHOTO
-            formSection('Product Photo', [productPhotoSection()]),
 
             // ACTION BUTTONS
             Row(
