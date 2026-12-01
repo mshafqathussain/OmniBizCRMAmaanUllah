@@ -835,7 +835,7 @@ void openModule(BuildContext context, AppModule module) {
       break;
 
     case 'Products':
-      screen = ModuleScreen(module: module);
+      screen = const ProductManagementScreen();
       break;
 
     case 'Sales Return':
