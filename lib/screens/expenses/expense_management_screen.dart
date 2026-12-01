@@ -1835,88 +1835,96 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
               ),
             )
           else
-            ...history.map((record) {
-              final date = DateTime.tryParse(
-                (record['expense_date'] ?? '').toString(),
-              );
-              final dateText = date == null
-                  ? (record['expense_date'] ?? '').toString()
-                  : DateFormat('dd MMM yyyy').format(date);
-              final categoryText =
-                  (record['category'] ?? record['main_category'] ?? '')
-                      .toString();
-              final title =
-                  (record['title'] ?? record['expense_type'] ?? 'Expense')
-                      .toString();
-              final status = (record['payment_status'] ?? 'Unpaid').toString();
-              final value = (record['amount'] as num?)?.toDouble() ?? 0;
+            SizedBox(
+              height: 400,
+              child: ListView.builder(
+                itemCount: history.length,
+                itemBuilder: (context, index) {
+                  final record = history[index];
+                  final date = DateTime.tryParse(
+                    (record['expense_date'] ?? '').toString(),
+                  );
+                  final dateText = date == null
+                      ? (record['expense_date'] ?? '').toString()
+                      : DateFormat('dd MMM yyyy').format(date);
+                  final categoryText =
+                      (record['category'] ?? record['main_category'] ?? '')
+                          .toString();
+                  final title =
+                      (record['title'] ?? record['expense_type'] ?? 'Expense')
+                          .toString();
+                  final status =
+                      (record['payment_status'] ?? 'Unpaid').toString();
+                  final value = (record['amount'] as num?)?.toDouble() ?? 0;
 
-              return Card(
-                color: Colors.white,
-                child: ListTile(
-                  title: Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    '$dateText • $categoryText',
-                  ),
-                  isThreeLine: false,
-                  trailing: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Rs. ${value.toStringAsFixed(2)}',
+                  return Card(
+                    color: Colors.white,
+                    child: ListTile(
+                      title: Text(
+                        title,
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      Text(status, style: const TextStyle(fontSize: 11)),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      subtitle: Text(
+                        '$dateText • $categoryText',
+                      ),
+                      isThreeLine: false,
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          IconButton(
-                            tooltip: 'View',
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 32,
-                              minHeight: 30,
-                            ),
-                            onPressed: () => viewExpense(record),
-                            icon:
-                                const Icon(Icons.visibility_outlined, size: 17),
+                          Text(
+                            'Rs. ${value.toStringAsFixed(2)}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          IconButton(
-                            tooltip: 'Edit',
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 32,
-                              minHeight: 30,
-                            ),
-                            onPressed: () => editExpense(record),
-                            icon: const Icon(Icons.edit,
-                                size: 17, color: Color(0xFF218838)),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete',
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 32,
-                              minHeight: 30,
-                            ),
-                            onPressed: () => deleteExpenseRecord(record),
-                            icon: const Icon(Icons.delete_outline,
-                                size: 17, color: Color(0xFF6B7280)),
+                          Text(status, style: const TextStyle(fontSize: 11)),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'View',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 30,
+                                ),
+                                onPressed: () => viewExpense(record),
+                                icon: const Icon(Icons.visibility_outlined,
+                                    size: 17),
+                              ),
+                              IconButton(
+                                tooltip: 'Edit',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 30,
+                                ),
+                                onPressed: () => editExpense(record),
+                                icon: const Icon(Icons.edit,
+                                    size: 17, color: Color(0xFF218838)),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 30,
+                                ),
+                                onPressed: () => deleteExpenseRecord(record),
+                                icon: const Icon(Icons.delete_outline,
+                                    size: 17, color: Color(0xFF6B7280)),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

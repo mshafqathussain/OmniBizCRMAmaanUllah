@@ -414,7 +414,14 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                         child: Text('No billing records found.',
                             style: TextStyle(color: Colors.blueGrey)))
                   else
-                    ...filteredBills.map(billingCard),
+                    SizedBox(
+                      height: 660,
+                      child: ListView.builder(
+                        itemCount: filteredBills.length,
+                        itemBuilder: (context, index) =>
+                            billingCard(filteredBills[index]),
+                      ),
+                    ),
                 ])),
             const SizedBox(height: 12),
           ],
