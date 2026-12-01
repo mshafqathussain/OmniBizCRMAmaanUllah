@@ -766,6 +766,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     String? Function(String?)? validator,
     TextInputType keyboard = TextInputType.text,
     String? hint,
+    int maxLines = 1,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 13),
@@ -773,6 +774,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         controller: controller,
         validator: validator,
         keyboardType: keyboard,
+        maxLines: maxLines,
         style: const TextStyle(color: Color(0xFF172033)),
         decoration: InputDecoration(
           labelText: label,
@@ -902,71 +904,70 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         imagePath!.isNotEmpty &&
         File(imagePath!).existsSync();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Color(0x1F172033)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Product Photo',
-            style: TextStyle(
-              color: Color(0xFF172033),
-              fontWeight: FontWeight.bold,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 170,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          const SizedBox(height: 10),
-          Container(
-            height: 170,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: hasPhoto
-                ? Image.file(File(imagePath!), fit: BoxFit.contain)
-                : const Center(
-                    child: Icon(
-                      Icons.add_a_photo_outlined,
-                      color: const Color(0xFF41D6B5),
-                      size: 48,
-                    ),
+          clipBehavior: Clip.antiAlias,
+          child: hasPhoto
+              ? Image.file(File(imagePath!), fit: BoxFit.contain)
+              : const Center(
+                  child: Icon(
+                    Icons.add_a_photo_outlined,
+                    color: Color(0xFF16A34A),
+                    size: 48,
                   ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed:
-                    saving ? null : () => pickProductImage(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Gallery'),
-              ),
-              OutlinedButton.icon(
+                ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
                 onPressed:
                     saving ? null : () => pickProductImage(ImageSource.camera),
                 icon: const Icon(Icons.camera_alt_outlined),
                 label: const Text('Camera'),
-              ),
-              if (imagePath != null && imagePath!.isNotEmpty)
-                TextButton.icon(
-                  onPressed:
-                      saving ? null : () => setState(() => imagePath = null),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF16A34A),
+                  side: const BorderSide(color: Color(0xFF16A34A)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
-            ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed:
+                    saving ? null : () => pickProductImage(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Gallery'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF16A34A),
+                  side: const BorderSide(color: Color(0xFF16A34A)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (hasPhoto)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: saving ? null : () => setState(() => imagePath = null),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Remove Photo'),
+            ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -1190,27 +1191,31 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     InputDecoration dropdownDecoration(String label) => InputDecoration(
           labelText: label,
           filled: true,
-          fillColor: const Color(0xFFF8FAFC),
+          fillColor: const Color(0xFFF1F5F9),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
-            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF16A34A)),
           ),
         );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF172033),
         elevation: 0,
         title: Text(
-          editing ? 'Edit Product' : 'Add New Product',
+          editing ? 'Edit Product' : 'Add Product',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -1219,38 +1224,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Add New Product',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF172033),
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'New Product',
-                    style: TextStyle(
-                      color: Color(0xFF15803D),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              editing ? 'Edit Product' : 'Create a new product',
+              style: const TextStyle(
+                fontSize: 16,
+                color: Color(0xFF64748B),
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 16),
+
+            // PRODUCT INFORMATION
             formSection('Product Information', [
               field('Product Name *', name, validator: requiredText),
               twoFields(
@@ -1264,9 +1248,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   child: OutlinedButton.icon(
                     onPressed: saving ? null : generateBarcode,
                     icon: const Icon(Icons.qr_code_2),
-                    label: const Text('Auto Generate Barcode'),
+                    label: const Text('Generate Barcode'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF15803D),
+                      foregroundColor: const Color(0xFF16A34A),
+                      side: const BorderSide(color: Color(0xFF16A34A)),
                     ),
                   ),
                 ),
@@ -1277,7 +1262,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       ? category.text.trim()
                       : null,
                   decoration: dropdownDecoration('Category *'),
-                  hint: const Text('Select Category'),
+                  hint: const Text('Select category'),
                   validator: (_) => category.text.trim().isEmpty
                       ? 'Please select a category'
                       : null,
@@ -1290,21 +1275,111 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
                 field('Brand', brand, hint: 'Enter brand name'),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  TextButton.icon(
-                    onPressed: saving ? null : addProductCategory,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add Category'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton.icon(
+                      onPressed: saving ? null : addProductCategory,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add Category'),
+                    ),
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : () => setState(() => category.clear()),
+                      child: const Text('Clear'),
+                    ),
+                  ],
+                ),
+              ),
+            ]),
+
+            // PRICING INFORMATION
+            formSection('Pricing Information', [
+              twoFields(
+                field(
+                  'Purchase Price (Rs.) *',
+                  purchase,
+                  validator: validNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  TextButton(
-                    onPressed:
-                        saving ? null : () => setState(() => category.clear()),
-                    child: const Text('Clear'),
+                ),
+                field(
+                  'Sale Price (Rs.) *',
+                  sale,
+                  validator: validNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                ],
+                ),
+              ),
+              twoFields(
+                field(
+                  'Tax (%)',
+                  taxPercent,
+                  validator: validOptionalNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF8EF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Profit Per Unit',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF166534),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        'Rs. ${profitPerUnit.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF15803D),
+                          fontSize: 18,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ]),
+
+            // STOCK INFORMATION
+            formSection('Stock Information', [
+              twoFields(
+                field(
+                  'Quantity *',
+                  quantity,
+                  validator: validNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+                field(
+                  'Minimum Stock',
+                  minStock,
+                  validator: validOptionalNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
               ),
               twoFields(
                 DropdownButtonFormField<String>(
@@ -1341,97 +1416,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
               ),
             ]),
-            formSection('Pricing Information', [
-              twoFields(
-                field(
-                  'Purchase Price (Rs.) *',
-                  purchase,
-                  validator: validNumber,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                ),
-                field(
-                  'Sale Price (Rs.) *',
-                  sale,
-                  validator: validNumber,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                ),
-              ),
-              twoFields(
-                field(
-                  'Tax (%)',
-                  taxPercent,
-                  validator: validOptionalNumber,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                ),
-                Container(
-                  margin: const EdgeInsets.only(bottom: 13),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 17,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Profit Per Unit',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF166534),
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        'Rs. ${profitPerUnit.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF15803D),
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ]),
-            formSection('Stock Information', [
-              twoFields(
-                field(
-                  'Opening Stock *',
-                  quantity,
-                  validator: validNumber,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                ),
-                field(
-                  'Low Stock Alert',
-                  minStock,
-                  validator: validOptionalNumber,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                ),
-              ),
-            ]),
+
+            // ADDITIONAL DETAILS
             formSection('Additional Details', [
               field(
-                'Product Description',
+                'Description',
                 description,
-                hint: 'Enter product details (optional)',
+                hint: 'Enter product description...',
+                maxLines: 3,
               ),
             ]),
-            formSection('Product Image', [productPhotoSection()]),
+
+            // PRODUCT PHOTO
+            formSection('Product Photo', [productPhotoSection()]),
+
+            // ACTION BUTTONS
             Row(
               children: [
                 Expanded(
@@ -1458,7 +1457,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           : const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.check_circle_outline),
+                                Icon(Icons.save_outlined),
                                 SizedBox(width: 8),
                                 Text(
                                   'Save Product',
@@ -1479,6 +1478,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           : () => Navigator.of(context).maybePop(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF172033),
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
