@@ -215,7 +215,6 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
               icon: const Icon(Icons.notifications_none)),
         ],
       ),
-      bottomNavigationBar: bottomNavigation(),
       body: RefreshIndicator(
         onRefresh: loadDashboard,
         child: ListView(

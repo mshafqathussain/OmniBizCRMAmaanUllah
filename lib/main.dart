@@ -13,12 +13,170 @@ import 'screens/suppliers/supplier_management_screen.dart';
 
 void main() => runApp(const OmniBizCRM());
 
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+class PersistentBottomNavigation extends StatefulWidget {
+  const PersistentBottomNavigation({super.key});
+
+  @override
+  State<PersistentBottomNavigation> createState() =>
+      _PersistentBottomNavigationState();
+}
+
+class _PersistentBottomNavigationState
+    extends State<PersistentBottomNavigation> {
+  int selectedIndex = 0;
+
+  void select(int index) {
+    setState(() => selectedIndex = index);
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null) return;
+    final navContext = navigator.overlay!.context;
+
+    switch (index) {
+      case 0:
+        navigator.popUntil((route) => route.isFirst);
+        break;
+      case 1:
+        openModuleByName(navContext, 'New Sale');
+        break;
+      case 2:
+        openModuleByName(navContext, 'Customers');
+        break;
+      case 3:
+        openModuleByName(navContext, 'Reports & Profit & Loss');
+        break;
+      case 4:
+        showModalBottomSheet<void>(
+          context: navContext,
+          isScrollControlled: true,
+          builder: (sheetContext) => SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(sheetContext).size.height * 0.75,
+              child: ListView(
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'All Business Modules',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  ...modules.map((module) => ListTile(
+                        leading: Icon(module.icon),
+                        title: Text(module.name),
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          openModuleByName(navContext, module.name);
+                        },
+                      )),
+                ],
+              ),
+            ),
+          ),
+        );
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (Icons.home_rounded, 'Home', Color(0xFF16A34A), Color(0xFFDCFCE7)),
+      (
+        Icons.shopping_cart_rounded,
+        'Orders',
+        Color(0xFF2563EB),
+        Color(0xFFDBEAFE)
+      ),
+      (Icons.people_rounded, 'Customers', Color(0xFFDB2777), Color(0xFFFCE7F3)),
+      (
+        Icons.bar_chart_rounded,
+        'Reports',
+        Color(0xFFD97706),
+        Color(0xFFFEF3C7)
+      ),
+      (Icons.grid_view_rounded, 'More', Color(0xFF7C3AED), Color(0xFFEDE9FE)),
+    ];
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(5, 9, 5, 7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 10,
+              offset: const Offset(0, -3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: items.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final selected = selectedIndex == index;
+            return Expanded(
+              child: InkWell(
+                onTap: () => select(index),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected ? item.$4 : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(item.$1, color: item.$3, size: 23),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: item.$3,
+                          fontSize: 10,
+                          fontWeight:
+                              selected ? FontWeight.bold : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+}
+
 class OmniBizCRM extends StatelessWidget {
   const OmniBizCRM({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
+      builder: (context, child) => Scaffold(
+        body: child ?? const SizedBox.shrink(),
+        bottomNavigationBar: const PersistentBottomNavigation(),
+      ),
       navigatorObservers: [appRouteObserver],
       debugShowCheckedModeBanner: false,
       title: 'OmniBizCRM',
