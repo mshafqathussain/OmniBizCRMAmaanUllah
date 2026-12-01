@@ -589,12 +589,19 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Widget _section(String title, Widget child, {Widget? trailing}) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(6),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 5,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,14 +612,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               Expanded(
                   child: Text(title,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF111827),
                       ))),
               if (trailing != null) trailing,
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           child,
         ],
       ),
@@ -910,11 +917,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       onTap: () => _addProduct(product),
                       borderRadius: BorderRadius.circular(9),
                       child: Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.all(6),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF9FAFB),
-                          borderRadius: BorderRadius.circular(9),
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFE5E7EB)),
                         ),
                         child: Row(
@@ -922,8 +929,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(7),
                               child: Container(
-                                width: 50,
-                                height: 50,
+                                width: 60,
+                                height: 60,
                                 color: const Color(0xFFF1F5F9),
                                 child:
                                     imageFile != null && imageFile.existsSync()
@@ -1013,12 +1020,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         final imageFile =
                             imagePath.isNotEmpty ? File(imagePath) : null;
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.all(6),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: const Color(0xFFFAFAFA),
                             border: Border.all(color: const Color(0xFFE5E7EB)),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -1026,8 +1033,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(7),
                                 child: Container(
-                                  width: 44,
-                                  height: 44,
+                                  width: 52,
+                                  height: 52,
                                   color: const Color(0xFFF1F5F9),
                                   child: imageFile != null &&
                                           imageFile.existsSync()
@@ -1148,10 +1155,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   ]),
                   const SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.all(9),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF3F4F6),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(children: [
                       _amountRow('Subtotal', subtotal),
@@ -1172,9 +1179,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     crossAxisCount: 2,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 6,
-                    mainAxisSpacing: 6,
-                    childAspectRatio: 4.5,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 3.4,
                     children: [
                       'Cash',
                       'Bank Transfer',
@@ -1222,7 +1229,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           }
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          padding: const EdgeInsets.symmetric(horizontal: 9),
                           decoration: BoxDecoration(
                             color: selected
                                 ? const Color(0xFFE8F5EC)
@@ -1238,11 +1245,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           child: Row(
                             children: [
                               Icon(icon,
-                                  size: 17,
+                                  size: 20,
                                   color: selected
                                       ? const Color(0xFF087E70)
                                       : Colors.grey.shade700),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
                                   option == 'Credit / Khata (Udhar)'
@@ -1251,7 +1258,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1335,15 +1342,17 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 children: [
                   TextField(
                     controller: _notes,
-                    maxLines: 2,
+                    maxLines: 3,
                     decoration: InputDecoration(
-                      isDense: true,
+                      isDense: false,
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 9),
+                          horizontal: 12, vertical: 14),
                       labelText: 'Sale Notes',
                       alignLabelWithHint: true,
+                      filled: true,
+                      fillColor: const Color(0xFFF9FAFB),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1367,21 +1376,22 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(
-                    height: 40,
+                    height: 48,
                     child: FilledButton.icon(
                       onPressed: saving ? null : _saveSale,
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: const Color(0xFF16A34A),
                         foregroundColor: Colors.white,
+                        elevation: 1,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: saving
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.save),
+                          : const Icon(Icons.save, size: 20),
                       label: Text(saving
                           ? 'Saving Sale...'
                           : widget.saleId == null
@@ -1399,38 +1409,62 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   Row(children: [
                     Expanded(
                         child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
                       onPressed: lastGeneratedSaleDetails == null
                           ? null
                           : () => _showSaleDocument(false),
-                      icon: const Icon(Icons.visibility),
+                      icon: const Icon(Icons.visibility, size: 18),
                       label: const Text('Preview Invoice'),
                     )),
                     const SizedBox(width: 5),
                     Expanded(
                         child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
                       onPressed: lastGeneratedSaleDetails == null
                           ? null
                           : _printInvoice,
-                      icon: const Icon(Icons.print),
+                      icon: const Icon(Icons.print, size: 18),
                       label: const Text('Print'),
                     )),
                   ]),
                   Row(children: [
                     Expanded(
                         child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
                       onPressed: lastGeneratedSaleDetails == null
                           ? null
                           : _downloadInvoicePdf,
-                      icon: const Icon(Icons.picture_as_pdf),
+                      icon: const Icon(Icons.picture_as_pdf, size: 18),
                       label: const Text('Export PDF'),
                     )),
                     const SizedBox(width: 5),
                     Expanded(
                         child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
                       onPressed: lastGeneratedSaleDetails == null
                           ? null
                           : _sendWhatsAppBill,
-                      icon: const Icon(Icons.chat),
+                      icon: const Icon(Icons.chat, size: 18),
                       label: const Text('WhatsApp'),
                     )),
                   ]),
