@@ -164,6 +164,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           'price': (item['price'] as num).toDouble(),
           'stock': availableStock,
           'sku': sku,
+          'imagePath': productIndex >= 0
+              ? products[productIndex]['image_path']?.toString()
+              : null,
         });
       }
 
@@ -299,6 +302,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           'quantity': 1.0,
           'price': (product['sale_price'] as num).toDouble(),
           'stock': stock,
+          'imagePath': product['image_path']?.toString(),
+          'sku': product['sku']?.toString(),
         });
       }
       _productSearch.clear();
@@ -584,11 +589,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Widget _section(String title, Widget child, {Widget? trailing}) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(8),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Column(
@@ -600,14 +605,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               Expanded(
                   child: Text(title,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF111827),
                       ))),
               if (trailing != null) trailing,
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           child,
         ],
       ),
@@ -624,7 +629,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         prefixText: 'Rs. ',
         filled: true,
         fillColor: const Color(0xFFF9FAFB),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -650,19 +655,19 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Widget _amountRow(String label, double amount, {bool bold = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label,
               style: TextStyle(
-                fontSize: bold ? 16 : 14,
+                fontSize: bold ? 13 : 11,
                 fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                 color: const Color(0xFF374151),
               )),
           Text(_rs(amount),
               style: TextStyle(
-                fontSize: bold ? 18 : 14,
+                fontSize: bold ? 15 : 11,
                 fontWeight: FontWeight.bold,
                 color: bold ? const Color(0xFF16A34A) : const Color(0xFF111827),
               )),
@@ -715,7 +720,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   children: [
                     Text(widget.saleId == null ? 'New Sale' : 'Edit Sale',
                         style: TextStyle(
-                            fontSize: 23, fontWeight: FontWeight.bold)),
+                            fontSize: 18, fontWeight: FontWeight.bold)),
                     SizedBox(height: 3),
                     Text('OmniBizCRM • Point of Sale',
                         style: TextStyle(color: Colors.grey, fontSize: 12)),
@@ -841,8 +846,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         textInputAction: TextInputAction.done,
                         onSubmitted: _handleBarcode,
                         decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 9),
+                          prefixIconConstraints:
+                              const BoxConstraints(minWidth: 38, minHeight: 38),
                           hintText: 'Scan or enter barcode',
-                          prefixIcon: const Icon(Icons.qr_code_scanner),
+                          prefixIcon:
+                              const Icon(Icons.qr_code_scanner, size: 19),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12)),
                         ),
@@ -865,8 +876,13 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     controller: _productSearch,
                     onChanged: _searchProducts,
                     decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 9),
+                      prefixIconConstraints:
+                          const BoxConstraints(minWidth: 38, minHeight: 38),
                       labelText: 'Search Product',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search, size: 19),
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12)),
                     ),
@@ -887,21 +903,95 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   const SizedBox(height: 8),
                   ...filteredSaleProducts.take(12).map((product) {
                     final stock = (product['quantity'] as num).toDouble();
-                    return Card(
-                      color: const Color(0xFFF9FAFB),
-                      elevation: 0,
-                      child: ListTile(
-                        title: Text(product['name'].toString(),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(
-                            'SKU: ${product['sku'] ?? '-'} • Stock: $stock ${product['unit'] ?? 'pcs'}'),
-                        trailing: Text(
-                            _rs((product['sale_price'] as num).toDouble()),
-                            style: const TextStyle(
-                                color: Color(0xFF16A34A),
-                                fontWeight: FontWeight.bold)),
-                        onTap: () => _addProduct(product),
+                    final imagePath = product['image_path']?.toString() ?? '';
+                    final imageFile =
+                        imagePath.isNotEmpty ? File(imagePath) : null;
+                    return InkWell(
+                      onTap: () => _addProduct(product),
+                      borderRadius: BorderRadius.circular(9),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF9FAFB),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(7),
+                              child: Container(
+                                width: 50,
+                                height: 50,
+                                color: const Color(0xFFF1F5F9),
+                                child:
+                                    imageFile != null && imageFile.existsSync()
+                                        ? Image.file(
+                                            imageFile,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                const Icon(
+                                              Icons.inventory_2_outlined,
+                                              color: Color(0xFF94A3B8),
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.inventory_2_outlined,
+                                            color: Color(0xFF94A3B8),
+                                          ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    product['name'].toString(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF111827),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'SKU: ${product['sku'] ?? '-'}',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF6B7280),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Stock: $stock ${product['unit'] ?? 'pcs'}',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF6B7280),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    _rs((product['sale_price'] as num)
+                                        .toDouble()),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF16A34A),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.add_circle_outline,
+                              color: Color(0xFF16A34A),
+                              size: 21,
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   }),
@@ -919,49 +1009,127 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         final item = entry.value;
                         final qty = item['quantity'] as double;
                         final price = item['price'] as double;
+                        final imagePath = item['imagePath']?.toString() ?? '';
+                        final imageFile =
+                            imagePath.isNotEmpty ? File(imagePath) : null;
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(8),
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
+                            color: Colors.white,
                             border: Border.all(color: const Color(0xFFE5E7EB)),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Row(children: [
-                                Expanded(
-                                    child: Text(item['productName'].toString(),
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold))),
-                                const Text('In Cart Preview',
-                                    style: TextStyle(
-                                        color: Color(0xFF16A34A),
-                                        fontSize: 11)),
-                              ]),
-                              const SizedBox(height: 5),
-                              Text('SKU / Barcode: ${item['sku'] ?? '-'}',
-                                  style: const TextStyle(
-                                      color: Colors.grey, fontSize: 12)),
-                              Row(children: [
-                                IconButton(
-                                    onPressed: () => _changeQuantity(i, -1),
-                                    icon: const Icon(
-                                        Icons.remove_circle_outline)),
-                                Text('${qty.toString()} × ${_rs(price)}'),
-                                IconButton(
-                                    onPressed: () => _changeQuantity(i, 1),
-                                    icon: const Icon(Icons.add_circle_outline)),
-                                const Spacer(),
-                                Text(_rs(price * qty),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(7),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  color: const Color(0xFFF1F5F9),
+                                  child: imageFile != null &&
+                                          imageFile.existsSync()
+                                      ? Image.file(
+                                          imageFile,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(
+                                            Icons.inventory_2_outlined,
+                                            color: Color(0xFF94A3B8),
+                                            size: 20,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.inventory_2_outlined,
+                                          color: Color(0xFF94A3B8),
+                                          size: 20,
+                                        ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item['productName'].toString(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Qty: ${qty.toString()} × ${_rs(price)}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF6B7280),
+                                      ),
+                                    ),
+                                    Text(
+                                      'SKU: ${item['sku'] ?? '-'}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF6B7280),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    _rs(price * qty),
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.bold)),
-                                IconButton(
-                                    onPressed: () =>
-                                        setState(() => cart.removeAt(i)),
-                                    icon: const Icon(Icons.delete_outline,
-                                        color: Colors.red)),
-                              ]),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF16A34A),
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      InkWell(
+                                        onTap: () => _changeQuantity(i, -1),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(3),
+                                          child: Icon(
+                                              Icons.remove_circle_outline,
+                                              size: 18,
+                                              color: Color(0xFF2563EB)),
+                                        ),
+                                      ),
+                                      Text(
+                                        qty.toString(),
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                      InkWell(
+                                        onTap: () => _changeQuantity(i, 1),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(3),
+                                          child: Icon(Icons.add_circle_outline,
+                                              size: 18,
+                                              color: Color(0xFF16A34A)),
+                                        ),
+                                      ),
+                                      InkWell(
+                                        onTap: () =>
+                                            setState(() => cart.removeAt(i)),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(3),
+                                          child: Icon(Icons.delete_outline,
+                                              size: 18, color: Colors.red),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         );
@@ -1006,7 +1174,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 6,
                     mainAxisSpacing: 6,
-                    childAspectRatio: 4.0,
+                    childAspectRatio: 4.5,
                     children: [
                       'Cash',
                       'Bank Transfer',
@@ -1167,8 +1335,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 children: [
                   TextField(
                     controller: _notes,
-                    maxLines: 3,
+                    maxLines: 2,
                     decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 9),
                       labelText: 'Sale Notes',
                       alignLabelWithHint: true,
                       border: OutlineInputBorder(
