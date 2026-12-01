@@ -44,6 +44,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   bool historyLoading = true;
   String filter = 'All';
   String search = '';
+  int selectedNavIndex = 0;
 
   PageRoute<dynamic>? _subscribedRoute;
 
@@ -214,6 +215,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
               icon: const Icon(Icons.notifications_none)),
         ],
       ),
+      bottomNavigationBar: bottomNavigation(),
       body: RefreshIndicator(
         onRefresh: loadDashboard,
         child: ListView(
@@ -415,8 +417,6 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   else
                     ...filteredBills.map(billingCard),
                 ])),
-            const SizedBox(height: 12),
-            bottomNavigation(),
             const SizedBox(height: 12),
           ],
         ),
@@ -715,36 +715,108 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
 
   Widget bottomNavigation() {
     const items = [
-      (Icons.home_outlined, 'Home'),
-      (Icons.assignment_outlined, 'Orders'),
-      (Icons.people_outline, 'Customers'),
-      (Icons.bar_chart_outlined, 'Reports'),
-      (Icons.menu, 'More'),
+      (Icons.home_rounded, 'Home', Color(0xFF16A34A), Color(0xFFDCFCE7)),
+      (
+        Icons.shopping_cart_rounded,
+        'Orders',
+        Color(0xFF2563EB),
+        Color(0xFFDBEAFE)
+      ),
+      (Icons.people_rounded, 'Customers', Color(0xFFDB2777), Color(0xFFFCE7F3)),
+      (
+        Icons.bar_chart_rounded,
+        'Reports',
+        Color(0xFFD97706),
+        Color(0xFFFEF3C7)
+      ),
+      (Icons.grid_view_rounded, 'More', Color(0xFF7C3AED), Color(0xFFEDE9FE)),
     ];
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
-      decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(13)),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: items.map((item) {
-          final selected = item.$2 == 'Home';
-          return InkWell(
-            onTap: item.$2 == 'More' ? _showMoreModules : null,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(item.$1, color: selected ? navy : Colors.blueGrey),
-                const SizedBox(height: 3),
-                Text(item.$2,
-                    style: TextStyle(
-                        color: selected ? navy : Colors.blueGrey,
-                        fontSize: 10)),
-              ]),
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(5, 9, 5, 7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(
+            top: BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 10,
+              offset: const Offset(0, -3),
             ),
-          );
-        }).toList(),
+          ],
+        ),
+        child: Row(
+          children: items.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final selected = selectedNavIndex == index;
+
+            return Expanded(
+              child: InkWell(
+                onTap: () {
+                  setState(() => selectedNavIndex = index);
+
+                  switch (index) {
+                    case 0:
+                      break;
+                    case 1:
+                      openModule('New Sale');
+                      break;
+                    case 2:
+                      openModule('Customers');
+                      break;
+                    case 3:
+                      openModule('Reports & Profit & Loss');
+                      break;
+                    case 4:
+                      _showMoreModules();
+                      break;
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected ? item.$4 : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          item.$1,
+                          color: item.$3,
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: item.$3,
+                          fontSize: 10,
+                          fontWeight:
+                              selected ? FontWeight.bold : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
