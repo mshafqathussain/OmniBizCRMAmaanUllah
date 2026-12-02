@@ -30,6 +30,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   bool _barcodeProcessing = false;
   final _discount = TextEditingController(text: '0');
   final _tax = TextEditingController(text: '0');
+  final _deliveryCharge = TextEditingController(text: '0');
+  final _otherCharges = TextEditingController(text: '0');
   final _paid = TextEditingController(text: '0');
   final _reference = TextEditingController();
   final _notes = TextEditingController();
@@ -66,7 +68,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   double get tax => double.tryParse(_tax.text.trim()) ?? 0;
 
-  double get total => subtotal - discount + tax;
+  double get deliveryCharge =>
+      double.tryParse(_deliveryCharge.text.trim()) ?? 0;
+
+  double get otherCharges => double.tryParse(_otherCharges.text.trim()) ?? 0;
+
+  double get total => subtotal - discount + tax + deliveryCharge + otherCharges;
 
   double get paid {
     if (paymentType == 'Cash') return total;
@@ -189,6 +196,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           ..addAll(editCart);
         _discount.text = (sale['discount'] as num).toString();
         _tax.text = (sale['tax'] as num).toString();
+        _deliveryCharge.text =
+            ((sale['delivery_charge'] as num?) ?? 0).toString();
+        _otherCharges.text = ((sale['other_charges'] as num?) ?? 0).toString();
         _paid.text = totalPaid.toStringAsFixed(2);
         _reference.text = sale['reference_number']?.toString() ?? '';
         _notes.text = sale['notes']?.toString() ?? '';
@@ -219,6 +229,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     _barcodeFocus.dispose();
     _discount.dispose();
     _tax.dispose();
+    _deliveryCharge.dispose();
+    _otherCharges.dispose();
     _paid.dispose();
     _reference.dispose();
     _notes.dispose();
@@ -685,6 +697,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
     if (!_isValidAmount(_discount) ||
         !_isValidAmount(_tax) ||
+        !_isValidAmount(_deliveryCharge) ||
+        !_isValidAmount(_otherCharges) ||
         !_isValidAmount(_paid)) {
       _message(
           'Please enter valid numeric amounts for Discount, Tax, and Paid.');
@@ -696,6 +710,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         discount < 0 ||
         !tax.isFinite ||
         tax < 0 ||
+        !deliveryCharge.isFinite ||
+        deliveryCharge < 0 ||
+        !otherCharges.isFinite ||
+        otherCharges < 0 ||
         !paid.isFinite ||
         paid < 0 ||
         !total.isFinite ||
@@ -732,6 +750,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           items: saleItems,
           discount: discount,
           tax: tax,
+          deliveryCharge: deliveryCharge,
+          otherCharges: otherCharges,
           paid: paid,
           paymentMethod: paymentMethod,
           referenceNumber: _reference.text.trim(),
@@ -748,6 +768,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         items: saleItems,
         discount: discount,
         tax: tax,
+        deliveryCharge: deliveryCharge,
+        otherCharges: otherCharges,
         paid: paid,
         paymentMethod: paymentMethod,
         referenceNumber: _reference.text.trim(),
@@ -764,6 +786,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         _customerSearch.clear();
         _discount.text = '0';
         _tax.text = '0';
+        _deliveryCharge.text = '0';
+        _otherCharges.text = '0';
         _paid.text = '0';
         _reference.clear();
         _notes.clear();
@@ -1518,17 +1542,21 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 children: [
                   Row(children: [
                     Expanded(
-                      child: _moneyField(
-                        'Discount (Rs.)',
-                        _discount,
-                      ),
+                      child: _moneyField('Discount (Rs.)', _discount),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: _moneyField(
-                        'Tax (Rs.)',
-                        _tax,
-                      ),
+                      child: _moneyField('Tax (Rs.)', _tax),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(
+                      child: _moneyField('Delivery (Rs.)', _deliveryCharge),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: _moneyField('Other Charges (Rs.)', _otherCharges),
                     ),
                   ]),
                 ],
@@ -1547,6 +1575,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     _amountRow('Subtotal', subtotal),
                     _amountRow('Discount', -discount),
                     _amountRow('Tax', tax),
+                    _amountRow('Delivery', deliveryCharge),
+                    _amountRow('Other Charges', otherCharges),
                     const Divider(color: Color(0xFFBBF7D0)),
                     _amountRow('Grand Total', total, bold: true),
                     const SizedBox(height: 8),
@@ -2042,6 +2072,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       _barcodeController.clear();
                       _discount.text = '0';
                       _tax.text = '0';
+                      _deliveryCharge.text = '0';
+                      _otherCharges.text = '0';
                       _paid.text = '0';
                       _reference.clear();
                       _notes.clear();
@@ -2124,6 +2156,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         "Subtotal: Rs. ${sale['subtotal']}\n"
         "Discount: Rs. ${sale['discount']}\n"
         "Tax: Rs. ${sale['tax']}\n"
+        "Delivery: Rs. ${sale['delivery_charge'] ?? 0}\n"
+        "Other Charges: Rs. ${sale['other_charges'] ?? 0}\n"
         "Grand Total: Rs. ${sale['total']}\n"
         "Paid: Rs. ${sale['paid']}\n"
         "Remaining: Rs. ${sale['remaining']}";
@@ -2157,6 +2191,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         pw.Text('Subtotal: Rs. ${sale['subtotal']}'),
         pw.Text('Discount: Rs. ${sale['discount']}'),
         pw.Text('Tax: Rs. ${sale['tax']}'),
+        pw.Text('Delivery: Rs. ${sale['delivery_charge'] ?? 0}'),
+        pw.Text('Other Charges: Rs. ${sale['other_charges'] ?? 0}'),
         pw.Text('Grand Total: Rs. ${sale['total']}',
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
         pw.Text('Paid: Rs. ${sale['paid']}'),
@@ -2268,6 +2304,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 Text('Subtotal: Rs. ${sale['subtotal']}'),
                 Text('Discount: Rs. ${sale['discount']}'),
                 Text('Tax: Rs. ${sale['tax']}'),
+                Text('Delivery: Rs. ${sale['delivery_charge'] ?? 0}'),
+                Text('Other Charges: Rs. ${sale['other_charges'] ?? 0}'),
                 Text('Grand Total: Rs. ${sale['total']}'),
               ] else ...[
                 Text('Receipt / Payment History'),

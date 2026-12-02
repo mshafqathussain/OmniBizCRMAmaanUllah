@@ -18,7 +18,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 19,
+      version: 20,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -133,6 +133,8 @@ class AppDatabase {
             subtotal REAL NOT NULL DEFAULT 0,
             discount REAL NOT NULL DEFAULT 0,
             tax REAL NOT NULL DEFAULT 0,
+            delivery_charge REAL NOT NULL DEFAULT 0,
+            other_charges REAL NOT NULL DEFAULT 0,
             reference_number TEXT,
             notes TEXT,
             total REAL NOT NULL DEFAULT 0,
@@ -341,6 +343,14 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 20) {
+          await db.execute(
+            'ALTER TABLE sales ADD COLUMN delivery_charge REAL NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE sales ADD COLUMN other_charges REAL NOT NULL DEFAULT 0',
+          );
+        }
         if (oldVersion < 2) {
           await db.execute(
             "ALTER TABLE sale_items ADD COLUMN product_category TEXT",
@@ -867,6 +877,8 @@ class AppDatabase {
     int? customerId,
     double discount = 0,
     double tax = 0,
+    double deliveryCharge = 0,
+    double otherCharges = 0,
     double paid = 0,
     String paymentMethod = 'Cash',
     String? referenceNumber,
@@ -880,9 +892,13 @@ class AppDatabase {
         discount < 0 ||
         !tax.isFinite ||
         tax < 0 ||
+        !deliveryCharge.isFinite ||
+        deliveryCharge < 0 ||
+        !otherCharges.isFinite ||
+        otherCharges < 0 ||
         !paid.isFinite ||
         paid < 0) {
-      throw ArgumentError('Invalid discount, tax or payment amount');
+      throw ArgumentError('Invalid discount, tax, charges or payment amount');
     }
 
     final db = await database;
@@ -997,7 +1013,7 @@ class AppDatabase {
         throw ArgumentError('Discount cannot exceed subtotal');
       }
 
-      final total = subtotal - discount + tax;
+      final total = subtotal - discount + tax + deliveryCharge + otherCharges;
       if (!total.isFinite || paid > total) {
         throw ArgumentError('Paid amount cannot exceed bill total');
       }
@@ -1026,6 +1042,8 @@ class AppDatabase {
         'subtotal': subtotal,
         'discount': discount,
         'tax': tax,
+        'delivery_charge': deliveryCharge,
+        'other_charges': otherCharges,
         'reference_number': referenceNumber?.trim(),
         'notes': notes?.trim(),
         'total': total,
@@ -1216,6 +1234,8 @@ class AppDatabase {
     int? customerId,
     double discount = 0,
     double tax = 0,
+    double deliveryCharge = 0,
+    double otherCharges = 0,
     required double paid,
     String paymentMethod = 'Cash',
     String? referenceNumber,
@@ -1228,9 +1248,13 @@ class AppDatabase {
         discount < 0 ||
         !tax.isFinite ||
         tax < 0 ||
+        !deliveryCharge.isFinite ||
+        deliveryCharge < 0 ||
+        !otherCharges.isFinite ||
+        otherCharges < 0 ||
         !paid.isFinite ||
         paid < 0) {
-      throw ArgumentError('Invalid discount, tax or payment amount');
+      throw ArgumentError('Invalid discount, tax, charges or payment amount');
     }
 
     final db = await database;
@@ -1394,7 +1418,7 @@ class AppDatabase {
 
       if (discount > subtotal)
         throw ArgumentError('Discount cannot exceed subtotal');
-      final total = subtotal - discount + tax;
+      final total = subtotal - discount + tax + deliveryCharge + otherCharges;
       if (!total.isFinite || total < 0 || paid > total) {
         throw ArgumentError('Paid amount cannot exceed bill total');
       }
@@ -1417,6 +1441,8 @@ class AppDatabase {
             'subtotal': subtotal,
             'discount': discount,
             'tax': tax,
+            'delivery_charge': deliveryCharge,
+            'other_charges': otherCharges,
             'reference_number': referenceNumber?.trim(),
             'notes': notes?.trim(),
             'total': total,
