@@ -1341,6 +1341,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                         TextField(
                                           controller: customController,
                                           autofocus: true,
+                                          onChanged: (_) =>
+                                              setDialogState(() {}),
                                           decoration: const InputDecoration(
                                             labelText: 'Enter Payment Method',
                                             hintText: 'e.g. Custom payment',
