@@ -263,7 +263,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                               const Color(0xFFF5F3FF)),
                           metric(
                               'Total Purchases',
-                              'Rs. 0',
+                              money(allSummary['purchases']),
                               Icons.shopping_bag_outlined,
                               const Color(0xFF0891B2),
                               const Color(0xFFECFEFF)),

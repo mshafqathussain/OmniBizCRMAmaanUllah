@@ -18,12 +18,43 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 20,
+      version: 21,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: (db, version) async {
         final batch = db.batch();
+
+        batch.execute("""
+          CREATE TABLE IF NOT EXISTS purchases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            purchase_number TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL,
+            supplier_name TEXT NOT NULL,
+            purchase_date TEXT NOT NULL,
+            subtotal REAL NOT NULL DEFAULT 0,
+            total REAL NOT NULL DEFAULT 0,
+            paid REAL NOT NULL DEFAULT 0,
+            remaining REAL NOT NULL DEFAULT 0,
+            reference_number TEXT,
+            notes TEXT,
+            FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+          )
+        """);
+        batch.execute("""
+          CREATE TABLE IF NOT EXISTS purchase_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            purchase_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            product_name TEXT NOT NULL,
+            unit TEXT NOT NULL DEFAULT 'pcs',
+            quantity REAL NOT NULL,
+            price REAL NOT NULL,
+            total REAL NOT NULL,
+            FOREIGN KEY (purchase_id) REFERENCES purchases(id),
+            FOREIGN KEY (product_id) REFERENCES products(id)
+          )
+        """);
 
         batch.execute('''
           CREATE TABLE customers (
@@ -343,6 +374,39 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 21) {
+          await db.execute("""
+            CREATE TABLE IF NOT EXISTS purchases (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              purchase_number TEXT NOT NULL UNIQUE,
+              supplier_id INTEGER NOT NULL,
+              supplier_name TEXT NOT NULL,
+              purchase_date TEXT NOT NULL,
+              subtotal REAL NOT NULL DEFAULT 0,
+              total REAL NOT NULL DEFAULT 0,
+              paid REAL NOT NULL DEFAULT 0,
+              remaining REAL NOT NULL DEFAULT 0,
+              reference_number TEXT,
+              notes TEXT,
+              FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+            )
+          """);
+          await db.execute("""
+            CREATE TABLE IF NOT EXISTS purchase_items (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              purchase_id INTEGER NOT NULL,
+              product_id INTEGER NOT NULL,
+              product_name TEXT NOT NULL,
+              unit TEXT NOT NULL DEFAULT 'pcs',
+              quantity REAL NOT NULL,
+              price REAL NOT NULL,
+              total REAL NOT NULL,
+              FOREIGN KEY (purchase_id) REFERENCES purchases(id),
+              FOREIGN KEY (product_id) REFERENCES products(id)
+            )
+          """);
+        }
+
         if (oldVersion < 20) {
           await db.execute(
             'ALTER TABLE sales ADD COLUMN delivery_charge REAL NOT NULL DEFAULT 0',
@@ -2321,6 +2385,83 @@ class AppDatabase {
     });
   }
 
+  Future<int> savePurchase({
+    required int supplierId,
+    required String supplierName,
+    required String purchaseDate,
+    required double subtotal,
+    required double paid,
+    required String referenceNumber,
+    required String notes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    if (items.isEmpty || subtotal <= 0 || paid < 0 || paid > subtotal) {
+      throw ArgumentError('Purchase details ya payment amount valid nahi.');
+    }
+    final db = await database;
+    return db.transaction((txn) async {
+      final now = DateTime.now();
+      final number = 'PUR-${now.millisecondsSinceEpoch}';
+      final remaining = subtotal - paid;
+      final purchaseId = await txn.insert('purchases', {
+        'purchase_number': number,
+        'supplier_id': supplierId,
+        'supplier_name': supplierName,
+        'purchase_date': purchaseDate,
+        'subtotal': subtotal,
+        'total': subtotal,
+        'paid': paid,
+        'remaining': remaining,
+        'reference_number': referenceNumber.trim(),
+        'notes': notes.trim(),
+      });
+
+      for (final item in items) {
+        final quantity = (item['quantity'] as num).toDouble();
+        final price = (item['price'] as num).toDouble();
+        final productId = (item['product_id'] as num).toInt();
+        if (quantity <= 0 || price < 0) {
+          throw ArgumentError('Product quantity ya price valid nahi.');
+        }
+        await txn.insert('purchase_items', {
+          'purchase_id': purchaseId,
+          'product_id': productId,
+          'product_name': item['product_name'],
+          'unit': item['unit'] ?? 'pcs',
+          'quantity': quantity,
+          'price': price,
+          'total': quantity * price,
+        });
+        final updated = await txn.rawUpdate(
+          'UPDATE products SET quantity = quantity + ?, purchase_price = ? WHERE id = ?',
+          [quantity, price, productId],
+        );
+        if (updated != 1) {
+          throw StateError('Selected product database mein nahi mila.');
+        }
+        await txn.insert('stock_movements', {
+          'product_id': productId,
+          'movement_type': 'Purchase',
+          'quantity': quantity,
+          'note': 'Purchase $number',
+          'movement_date': purchaseDate,
+        });
+      }
+      if (remaining > 0) {
+        await txn.rawUpdate(
+          'UPDATE suppliers SET balance = balance + ? WHERE id = ?',
+          [remaining, supplierId],
+        );
+      }
+      return purchaseId;
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getPurchases() async {
+    final db = await database;
+    return db.query('purchases', orderBy: 'id DESC');
+  }
+
   Future<Map<String, dynamic>> getDashboardSummary({
     String period = 'Today',
   }) async {
@@ -2373,6 +2514,12 @@ class AppDatabase {
       [from, to],
     );
 
+    final purchaseRows = await db.rawQuery(
+      'SELECT COALESCE(SUM(total), 0) AS total FROM purchases WHERE purchase_date >= ? AND purchase_date < ?',
+      [from, to],
+    );
+    final purchaseTotal = (purchaseRows.first['total'] as num).toDouble();
+
     final customers = Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM customers'),
         ) ??
@@ -2406,6 +2553,7 @@ class AppDatabase {
     final costTotal = (costResult.first['total'] as num).toDouble();
 
     return {
+      'purchases': purchaseTotal,
       'sales': totalSales,
       'paid': paid,
       'remaining': remaining,

@@ -8,6 +8,7 @@ import 'screens/sales/new_sale_screen.dart';
 import 'screens/sales/return_approval_screen.dart';
 import 'screens/sales/sales_return_screen.dart';
 import 'screens/modules/module_entry_screen.dart';
+import 'screens/modules/purchase_entry_screen.dart';
 import 'screens/customers/customer_management_screen.dart';
 import 'screens/suppliers/supplier_management_screen.dart';
 
@@ -1076,6 +1077,14 @@ class ModuleScreen extends StatelessWidget {
                       if (module.name == 'New Sale' &&
                           option == 'Create New Sale') {
                         return const NewSaleScreen();
+                      }
+                      if (module.name == 'Purchase & Purchase Return') {
+                        if (option == 'New Purchase') {
+                          return const PurchaseEntryScreen();
+                        }
+                        if (option == 'Purchase History') {
+                          return const PurchaseEntryScreen(historyOnly: true);
+                        }
                       }
                       if (module.name == 'Suppliers' &&
                           option != 'Supplier Ledger') {
