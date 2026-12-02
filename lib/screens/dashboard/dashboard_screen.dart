@@ -523,8 +523,8 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
             ? const Color(0xFFB45309)
             : const Color(0xFFDC2626);
     return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(11),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(7),
       decoration: BoxDecoration(
           border: Border.all(color: const Color(0xFFE2E8F0)),
           borderRadius: BorderRadius.circular(11)),
@@ -544,10 +544,10 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                     color: color, fontSize: 10, fontWeight: FontWeight.bold)),
           ),
         ]),
-        const SizedBox(height: 5),
+        const SizedBox(height: 3),
         Text('Customer: ${bill['customer_name'] ?? 'Walk-in Customer'}',
             style: const TextStyle(color: Colors.blueGrey, fontSize: 11)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 5),
         Row(children: [
           const Expanded(
               child: Text('Billing Amount',
@@ -555,10 +555,10 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
           Text(money(bill['total']),
               style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
         ]),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text('Date: ${dateText(bill['sale_date'])}',
             style: const TextStyle(color: Colors.blueGrey, fontSize: 10)),
-        const Divider(height: 17),
+        const Divider(height: 13),
         Row(children: [
           Expanded(
               child: billButton(
@@ -597,7 +597,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
           foregroundColor: color,
           backgroundColor: color.withOpacity(.06),
           side: BorderSide(color: color.withOpacity(.12)),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 3),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [

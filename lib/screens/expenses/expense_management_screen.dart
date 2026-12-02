@@ -484,8 +484,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       children: [
         fieldLabel(label),
         Wrap(
-          spacing: 7,
-          runSpacing: 7,
+          spacing: 5,
+          runSpacing: 5,
           children: options.map((option) {
             final active = selected == option;
             const color = Color(0xFFE5E7EB);
@@ -493,8 +493,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
               borderRadius: BorderRadius.circular(9),
               onTap: () => onSelected(option),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 decoration: BoxDecoration(
                   color: active ? color : Colors.white,
                   borderRadius: BorderRadius.circular(9),
@@ -526,7 +525,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
 
   Widget fieldLabel(String label, {bool required = false}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: 5),
       child: Row(
         children: [
           Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -572,7 +571,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             isDense: true,
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           ),
         ),
       ],
@@ -585,7 +584,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       margin: const EdgeInsets.only(bottom: 9),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
       child: Padding(
-        padding: const EdgeInsets.all(11),
+        padding: const EdgeInsets.all(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -595,7 +594,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF6B7280),
                 )),
-            const SizedBox(height: 10),
+            const SizedBox(height: 7),
             child,
           ],
         ),
@@ -1157,7 +1156,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                       children: [
                         textField('Expense Name', expenseNameController,
                             hint: 'Enter expense name', required: true),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         fieldLabel('Category', required: true),
                         InkWell(
                           onTap: chooseCategory,
@@ -1175,7 +1174,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                             child: Text(selectedCategory),
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         textField('Amount (Rs.)', amountController,
                             hint: 'Enter expense amount',
                             keyboard: const TextInputType.numberWithOptions(
@@ -1183,7 +1182,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                             required: true,
                             positiveNumber: true,
                             onChanged: (_) => setState(() {})),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         fieldLabel('Expense Date'),
                         InkWell(
                           onTap: chooseDate,
@@ -1201,7 +1200,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                 DateFormat('dd MMM yyyy').format(expenseDate)),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         choiceButtons(
                           label: 'Payment Method',
                           options: paymentMethods,
@@ -1220,7 +1219,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                             'Online': Color(0xFFE5E7EB),
                           },
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         choiceButtons(
                           label: 'Payment Status',
                           options: paymentStatuses,
@@ -1236,7 +1235,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                           },
                         ),
                         if (paymentStatus == 'Partial') ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 7),
                           textField('Amount Paid (Rs.)', paidController,
                               hint: 'Enter paid amount',
                               keyboard: const TextInputType.numberWithOptions(
@@ -1257,7 +1256,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                     fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
                         ],
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         choiceButtons(
                           label: 'Frequency',
                           options: frequencies,
@@ -1281,7 +1280,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                               ? const SizedBox.shrink()
                               : Column(
                                   children: [
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: 7),
                                     textField(
                                       'Transaction ID / Reference Number',
                                       referenceController,
@@ -1291,10 +1290,10 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                   ],
                                 ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         textField('Notes', descriptionController,
                             hint: 'Enter notes...', maxLines: 3),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 7),
                         fieldLabel('Receipt Attachment'),
                         SizedBox(
                           width: double.infinity,
@@ -1340,7 +1339,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                             ]),
                           ),
                         ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         Row(children: [
                           Expanded(
                             child: OutlinedButton(
@@ -1860,6 +1859,11 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                   return Card(
                     color: Colors.white,
                     child: ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 0),
+                      minVerticalPadding: 3,
                       title: Text(
                         title,
                         style: const TextStyle(fontWeight: FontWeight.bold),
