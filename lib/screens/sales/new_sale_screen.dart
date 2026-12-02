@@ -876,6 +876,35 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   }
 
   Widget _moneyField(String label, TextEditingController controller) {
+    final colors = {
+      'Discount (Rs.)': (
+        const Color(0xFFFFF7ED),
+        const Color(0xFFEA580C),
+        const Color(0xFFFED7AA)
+      ),
+      'Tax (Rs.)': (
+        const Color(0xFFF5F3FF),
+        const Color(0xFF7C3AED),
+        const Color(0xFFDDD6FE)
+      ),
+      'Delivery (Rs.)': (
+        const Color(0xFFEFF6FF),
+        const Color(0xFF2563EB),
+        const Color(0xFFBFDBFE)
+      ),
+      'Other Charges (Rs.)': (
+        const Color(0xFFF0FDFA),
+        const Color(0xFF0F766E),
+        const Color(0xFF99F6E4)
+      ),
+    };
+    final style = colors[label] ??
+        (
+          const Color(0xFFF9FAFB),
+          const Color(0xFF16A34A),
+          const Color(0xFFE5E7EB)
+        );
+
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -884,17 +913,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         labelText: label,
         prefixText: 'Rs. ',
         filled: true,
-        fillColor: const Color(0xFFF9FAFB),
+        fillColor: style.$1,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+          borderSide: BorderSide(color: style.$3),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF16A34A), width: 1.5),
+          borderSide: BorderSide(color: style.$2, width: 1.5),
         ),
+        labelStyle: TextStyle(color: style.$2),
       ),
     );
   }
@@ -968,34 +998,70 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       body: ListView(
         padding: const EdgeInsets.all(10),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.saleId == null ? 'New Sale' : 'Edit Sale',
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDBEAFE),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.shopping_cart_rounded,
+                    color: Color(0xFF2563EB),
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.saleId == null ? 'New Sale' : 'Edit Sale',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'OmniBizCRM • Point of Sale',
                         style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
-                    SizedBox(height: 3),
-                    Text('OmniBizCRM • Point of Sale',
-                        style: TextStyle(color: Colors.grey, fontSize: 12)),
-                  ],
+                          color: Color(0xFF64748B),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: const Text('New Invoice',
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDBEAFE),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: const Text(
+                    'New Invoice',
                     style: TextStyle(
-                        color: Color(0xFF15803D),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12)),
-              ),
-            ],
+                      color: Color(0xFF1D4ED8),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -1023,9 +1089,23 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       labelText: 'Search customer by name or mobile',
                       prefixIcon: const Icon(Icons.search),
                       filled: true,
-                      fillColor: const Color(0xFFF9FAFB),
+                      fillColor: const Color(0xFFEFF6FF),
+                      prefixIconColor: const Color(0xFF2563EB),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFBFDBFE)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFBFDBFE)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF2563EB),
+                          width: 1.5,
+                        ),
+                      ),
                     ),
                   ),
                   if (selectedCustomer != null)
@@ -1058,21 +1138,32 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   Row(
                     children: [
                       Expanded(
-                          child: OutlinedButton.icon(
-                        onPressed: _addCustomer,
-                        icon: const Icon(Icons.person_add_alt_1),
-                        label: const Text('Add New Customer'),
-                      )),
-                      const SizedBox(width: 5),
+                        child: ElevatedButton.icon(
+                          onPressed: _addCustomer,
+                          icon: const Icon(Icons.person_add_alt_1, size: 18),
+                          label: const Text('Add New'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF16A34A),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
                       Expanded(
-                          child: OutlinedButton.icon(
-                        onPressed: selectedCustomer == null
-                            ? null
-                            : () => _message(
-                                'Customer Ledger will open for the selected customer.'),
-                        icon: const Icon(Icons.menu_book),
-                        label: const Text('Customer Ledger'),
-                      )),
+                        child: OutlinedButton.icon(
+                          onPressed: selectedCustomer == null
+                              ? null
+                              : () => _message(
+                                  'Customer Ledger will open for the selected customer.'),
+                          icon: const Icon(Icons.menu_book, size: 18),
+                          label: const Text('Customer Ledger'),
+                        ),
+                      ),
                     ],
                   ),
                   const Align(
@@ -1108,14 +1199,32 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           prefixIconConstraints:
                               const BoxConstraints(minWidth: 38, minHeight: 38),
                           hintText: 'Scan or enter barcode',
-                          prefixIcon:
-                              const Icon(Icons.qr_code_scanner, size: 19),
+                          filled: true,
+                          fillColor: const Color(0xFFEFF6FF),
+                          prefixIcon: const Icon(
+                            Icons.qr_code_scanner,
+                            size: 19,
+                            color: Color(0xFF2563EB),
+                          ),
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFBFDBFE)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFBFDBFE)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                                color: Color(0xFF2563EB), width: 1.5),
+                          ),
                         ),
                       )),
                       const SizedBox(width: 5),
-                      OutlinedButton(
+                      ElevatedButton(
                         onPressed: () {
                           if (_barcodeController.text.trim().isNotEmpty) {
                             _handleBarcode(_barcodeController.text.trim());
@@ -1123,6 +1232,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             _barcodeFocus.requestFocus();
                           }
                         },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
                         child: const Text('Scan'),
                       ),
                     ],
@@ -1138,23 +1256,59 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       prefixIconConstraints:
                           const BoxConstraints(minWidth: 38, minHeight: 38),
                       labelText: 'Search Product',
-                      prefixIcon: const Icon(Icons.search, size: 19),
+                      filled: true,
+                      fillColor: const Color(0xFFF5F3FF),
+                      prefixIcon: const Icon(Icons.search,
+                          size: 19, color: Color(0xFF7C3AED)),
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFDDD6FE)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFDDD6FE)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                            color: Color(0xFF8B5CF6), width: 1.5),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 7,
-                    children: saleCategories
-                        .map((category) => ChoiceChip(
-                              label: Text(category),
-                              selected: selectedCategory == category,
-                              selectedColor: const Color(0xFFDCFCE7),
-                              onSelected: (_) =>
-                                  setState(() => selectedCategory = category),
-                            ))
-                        .toList(),
+                    runSpacing: 6,
+                    children: saleCategories.map((category) {
+                      final isSelected = selectedCategory == category;
+                      return ChoiceChip(
+                        showCheckmark: false,
+                        label: Text(
+                          category,
+                          style: TextStyle(
+                            color: isSelected
+                                ? const Color(0xFF6D28D9)
+                                : const Color(0xFF475569),
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: const Color(0xFFEDE9FE),
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color: isSelected
+                              ? const Color(0xFF8B5CF6)
+                              : const Color(0xFFE5E7EB),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        onSelected: (_) =>
+                            setState(() => selectedCategory = category),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 8),
                   ...filteredSaleProducts.take(12).map((product) {
@@ -1169,9 +1323,19 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          border: Border.all(
+                            color: const Color(0xFFE9D5FF),
+                            width: 1.2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x08000000),
+                              blurRadius: 5,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Row(
                           children: [
@@ -1180,7 +1344,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               child: Container(
                                 width: 60,
                                 height: 60,
-                                color: const Color(0xFFF1F5F9),
+                                color: const Color(0xFFF5F3FF),
                                 child:
                                     imageFile != null && imageFile.existsSync()
                                         ? Image.file(
@@ -1242,9 +1406,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ),
                             ),
                             const Icon(
-                              Icons.add_circle_outline,
-                              color: Color(0xFF16A34A),
-                              size: 21,
+                              Icons.add_circle,
+                              color: Color(0xFF7C3AED),
+                              size: 23,
                             ),
                           ],
                         ),
@@ -1256,9 +1420,19 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     Container(
                       padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                        border: Border.all(
+                          color: const Color(0xFFDDD6FE),
+                          width: 1.2,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x08000000),
+                            blurRadius: 5,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1387,9 +1561,19 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFAFAFA),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            color: Colors.white,
+                            border: Border.all(
+                              color: const Color(0xFFE9D5FF),
+                              width: 1.2,
+                            ),
                             borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x08000000),
+                                blurRadius: 5,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -1399,7 +1583,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                 child: Container(
                                   width: 52,
                                   height: 52,
-                                  color: const Color(0xFFF1F5F9),
+                                  color: const Color(0xFFF5F3FF),
                                   child: imageFile != null &&
                                           imageFile.existsSync()
                                       ? Image.file(
