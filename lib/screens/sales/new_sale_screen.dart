@@ -836,6 +836,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         normalizedTitle.contains('payment details')) {
       accent = const Color(0xFF7C3AED);
       tint = const Color(0xFFF5F0FF);
+    } else if (normalizedTitle.contains('save sale') ||
+        normalizedTitle.contains('invoice')) {
+      accent = const Color(0xFF15803D);
+      tint = const Color(0xFFF0FDF4);
     } else {
       accent = const Color(0xFF0D9488);
       tint = const Color(0xFFF0FDFA);
@@ -1543,7 +1547,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ],
               )),
           _section(
-              '3. Product Cart (${cart.length} items)',
+              '3. Sale Items (${cart.length} items)',
               cart.isEmpty
                   ? const Text('Your cart is empty.')
                   : Column(
