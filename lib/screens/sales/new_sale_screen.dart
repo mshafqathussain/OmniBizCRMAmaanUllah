@@ -38,6 +38,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   final _itemPrice = TextEditingController();
   final _itemDiscount = TextEditingController(text: '0');
   Map<String, dynamic>? selectedSaleProduct;
+  int? _editingCartIndex;
 
   List<Map<String, dynamic>> customers = [];
   List<Map<String, dynamic>> products = [];
@@ -289,11 +290,41 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   void _selectProductForSale(Map<String, dynamic> product) {
     setState(() {
+      _editingCartIndex = null;
       selectedSaleProduct = product;
       _itemQuantity.text = '1';
       _itemUnit.text = (product['unit'] ?? 'pcs').toString();
       _itemPrice.text = (product['sale_price'] as num).toString();
       _itemDiscount.text = '0';
+    });
+  }
+
+  void _editCartItem(int index) {
+    if (index < 0 || index >= cart.length) return;
+    final item = cart[index];
+    final product = products.firstWhere(
+      (p) => p['id'] == item['productId'],
+      orElse: () => <String, dynamic>{},
+    );
+    final stock = item['stock'] ?? product['quantity'] ?? item['quantity'];
+
+    setState(() {
+      _editingCartIndex = index;
+      selectedSaleProduct = {
+        ...product,
+        'id': item['productId'],
+        'name': item['productName'],
+        'category': item['category'],
+        'unit': item['unit'],
+        'sale_price': item['price'],
+        'quantity': stock,
+        'image_path': item['imagePath'],
+        'sku': item['sku'],
+      };
+      _itemQuantity.text = item['quantity'].toString();
+      _itemUnit.text = (item['unit'] ?? 'pcs').toString();
+      _itemPrice.text = item['price'].toString();
+      _itemDiscount.text = (item['itemDiscount'] ?? 0).toString();
     });
   }
 
@@ -320,11 +351,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       return;
     }
 
-    final alreadyInCart =
-        cart.where((item) => item['productId'] == product['id']).fold<double>(
-              0,
-              (sum, item) => sum + (item['quantity'] as double),
-            );
+    final alreadyInCart = cart
+        .asMap()
+        .entries
+        .where((entry) =>
+            entry.key != _editingCartIndex &&
+            entry.value['productId'] == product['id'])
+        .fold<double>(
+          0,
+          (sum, entry) => sum + (entry.value['quantity'] as double),
+        );
 
     if (alreadyInCart + quantity > stock) {
       _message('Available stock: $stock');
@@ -332,7 +368,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     }
 
     setState(() {
-      cart.add({
+      final updatedItem = {
         'productId': product['id'],
         'productName': product['name'],
         'category': product['category'],
@@ -343,7 +379,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         'stock': stock,
         'imagePath': product['image_path']?.toString(),
         'sku': product['sku']?.toString(),
-      });
+      };
+
+      if (_editingCartIndex != null &&
+          _editingCartIndex! >= 0 &&
+          _editingCartIndex! < cart.length) {
+        cart[_editingCartIndex!] = updatedItem;
+      } else {
+        cart.add(updatedItem);
+      }
+      _editingCartIndex = null;
       selectedSaleProduct = null;
       _itemQuantity.text = '1';
       _itemUnit.text = 'pcs';
@@ -1212,9 +1257,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ),
                               IconButton(
                                 visualDensity: VisualDensity.compact,
-                                onPressed: () => setState(
-                                  () => selectedSaleProduct = null,
-                                ),
+                                onPressed: () => setState(() {
+                                  selectedSaleProduct = null;
+                                  _editingCartIndex = null;
+                                }),
                                 icon: const Icon(Icons.close, size: 19),
                               ),
                             ],
@@ -1276,10 +1322,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                               ),
-                              icon: const Icon(Icons.add_shopping_cart),
-                              label: const Text(
-                                'Add Product',
-                                style: TextStyle(fontWeight: FontWeight.bold),
+                              icon: Icon(_editingCartIndex == null
+                                  ? Icons.add_shopping_cart
+                                  : Icons.save_outlined),
+                              label: Text(
+                                _editingCartIndex == null
+                                    ? 'Add Product'
+                                    : 'Update Product',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
                               ),
                             ),
                           ),
@@ -1423,8 +1474,29 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                         ),
                                       ),
                                       InkWell(
-                                        onTap: () =>
-                                            setState(() => cart.removeAt(i)),
+                                        onTap: () => _editCartItem(i),
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(3),
+                                          child: Icon(
+                                            Icons.edit_outlined,
+                                            size: 18,
+                                            color: Color(0xFF2563EB),
+                                          ),
+                                        ),
+                                      ),
+                                      InkWell(
+                                        onTap: () => setState(() {
+                                          cart.removeAt(i);
+                                          if (_editingCartIndex == i) {
+                                            _editingCartIndex = null;
+                                            selectedSaleProduct = null;
+                                          } else if (_editingCartIndex !=
+                                                  null &&
+                                              _editingCartIndex! > i) {
+                                            _editingCartIndex =
+                                                _editingCartIndex! - 1;
+                                          }
+                                        }),
                                         child: const Padding(
                                           padding: EdgeInsets.all(3),
                                           child: Icon(Icons.delete_outline,
