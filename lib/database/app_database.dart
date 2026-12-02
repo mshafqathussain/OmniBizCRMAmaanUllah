@@ -18,7 +18,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 18,
+      version: 19,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -153,6 +153,7 @@ class AppDatabase {
             unit TEXT NOT NULL DEFAULT 'pcs',
             quantity REAL NOT NULL,
             price REAL NOT NULL,
+            item_discount REAL NOT NULL DEFAULT 0,
             cost_price REAL NOT NULL DEFAULT 0,
             total REAL NOT NULL,
             FOREIGN KEY (sale_id) REFERENCES sales(id),
@@ -635,6 +636,11 @@ class AppDatabase {
           );
         }
 
+        if (oldVersion < 19) {
+          await db.execute(
+            'ALTER TABLE sale_items ADD COLUMN item_discount REAL NOT NULL DEFAULT 0',
+          );
+        }
 
         if (oldVersion < 16) {
           await db
@@ -956,7 +962,15 @@ class AppDatabase {
           costPrice = 0;
         }
 
-        final lineTotal = quantity * price;
+        final grossTotal = quantity * price;
+        final itemDiscount = (item['itemDiscount'] as num?)?.toDouble() ?? 0;
+        if (!grossTotal.isFinite ||
+            !itemDiscount.isFinite ||
+            itemDiscount < 0 ||
+            itemDiscount > grossTotal) {
+          throw ArgumentError('Invalid product discount');
+        }
+        final lineTotal = grossTotal - itemDiscount;
         if (!lineTotal.isFinite) {
           throw ArgumentError('Item total is too large');
         }
@@ -973,6 +987,7 @@ class AppDatabase {
           'unit': unit,
           'quantity': quantity,
           'price': price,
+          'item_discount': itemDiscount,
           'cost_price': costPrice,
           'total': lineTotal,
         });
@@ -1142,11 +1157,11 @@ class AppDatabase {
     });
   }
 
-
   Future<void> deleteSaleSafely(int saleId) async {
     final db = await database;
     await db.transaction((txn) async {
-      final sales = await txn.query('sales', where: 'id = ?', whereArgs: [saleId], limit: 1);
+      final sales = await txn.query('sales',
+          where: 'id = ?', whereArgs: [saleId], limit: 1);
       if (sales.isEmpty) throw StateError('Sale not found.');
       final sale = sales.first;
       final bill = sale['bill_number'].toString();
@@ -1158,7 +1173,8 @@ class AppDatabase {
         limit: 1,
       );
       if (returns.isNotEmpty) {
-        throw StateError('This bill has linked Sale Returns and cannot be deleted.');
+        throw StateError(
+            'This bill has linked Sale Returns and cannot be deleted.');
       }
 
       final receivedPayments = await txn.query(
@@ -1173,15 +1189,18 @@ class AppDatabase {
         );
       }
 
-      final items = await txn.query('sale_items', where: 'sale_id = ?', whereArgs: [saleId]);
+      final items = await txn
+          .query('sale_items', where: 'sale_id = ?', whereArgs: [saleId]);
       for (final item in items) {
         final productId = item['product_id'];
         if (productId != null) {
           final qty = (item['quantity'] as num).toDouble();
-          await txn.rawUpdate('UPDATE products SET quantity = quantity + ? WHERE id = ?', [qty, productId]);
+          await txn.rawUpdate(
+              'UPDATE products SET quantity = quantity + ? WHERE id = ?',
+              [qty, productId]);
           await txn.delete('stock_movements',
-            where: "product_id = ? AND movement_type = 'Sale' AND note = ?",
-            whereArgs: [productId, 'Sold in bill $bill']);
+              where: "product_id = ? AND movement_type = 'Sale' AND note = ?",
+              whereArgs: [productId, 'Sold in bill $bill']);
         }
       }
 
@@ -1190,7 +1209,6 @@ class AppDatabase {
       await txn.delete('sales', where: 'id = ?', whereArgs: [saleId]);
     });
   }
-
 
   Future<void> updateSaleSafely({
     required int saleId,
@@ -1206,18 +1224,25 @@ class AppDatabase {
     if (items.isEmpty) {
       throw ArgumentError('Sale must contain at least one item');
     }
-    if (!discount.isFinite || discount < 0 ||
-        !tax.isFinite || tax < 0 ||
-        !paid.isFinite || paid < 0) {
+    if (!discount.isFinite ||
+        discount < 0 ||
+        !tax.isFinite ||
+        tax < 0 ||
+        !paid.isFinite ||
+        paid < 0) {
       throw ArgumentError('Invalid discount, tax or payment amount');
     }
 
     final db = await database;
-    final now = DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+    final now =
+        DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
 
     await db.transaction((txn) async {
       final saleRows = await txn.query(
-        'sales', where: 'id = ?', whereArgs: [saleId], limit: 1,
+        'sales',
+        where: 'id = ?',
+        whereArgs: [saleId],
+        limit: 1,
       );
       if (saleRows.isEmpty) throw StateError('Sale not found.');
 
@@ -1225,10 +1250,14 @@ class AppDatabase {
       final bill = sale['bill_number'].toString();
 
       final returns = await txn.query(
-        'sale_returns', where: 'sale_id = ?', whereArgs: [saleId], limit: 1,
+        'sale_returns',
+        where: 'sale_id = ?',
+        whereArgs: [saleId],
+        limit: 1,
       );
       if (returns.isNotEmpty) {
-        throw StateError('This bill has linked Sale Returns and cannot be edited.');
+        throw StateError(
+            'This bill has linked Sale Returns and cannot be edited.');
       }
 
       final receivedRows = await txn.query(
@@ -1237,7 +1266,8 @@ class AppDatabase {
         whereArgs: [saleId],
       );
       final receivedTotal = receivedRows.fold<double>(
-        0, (sum, row) => sum + (row['amount'] as num).toDouble(),
+        0,
+        (sum, row) => sum + (row['amount'] as num).toDouble(),
       );
 
       if (receivedTotal > paid + 0.000001) {
@@ -1247,18 +1277,25 @@ class AppDatabase {
       }
 
       if (receivedRows.isNotEmpty && customerId != sale['customer_id']) {
-        throw StateError('Customer cannot be changed because this bill has received payments.');
+        throw StateError(
+            'Customer cannot be changed because this bill has received payments.');
       }
 
       if (customerId != null) {
         final customer = await txn.query(
-          'customers', where: 'id = ?', whereArgs: [customerId], limit: 1,
+          'customers',
+          where: 'id = ?',
+          whereArgs: [customerId],
+          limit: 1,
         );
-        if (customer.isEmpty) throw StateError('Selected customer does not exist.');
+        if (customer.isEmpty)
+          throw StateError('Selected customer does not exist.');
       }
 
       final oldItems = await txn.query(
-        'sale_items', where: 'sale_id = ?', whereArgs: [saleId],
+        'sale_items',
+        where: 'sale_id = ?',
+        whereArgs: [saleId],
       );
 
       // Restore stock from the old bill before validating its replacement.
@@ -1287,8 +1324,12 @@ class AppDatabase {
         final rawId = item['productId'];
         final productId = rawId == null ? null : (rawId as num).toInt();
 
-        if (quantity == null || !quantity.isFinite || quantity <= 0 ||
-            price == null || !price.isFinite || price < 0) {
+        if (quantity == null ||
+            !quantity.isFinite ||
+            quantity <= 0 ||
+            price == null ||
+            !price.isFinite ||
+            price < 0) {
           throw ArgumentError('Invalid item quantity or price');
         }
 
@@ -1299,13 +1340,18 @@ class AppDatabase {
 
         if (productId != null) {
           final rows = await txn.query(
-            'products', where: 'id = ?', whereArgs: [productId], limit: 1,
+            'products',
+            where: 'id = ?',
+            whereArgs: [productId],
+            limit: 1,
           );
-          if (rows.isEmpty) throw StateError('A selected product no longer exists.');
+          if (rows.isEmpty)
+            throw StateError('A selected product no longer exists.');
           final product = rows.first;
           final stock = (product['quantity'] as num).toDouble();
           if (stock < quantity) {
-            throw StateError('Insufficient stock for ${product['name']}. Available: $stock');
+            throw StateError(
+                'Insufficient stock for ${product['name']}. Available: $stock');
           }
           name = product['name'] as String;
           category = product['category'] as String?;
@@ -1319,10 +1365,19 @@ class AppDatabase {
           costPrice = 0;
         }
 
-        final lineTotal = quantity * price;
+        final grossTotal = quantity * price;
+        final itemDiscount = (item['itemDiscount'] as num?)?.toDouble() ?? 0;
+        if (!grossTotal.isFinite ||
+            !itemDiscount.isFinite ||
+            itemDiscount < 0 ||
+            itemDiscount > grossTotal) {
+          throw ArgumentError('Invalid product discount');
+        }
+        final lineTotal = grossTotal - itemDiscount;
         if (!lineTotal.isFinite) throw ArgumentError('Item total is too large');
         subtotal += lineTotal;
-        if (!subtotal.isFinite) throw ArgumentError('Sale subtotal is too large');
+        if (!subtotal.isFinite)
+          throw ArgumentError('Sale subtotal is too large');
 
         prepared.add({
           'product_id': productId,
@@ -1331,37 +1386,46 @@ class AppDatabase {
           'unit': unit,
           'quantity': quantity,
           'price': price,
+          'item_discount': itemDiscount,
           'cost_price': costPrice,
           'total': lineTotal,
         });
       }
 
-      if (discount > subtotal) throw ArgumentError('Discount cannot exceed subtotal');
+      if (discount > subtotal)
+        throw ArgumentError('Discount cannot exceed subtotal');
       final total = subtotal - discount + tax;
       if (!total.isFinite || total < 0 || paid > total) {
         throw ArgumentError('Paid amount cannot exceed bill total');
       }
       final remaining = total - paid;
       if (remaining > 0.000001 && customerId == null) {
-        throw ArgumentError('A customer is required for unpaid or partially paid sales.');
+        throw ArgumentError(
+            'A customer is required for unpaid or partially paid sales.');
       }
 
       final status = remaining <= 0.000001
           ? 'Paid'
-          : paid > 0 ? 'Partial' : 'Unpaid';
+          : paid > 0
+              ? 'Partial'
+              : 'Unpaid';
 
-      await txn.update('sales', {
-        'customer_id': customerId,
-        'subtotal': subtotal,
-        'discount': discount,
-        'tax': tax,
-        'reference_number': referenceNumber?.trim(),
-        'notes': notes?.trim(),
-        'total': total,
-        'paid': paid,
-        'remaining': remaining,
-        'payment_status': status,
-      }, where: 'id = ?', whereArgs: [saleId]);
+      await txn.update(
+          'sales',
+          {
+            'customer_id': customerId,
+            'subtotal': subtotal,
+            'discount': discount,
+            'tax': tax,
+            'reference_number': referenceNumber?.trim(),
+            'notes': notes?.trim(),
+            'total': total,
+            'paid': paid,
+            'remaining': remaining,
+            'payment_status': status,
+          },
+          where: 'id = ?',
+          whereArgs: [saleId]);
 
       await txn.delete('sale_items', where: 'sale_id = ?', whereArgs: [saleId]);
 
@@ -1374,7 +1438,8 @@ class AppDatabase {
             'UPDATE products SET quantity = quantity - ? WHERE id = ? AND quantity >= ?',
             [quantity, productId, quantity],
           );
-          if (changed != 1) throw StateError('Stock update failed for product ID $productId.');
+          if (changed != 1)
+            throw StateError('Stock update failed for product ID $productId.');
 
           await txn.insert('stock_movements', {
             'product_id': productId,
@@ -1408,13 +1473,17 @@ class AppDatabase {
           await txn.insert('payments', paymentData);
         } else {
           await txn.update(
-            'payments', paymentData,
-            where: 'id = ?', whereArgs: [oldInitial.first['id']],
+            'payments',
+            paymentData,
+            where: 'id = ?',
+            whereArgs: [oldInitial.first['id']],
           );
         }
       } else if (oldInitial.isNotEmpty) {
         await txn.delete(
-          'payments', where: 'id = ?', whereArgs: [oldInitial.first['id']],
+          'payments',
+          where: 'id = ?',
+          whereArgs: [oldInitial.first['id']],
         );
       }
     });

@@ -33,6 +33,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   final _paid = TextEditingController(text: '0');
   final _reference = TextEditingController();
   final _notes = TextEditingController();
+  final _itemQuantity = TextEditingController(text: '1');
+  final _itemUnit = TextEditingController(text: 'pcs');
+  final _itemPrice = TextEditingController();
+  final _itemDiscount = TextEditingController(text: '0');
+  Map<String, dynamic>? selectedSaleProduct;
 
   List<Map<String, dynamic>> customers = [];
   List<Map<String, dynamic>> products = [];
@@ -51,7 +56,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   double get subtotal => cart.fold(
         0.0,
         (sum, item) =>
-            sum + (item['quantity'] as double) * (item['price'] as double),
+            sum +
+            (item['quantity'] as double) * (item['price'] as double) -
+            ((item['itemDiscount'] as num?)?.toDouble() ?? 0),
       );
 
   double get discount => double.tryParse(_discount.text.trim()) ?? 0;
@@ -162,6 +169,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           'unit': item['unit'] ?? 'pcs',
           'quantity': (item['quantity'] as num).toDouble(),
           'price': (item['price'] as num).toDouble(),
+          'itemDiscount': (item['item_discount'] as num?)?.toDouble() ?? 0,
           'stock': availableStock,
           'sku': sku,
           'imagePath': productIndex >= 0
@@ -213,6 +221,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     _paid.dispose();
     _reference.dispose();
     _notes.dispose();
+    _itemQuantity.dispose();
+    _itemUnit.dispose();
+    _itemPrice.dispose();
+    _itemDiscount.dispose();
     super.dispose();
   }
 
@@ -275,6 +287,138 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     }
   }
 
+  void _selectProductForSale(Map<String, dynamic> product) {
+    setState(() {
+      selectedSaleProduct = product;
+      _itemQuantity.text = '1';
+      _itemUnit.text = (product['unit'] ?? 'pcs').toString();
+      _itemPrice.text = (product['sale_price'] as num).toString();
+      _itemDiscount.text = '0';
+    });
+  }
+
+  void _addSelectedProductToCart() {
+    final product = selectedSaleProduct;
+    if (product == null) return;
+
+    final quantity = double.tryParse(_itemQuantity.text.trim());
+    final price = double.tryParse(_itemPrice.text.trim());
+    final itemDiscount = double.tryParse(_itemDiscount.text.trim()) ?? 0;
+    final stock = (product['quantity'] as num).toDouble();
+    final unit = _itemUnit.text.trim().isEmpty ? 'pcs' : _itemUnit.text.trim();
+
+    if (quantity == null ||
+        !quantity.isFinite ||
+        quantity <= 0 ||
+        price == null ||
+        !price.isFinite ||
+        price < 0 ||
+        !itemDiscount.isFinite ||
+        itemDiscount < 0 ||
+        itemDiscount > quantity * price) {
+      _message('Enter valid quantity, unit price and discount.');
+      return;
+    }
+
+    final alreadyInCart =
+        cart.where((item) => item['productId'] == product['id']).fold<double>(
+              0,
+              (sum, item) => sum + (item['quantity'] as double),
+            );
+
+    if (alreadyInCart + quantity > stock) {
+      _message('Available stock: $stock');
+      return;
+    }
+
+    setState(() {
+      cart.add({
+        'productId': product['id'],
+        'productName': product['name'],
+        'category': product['category'],
+        'unit': unit,
+        'quantity': quantity,
+        'price': price,
+        'itemDiscount': itemDiscount,
+        'stock': stock,
+        'imagePath': product['image_path']?.toString(),
+        'sku': product['sku']?.toString(),
+      });
+      selectedSaleProduct = null;
+      _itemQuantity.text = '1';
+      _itemUnit.text = 'pcs';
+      _itemPrice.clear();
+      _itemDiscount.text = '0';
+      _productSearch.clear();
+    });
+  }
+
+  Widget _saleProductImage(String? imagePath, {double size = 52}) {
+    final file = imagePath != null && imagePath.trim().isNotEmpty
+        ? File(imagePath)
+        : null;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: size,
+        height: size,
+        color: const Color(0xFFF1F5F9),
+        child: file != null && file.existsSync()
+            ? Image.file(
+                file,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.inventory_2_outlined,
+                  color: Color(0xFF94A3B8),
+                ),
+              )
+            : const Icon(
+                Icons.inventory_2_outlined,
+                color: Color(0xFF94A3B8),
+              ),
+      ),
+    );
+  }
+
+  Widget _productEntryField(
+    String label,
+    TextEditingController controller,
+    Color tint,
+    Color accent, {
+    bool numeric = true,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: numeric
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        filled: true,
+        fillColor: tint,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: accent.withOpacity(0.25)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: accent.withOpacity(0.35)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: accent, width: 1.5),
+        ),
+      ),
+    );
+  }
+
   void _addProduct(Map<String, dynamic> product) {
     final id = product['id'] as int;
     final stock = (product['quantity'] as num).toDouble();
@@ -301,6 +445,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           'unit': product['unit'] ?? 'pcs',
           'quantity': 1.0,
           'price': (product['sale_price'] as num).toDouble(),
+          'itemDiscount': 0.0,
           'stock': stock,
           'imagePath': product['image_path']?.toString(),
           'sku': product['sku']?.toString(),
@@ -320,7 +465,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     } else if (next > stock) {
       _message('Available stock: $stock');
     } else {
-      setState(() => item['quantity'] = next);
+      setState(() {
+        item['quantity'] = next;
+        final currentDiscount = (item['itemDiscount'] as num?)?.toDouble() ?? 0;
+        final price = (item['price'] as num).toDouble();
+        final maximumDiscount = next * price;
+        if (currentDiscount > maximumDiscount) {
+          item['itemDiscount'] = maximumDiscount;
+        }
+      });
     }
   }
 
@@ -394,6 +547,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             'unit': unit.text.trim().isEmpty ? 'pcs' : unit.text.trim(),
             'quantity': q,
             'price': p,
+            'itemDiscount': 0.0,
           });
         });
       }
@@ -522,6 +676,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 'unit': item['unit'],
                 'quantity': item['quantity'],
                 'price': item['price'],
+                'itemDiscount': item['itemDiscount'] ?? 0,
               })
           .toList();
 
@@ -939,7 +1094,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     final imageFile =
                         imagePath.isNotEmpty ? File(imagePath) : null;
                     return InkWell(
-                      onTap: () => _addProduct(product),
+                      onTap: () => _selectProductForSale(product),
                       borderRadius: BorderRadius.circular(9),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
@@ -1027,8 +1182,115 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       ),
                     );
                   }),
-                  const Text('Select a product above to add it to the cart.',
-                      style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  if (selectedSaleProduct != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              _saleProductImage(
+                                selectedSaleProduct!['image_path']?.toString(),
+                                size: 52,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  selectedSaleProduct!['name'].toString(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(
+                                  () => selectedSaleProduct = null,
+                                ),
+                                icon: const Icon(Icons.close, size: 19),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _productEntryField(
+                                  'Quantity',
+                                  _itemQuantity,
+                                  const Color(0xFFEFF6FF),
+                                  const Color(0xFF2563EB),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _productEntryField(
+                                  'Unit',
+                                  _itemUnit,
+                                  const Color(0xFFF5F3FF),
+                                  const Color(0xFF7C3AED),
+                                  numeric: false,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 9),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _productEntryField(
+                                  'Unit Price (Rs.)',
+                                  _itemPrice,
+                                  const Color(0xFFF0FDF4),
+                                  const Color(0xFF16A34A),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _productEntryField(
+                                  'Discount (Rs.)',
+                                  _itemDiscount,
+                                  const Color(0xFFFFF7ED),
+                                  const Color(0xFFEA580C),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 11),
+                          SizedBox(
+                            height: 44,
+                            child: FilledButton.icon(
+                              onPressed: _addSelectedProductToCart,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF16A34A),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                              ),
+                              icon: const Icon(Icons.add_shopping_cart),
+                              label: const Text(
+                                'Add Product',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else
+                    const Text(
+                      'Select a product above to enter quantity, unit, price and discount.',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
                 ],
               )),
           _section(
@@ -1041,6 +1303,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         final item = entry.value;
                         final qty = item['quantity'] as double;
                         final price = item['price'] as double;
+                        final itemDiscount =
+                            (item['itemDiscount'] as num?)?.toDouble() ?? 0;
                         final imagePath = item['imagePath']?.toString() ?? '';
                         final imageFile =
                             imagePath.isNotEmpty ? File(imagePath) : null;
@@ -1102,6 +1366,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                         color: Color(0xFF6B7280),
                                       ),
                                     ),
+                                    if (itemDiscount > 0)
+                                      Text(
+                                        'Item Discount: ${_rs(itemDiscount)}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFFEA580C),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     Text(
                                       'SKU: ${item['sku'] ?? '-'}',
                                       style: const TextStyle(
@@ -1116,7 +1389,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    _rs(price * qty),
+                                    _rs((price * qty) - itemDiscount),
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
