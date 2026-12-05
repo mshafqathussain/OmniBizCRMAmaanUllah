@@ -20,6 +20,8 @@ class ExpenseManagementScreen extends StatefulWidget {
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   final _formKey = GlobalKey<FormState>();
+  final ScrollController _pageScrollController = ScrollController();
+  final ScrollController _historyScrollController = ScrollController();
   final _newExpenseSectionKey = GlobalKey();
 
   final expenseNameController = TextEditingController();
@@ -121,6 +123,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
     referenceController.dispose();
     descriptionController.dispose();
     historySearchController.dispose();
+    _pageScrollController.dispose();
+    _historyScrollController.dispose();
     super.dispose();
   }
 
@@ -1138,6 +1142,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
         ),
       ),
       body: ListView(
+        controller: _pageScrollController,
         padding: const EdgeInsets.all(10),
         children: [
           expenseSummaryCards(),
@@ -1835,9 +1840,29 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             )
           else
             SizedBox(
-              height: 400,
-              child: ListView.builder(
-                itemCount: history.length,
+              height: history.length.clamp(0, 4) * 110.0,
+              child: NotificationListener<OverscrollNotification>(
+                onNotification: (notification) {
+                  if (!_pageScrollController.hasClients) return false;
+                  final position = _pageScrollController.position;
+                  final target = (position.pixels + notification.overscroll)
+                      .clamp(
+                        position.minScrollExtent,
+                        position.maxScrollExtent,
+                      )
+                      .toDouble();
+                  if (target != position.pixels) {
+                    _pageScrollController.jumpTo(target);
+                  }
+                  return false;
+                },
+                child: ListView.builder(
+                  controller: _historyScrollController,
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
+                  ),
+                  itemExtent: 110,
+                  itemCount: history.length,
                 itemBuilder: (context, index) {
                   final record = history[index];
                   final date = DateTime.tryParse(
@@ -1926,7 +1951,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                       ),
                     ),
                   );
-                },
+                  },
+                ),
               ),
             ),
         ],

@@ -47,6 +47,8 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   int selectedNavIndex = 0;
 
   PageRoute<dynamic>? _subscribedRoute;
+  final ScrollController _pageScrollController = ScrollController();
+  final ScrollController _billingScrollController = ScrollController();
 
   @override
   void didChangeDependencies() {
@@ -69,6 +71,8 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
+    _pageScrollController.dispose();
+    _billingScrollController.dispose();
     super.dispose();
   }
 
@@ -218,6 +222,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
       body: RefreshIndicator(
         onRefresh: loadDashboard,
         child: ListView(
+          controller: _pageScrollController,
           padding: const EdgeInsets.all(12),
           children: [
             section(
@@ -416,10 +421,31 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   else
                     SizedBox(
                       height: 660,
-                      child: ListView.builder(
-                        itemCount: filteredBills.length,
-                        itemBuilder: (context, index) =>
-                            billingCard(filteredBills[index]),
+                      child: NotificationListener<OverscrollNotification>(
+                        onNotification: (notification) {
+                          if (!_pageScrollController.hasClients) return false;
+                          final position = _pageScrollController.position;
+                          final target = (position.pixels +
+                                  notification.overscroll)
+                              .clamp(
+                                position.minScrollExtent,
+                                position.maxScrollExtent,
+                              )
+                              .toDouble();
+                          if (target != position.pixels) {
+                            _pageScrollController.jumpTo(target);
+                          }
+                          return false;
+                        },
+                        child: ListView.builder(
+                          controller: _billingScrollController,
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: ClampingScrollPhysics(),
+                          ),
+                          itemCount: filteredBills.length,
+                          itemBuilder: (context, index) =>
+                              billingCard(filteredBills[index]),
+                        ),
                       ),
                     ),
                 ])),
