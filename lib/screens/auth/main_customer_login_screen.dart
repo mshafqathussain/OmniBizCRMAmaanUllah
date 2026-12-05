@@ -345,7 +345,7 @@ class _MainCustomerLoginScreenState extends State<MainCustomerLoginScreen> {
                               ),
                               const SizedBox(height: 23),
                               const Text(
-                                'Email Address',
+                                'Email Address or Mobile Number',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF334155),
@@ -355,21 +355,31 @@ class _MainCustomerLoginScreenState extends State<MainCustomerLoginScreen> {
                               const SizedBox(height: 8),
                               TextFormField(
                                 controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
+                                keyboardType: TextInputType.text,
                                 textInputAction: TextInputAction.next,
                                 decoration: _inputDecoration(
-                                  hint: 'Enter your email',
+                                  hint: 'Enter email or mobile number',
                                   icon: Icons.email_outlined,
                                 ),
                                 validator: (value) {
-                                  final email = value?.trim() ?? '';
-                                  if (email.isEmpty) {
-                                    return 'Email is required';
+                                  final identifier = value?.trim() ?? '';
+                                  if (identifier.isEmpty) {
+                                    return 'Email or mobile number is required';
                                   }
-                                  if (!RegExp(
-                                    r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                                  ).hasMatch(email)) {
-                                    return 'Enter a valid email address';
+                                  if (identifier.contains('@')) {
+                                    if (!RegExp(
+                                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                                    ).hasMatch(identifier)) {
+                                      return 'Enter a valid email address';
+                                    }
+                                  } else if (!RegExp(
+                                        r'^\+?[0-9][0-9\s()\-]{5,}$',
+                                      ).hasMatch(identifier) ||
+                                      identifier
+                                              .replaceAll(RegExp(r'\D'), '')
+                                              .length <
+                                          7) {
+                                    return 'Enter a valid mobile number';
                                   }
                                   return null;
                                 },

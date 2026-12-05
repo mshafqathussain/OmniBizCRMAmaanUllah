@@ -24,7 +24,8 @@ void main() {
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 class PersistentBottomNavigation extends StatefulWidget {
-  const PersistentBottomNavigation({super.key});
+  final Future<void> Function()? onLogout;
+  const PersistentBottomNavigation({super.key, this.onLogout});
 
   @override
   State<PersistentBottomNavigation> createState() =>
@@ -78,7 +79,8 @@ class _PersistentBottomNavigationState
                         title: Text(module.name),
                         onTap: () {
                           Navigator.pop(sheetContext);
-                          openModuleByName(navContext, module.name);
+                          openModuleByName(navContext, module.name,
+                              onLogout: widget.onLogout);
                         },
                       )),
                 ],
@@ -234,14 +236,14 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
     );
   }
 
-  Future<void> _loginOwner(String email, String password) async {
+  Future<void> _loginOwner(String identifier, String password) async {
     final account = await AppDatabase.instance.verifyOwnerLogin(
-      email: email,
+      identifier: identifier,
       password: password,
     );
 
     if (account == null) {
-      throw StateError('Email or password is incorrect.');
+      throw StateError('Email/mobile number or password is incorrect.');
     }
 
     final ownerId = (account['id'] as num).toInt();
@@ -249,19 +251,28 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
     await prefs.setInt(_sessionKey, ownerId);
 
     if (!mounted) return;
-
     setState(() => _ownerAccount = account);
 
     final navigator = appNavigatorKey.currentState;
     if (navigator == null) {
       throw StateError('App navigation is not ready. Please try again.');
     }
-
     navigator.pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/dashboard'),
         builder: (_) => _buildDashboard(),
       ),
+      (route) => false,
+    );
+  }
+
+  Future<void> _logoutOwner() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sessionKey);
+    if (!mounted) return;
+    setState(() => _ownerAccount = null);
+    appNavigatorKey.currentState?.pushNamedAndRemoveUntil<void>(
+      '/auth',
       (route) => false,
     );
   }
@@ -281,7 +292,8 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
         onNewPurchase: () =>
             openModuleByName(homeContext, 'Purchase & Purchase Return'),
         onAddExpense: () => openModuleByName(homeContext, 'Expenses'),
-        onOpenModule: (name) => openModuleByName(homeContext, name),
+        onOpenModule: (name) =>
+            openModuleByName(homeContext, name, onLogout: _logoutOwner),
         onEditSale: (bill) async {
           await Navigator.push(
             homeContext,
@@ -317,7 +329,7 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
           body: child ?? const SizedBox.shrink(),
           bottomNavigationBar: isAuthRoute || _ownerAccount == null
               ? null
-              : const PersistentBottomNavigation(),
+              : PersistentBottomNavigation(onLogout: _logoutOwner),
         ),
       ),
       navigatorObservers: [appRouteObserver, authRouteObserver],
@@ -653,7 +665,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final Future<void> Function()? onLogout;
+  const SettingsScreen({super.key, this.onLogout});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -848,6 +861,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String search = '';
 
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await widget.onLogout?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = search.trim().toLowerCase();
@@ -959,8 +995,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   for (int i = 0; i < items.length; i++) ...[
                                     InkWell(
                                       borderRadius: BorderRadius.circular(12),
-                                      onTap: () =>
-                                          openModule(context, items[i]),
+                                      onTap: () => openModule(context, items[i],
+                                          onLogout: widget.onLogout),
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 12,
@@ -1048,6 +1084,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
+                  if (widget.onLogout != null) ...[
+                    const SizedBox(height: 10),
+                    Card(
+                      child: ListTile(
+                        leading:
+                            const Icon(Icons.logout, color: Color(0xFFB42318)),
+                        title: const Text('Logout'),
+                        subtitle:
+                            const Text('Sign out from this owner account'),
+                        onTap: _confirmLogout,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1103,14 +1152,15 @@ class _GooglePlayLogoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-void openModule(BuildContext context, AppModule module) {
+void openModule(BuildContext context, AppModule module,
+    {Future<void> Function()? onLogout}) {
   if (module.name == 'Dashboard') return;
 
   Widget screen;
 
   switch (module.name) {
     case 'Settings':
-      screen = const SettingsScreen();
+      screen = SettingsScreen(onLogout: onLogout);
       break;
     case 'Owner Profile & Security':
       screen = const OwnerProfileSecurityScreen();
@@ -1152,10 +1202,11 @@ void openModule(BuildContext context, AppModule module) {
   );
 }
 
-void openModuleByName(BuildContext context, String name) {
+void openModuleByName(BuildContext context, String name,
+    {Future<void> Function()? onLogout}) {
   for (final module in modules) {
     if (module.name == name) {
-      openModule(context, module);
+      openModule(context, module, onLogout: onLogout);
       return;
     }
   }

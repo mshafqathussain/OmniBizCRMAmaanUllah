@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 23,
+      version: 24,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -391,6 +391,30 @@ class AppDatabase {
           )
         ''');
 
+        batch.execute('''
+        CREATE TRIGGER IF NOT EXISTS trg_owner_mobile_unique_insert
+        BEFORE INSERT ON owner_accounts
+        WHEN EXISTS (
+          SELECT 1 FROM owner_accounts
+          WHERE LOWER(TRIM(mobile)) = LOWER(TRIM(NEW.mobile))
+        )
+        BEGIN
+          SELECT RAISE(ABORT, 'owner_mobile_duplicate');
+        END;
+        ''');
+        batch.execute('''
+        CREATE TRIGGER IF NOT EXISTS trg_owner_mobile_unique_update
+        BEFORE UPDATE OF mobile ON owner_accounts
+        WHEN EXISTS (
+          SELECT 1 FROM owner_accounts
+          WHERE LOWER(TRIM(mobile)) = LOWER(TRIM(NEW.mobile))
+            AND id <> OLD.id
+        )
+        BEGIN
+          SELECT RAISE(ABORT, 'owner_mobile_duplicate');
+        END;
+        ''');
+
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -432,6 +456,32 @@ class AppDatabase {
               'ALTER TABLE owner_accounts ADD COLUMN owner_recovery_code_hash TEXT',
             );
           }
+        }
+
+        if (oldVersion < 24) {
+          await db.execute('''
+            CREATE TRIGGER IF NOT EXISTS trg_owner_mobile_unique_insert
+            BEFORE INSERT ON owner_accounts
+            WHEN EXISTS (
+              SELECT 1 FROM owner_accounts
+              WHERE LOWER(TRIM(mobile)) = LOWER(TRIM(NEW.mobile))
+            )
+            BEGIN
+              SELECT RAISE(ABORT, 'owner_mobile_duplicate');
+            END
+          ''');
+          await db.execute('''
+            CREATE TRIGGER IF NOT EXISTS trg_owner_mobile_unique_update
+            BEFORE UPDATE OF mobile ON owner_accounts
+            WHEN EXISTS (
+              SELECT 1 FROM owner_accounts
+              WHERE LOWER(TRIM(mobile)) = LOWER(TRIM(NEW.mobile))
+                AND id <> OLD.id
+            )
+            BEGIN
+              SELECT RAISE(ABORT, 'owner_mobile_duplicate');
+            END
+          ''');
         }
 
         if (oldVersion < 21) {
@@ -3083,6 +3133,29 @@ class AppDatabase {
     required String password,
   }) async {
     final db = await database;
+
+    final emailMatch = await db.query(
+      'owner_accounts',
+      columns: ['id'],
+      where: 'email = ? COLLATE NOCASE',
+      whereArgs: [email.trim()],
+      limit: 1,
+    );
+    if (emailMatch.isNotEmpty) {
+      throw StateError('This email is already registered.');
+    }
+
+    final mobileMatch = await db.query(
+      'owner_accounts',
+      columns: ['id'],
+      where: 'LOWER(TRIM(mobile)) = LOWER(TRIM(?))',
+      whereArgs: [mobile.trim()],
+      limit: 1,
+    );
+    if (mobileMatch.isNotEmpty) {
+      throw StateError('This mobile number is already registered.');
+    }
+
     final random = math.Random.secure();
     final salt = List<int>.generate(16, (_) => random.nextInt(256));
     final passwordHash = await _hashOwnerPassword(password, salt);
@@ -3101,7 +3174,11 @@ class AppDatabase {
         'created_at': DateTime.now().toIso8601String(),
       });
     } on DatabaseException catch (e) {
-      if (e.toString().toLowerCase().contains('unique')) {
+      final message = e.toString().toLowerCase();
+      if (message.contains('owner_mobile_duplicate')) {
+        throw StateError('This mobile number is already registered.');
+      }
+      if (message.contains('unique')) {
         throw StateError('This email is already registered.');
       }
       rethrow;
@@ -3109,18 +3186,19 @@ class AppDatabase {
   }
 
   Future<Map<String, dynamic>?> verifyOwnerLogin({
-    required String email,
+    required String identifier,
     required String password,
   }) async {
     final db = await database;
     final rows = await db.query(
       'owner_accounts',
-      where: 'email = ? AND status = ?',
-      whereArgs: [email.trim(), 'Active'],
-      limit: 1,
+      where:
+          '(email = ? COLLATE NOCASE OR LOWER(TRIM(mobile)) = LOWER(TRIM(?))) AND status = ?',
+      whereArgs: [identifier.trim(), identifier.trim(), 'Active'],
+      limit: 2,
     );
 
-    if (rows.isEmpty) return null;
+    if (rows.length != 1) return null;
 
     final account = Map<String, dynamic>.from(rows.first);
     final salt = base64Decode(account['password_salt'] as String);

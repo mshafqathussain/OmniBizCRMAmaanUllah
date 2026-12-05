@@ -23,4 +23,3 @@ apk_downloa/app-release.apk
 *.log
 .DS_Store
 .env
-supabase_config.json
