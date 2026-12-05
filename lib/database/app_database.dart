@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'package:cryptography/cryptography.dart';
 
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
@@ -18,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 21,
+      version: 23,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -371,9 +373,67 @@ class AppDatabase {
           ON module_records(module_key, record_date)
         ''');
 
+        batch.execute('''
+          CREATE TABLE IF NOT EXISTS owner_accounts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_name TEXT NOT NULL,
+            business_type TEXT NOT NULL,
+            owner_name TEXT NOT NULL,
+            email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+            mobile TEXT NOT NULL,
+            address TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            owner_recovery_code_salt TEXT,
+            owner_recovery_code_hash TEXT,
+            status TEXT NOT NULL DEFAULT 'Active',
+            created_at TEXT NOT NULL
+          )
+        ''');
+
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 22) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS owner_accounts (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              business_name TEXT NOT NULL,
+              business_type TEXT NOT NULL,
+              owner_name TEXT NOT NULL,
+              email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+              mobile TEXT NOT NULL,
+              address TEXT NOT NULL,
+              password_salt TEXT NOT NULL,
+              password_hash TEXT NOT NULL,
+            owner_recovery_code_salt TEXT,
+            owner_recovery_code_hash TEXT,
+              status TEXT NOT NULL DEFAULT 'Active',
+              created_at TEXT NOT NULL
+            )
+          ''');
+        }
+
+        if (oldVersion < 23) {
+          final columns = await db.rawQuery(
+            'PRAGMA table_info(owner_accounts)',
+          );
+          final columnNames =
+              columns.map((column) => column['name'] as String).toSet();
+
+          if (!columnNames.contains('owner_recovery_code_salt')) {
+            await db.execute(
+              'ALTER TABLE owner_accounts ADD COLUMN owner_recovery_code_salt TEXT',
+            );
+          }
+
+          if (!columnNames.contains('owner_recovery_code_hash')) {
+            await db.execute(
+              'ALTER TABLE owner_accounts ADD COLUMN owner_recovery_code_hash TEXT',
+            );
+          }
+        }
+
         if (oldVersion < 21) {
           await db.execute("""
             CREATE TABLE IF NOT EXISTS purchases (
@@ -2980,5 +3040,309 @@ class AppDatabase {
       ledger.add({...row, "amount": amount, "running_balance": balance});
     }
     return ledger;
+  }
+
+  static final Pbkdf2 _ownerPasswordAlgorithm = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 120000,
+    bits: 256,
+  );
+
+  Future<String> _hashOwnerPassword(
+    String password,
+    List<int> salt,
+  ) async {
+    final key = await _ownerPasswordAlgorithm.deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+    return base64Encode(await key.extractBytes());
+  }
+
+  bool _constantTimeStringEquals(String a, String b) {
+    final left = utf8.encode(a);
+    final right = utf8.encode(b);
+    var difference = left.length ^ right.length;
+    final length = math.max(left.length, right.length);
+
+    for (var i = 0; i < length; i++) {
+      final x = i < left.length ? left[i] : 0;
+      final y = i < right.length ? right[i] : 0;
+      difference |= x ^ y;
+    }
+    return difference == 0;
+  }
+
+  Future<int> registerOwnerAccount({
+    required String businessName,
+    required String businessType,
+    required String ownerName,
+    required String email,
+    required String mobile,
+    required String address,
+    required String password,
+  }) async {
+    final db = await database;
+    final random = math.Random.secure();
+    final salt = List<int>.generate(16, (_) => random.nextInt(256));
+    final passwordHash = await _hashOwnerPassword(password, salt);
+
+    try {
+      return await db.insert('owner_accounts', {
+        'business_name': businessName.trim(),
+        'business_type': businessType.trim(),
+        'owner_name': ownerName.trim(),
+        'email': email.trim().toLowerCase(),
+        'mobile': mobile.trim(),
+        'address': address.trim(),
+        'password_salt': base64Encode(salt),
+        'password_hash': passwordHash,
+        'status': 'Active',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } on DatabaseException catch (e) {
+      if (e.toString().toLowerCase().contains('unique')) {
+        throw StateError('This email is already registered.');
+      }
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>?> verifyOwnerLogin({
+    required String email,
+    required String password,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'owner_accounts',
+      where: 'email = ? AND status = ?',
+      whereArgs: [email.trim(), 'Active'],
+      limit: 1,
+    );
+
+    if (rows.isEmpty) return null;
+
+    final account = Map<String, dynamic>.from(rows.first);
+    final salt = base64Decode(account['password_salt'] as String);
+    final enteredHash = await _hashOwnerPassword(password, salt);
+    final savedHash = account['password_hash'] as String;
+
+    if (!_constantTimeStringEquals(enteredHash, savedHash)) {
+      return null;
+    }
+
+    account.remove('password_salt');
+    account.remove('password_hash');
+    account.remove('owner_recovery_code_salt');
+    account.remove('owner_recovery_code_hash');
+    return account;
+  }
+
+  Future<Map<String, dynamic>?> getOwnerAccountById(int id) async {
+    final db = await database;
+    final rows = await db.query(
+      'owner_accounts',
+      where: 'id = ? AND status = ?',
+      whereArgs: [id, 'Active'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final account = Map<String, dynamic>.from(rows.first);
+    account.remove('password_salt');
+    account.remove('password_hash');
+    account.remove('owner_recovery_code_salt');
+    account.remove('owner_recovery_code_hash');
+    return account;
+  }
+
+  Future<Map<String, dynamic>?> _getOwnerForPassword(
+    Database db,
+    int ownerId,
+  ) async {
+    final rows = await db.query(
+      'owner_accounts',
+      where: 'id = ? AND status = ?',
+      whereArgs: [ownerId, 'Active'],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
+  }
+
+  Future<bool> _verifyOwnerPassword(
+    Map<String, dynamic> account,
+    String password,
+  ) async {
+    final salt = base64Decode(account['password_salt'] as String);
+    final enteredHash = await _hashOwnerPassword(password, salt);
+    return _constantTimeStringEquals(
+      enteredHash,
+      account['password_hash'] as String,
+    );
+  }
+
+  Future<void> updateOwnerName({
+    required int ownerId,
+    required String ownerName,
+    required String currentPassword,
+  }) async {
+    final db = await database;
+    final account = await _getOwnerForPassword(db, ownerId);
+    if (account == null ||
+        !await _verifyOwnerPassword(account, currentPassword)) {
+      throw StateError('Current password is incorrect.');
+    }
+    final name = ownerName.trim();
+    if (name.isEmpty) throw StateError('Owner name cannot be empty.');
+    await db.update(
+      'owner_accounts',
+      {'owner_name': name},
+      where: 'id = ?',
+      whereArgs: [ownerId],
+    );
+  }
+
+  Future<void> updateOwnerEmail({
+    required int ownerId,
+    required String email,
+    required String currentPassword,
+  }) async {
+    final db = await database;
+    final account = await _getOwnerForPassword(db, ownerId);
+    if (account == null ||
+        !await _verifyOwnerPassword(account, currentPassword)) {
+      throw StateError('Current password is incorrect.');
+    }
+
+    final normalizedEmail = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalizedEmail)) {
+      throw StateError('Please enter a valid email address.');
+    }
+
+    final duplicate = await db.query(
+      'owner_accounts',
+      columns: ['id'],
+      where: 'email = ? COLLATE NOCASE AND id != ?',
+      whereArgs: [normalizedEmail, ownerId],
+      limit: 1,
+    );
+    if (duplicate.isNotEmpty) {
+      throw StateError('This email is already registered.');
+    }
+
+    await db.update(
+      'owner_accounts',
+      {'email': normalizedEmail},
+      where: 'id = ?',
+      whereArgs: [ownerId],
+    );
+  }
+
+  Future<void> updateOwnerPassword({
+    required int ownerId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (newPassword.length < 8) {
+      throw StateError('New password must be at least 8 characters.');
+    }
+    final db = await database;
+    final account = await _getOwnerForPassword(db, ownerId);
+    if (account == null ||
+        !await _verifyOwnerPassword(account, currentPassword)) {
+      throw StateError('Current password is incorrect.');
+    }
+
+    final random = math.Random.secure();
+    final salt = List<int>.generate(16, (_) => random.nextInt(256));
+    final hash = await _hashOwnerPassword(newPassword, salt);
+    await db.update(
+      'owner_accounts',
+      {
+        'password_salt': base64Encode(salt),
+        'password_hash': hash,
+      },
+      where: 'id = ?',
+      whereArgs: [ownerId],
+    );
+  }
+
+  Future<String> generateOwnerRecoveryCode({
+    required int ownerId,
+    required String currentPassword,
+  }) async {
+    final db = await database;
+    final account = await _getOwnerForPassword(db, ownerId);
+    if (account == null ||
+        !await _verifyOwnerPassword(account, currentPassword)) {
+      throw StateError('Current password is incorrect.');
+    }
+
+    final random = math.Random.secure();
+    final bytes = List<int>.generate(24, (_) => random.nextInt(256));
+    final code = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final salt = List<int>.generate(16, (_) => random.nextInt(256));
+    final hash = await _hashOwnerPassword(code, salt);
+
+    await db.update(
+      'owner_accounts',
+      {
+        'owner_recovery_code_salt': base64Encode(salt),
+        'owner_recovery_code_hash': hash,
+      },
+      where: 'id = ?',
+      whereArgs: [ownerId],
+    );
+    return code;
+  }
+
+  Future<bool> resetOwnerPasswordWithRecoveryCode({
+    required String email,
+    required String recoveryCode,
+    required String newPassword,
+  }) async {
+    if (newPassword.length < 8) {
+      throw StateError('New password must be at least 8 characters.');
+    }
+
+    final db = await database;
+    final rows = await db.query(
+      'owner_accounts',
+      where: 'email = ? COLLATE NOCASE AND status = ?',
+      whereArgs: [email.trim(), 'Active'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return false;
+
+    final account = Map<String, dynamic>.from(rows.first);
+    final savedSalt = account['owner_recovery_code_salt'] as String?;
+    final savedHash = account['owner_recovery_code_hash'] as String?;
+    if (savedSalt == null || savedHash == null) return false;
+
+    final enteredHash = await _hashOwnerPassword(
+      recoveryCode.trim().toLowerCase(),
+      base64Decode(savedSalt),
+    );
+    if (!_constantTimeStringEquals(enteredHash, savedHash)) return false;
+
+    final random = math.Random.secure();
+    final passwordSalt = List<int>.generate(16, (_) => random.nextInt(256));
+    final passwordHash = await _hashOwnerPassword(
+      newPassword,
+      passwordSalt,
+    );
+
+    final updated = await db.update(
+      'owner_accounts',
+      {
+        'password_salt': base64Encode(passwordSalt),
+        'password_hash': passwordHash,
+        'owner_recovery_code_salt': null,
+        'owner_recovery_code_hash': null,
+      },
+      where:
+          'id = ? AND owner_recovery_code_salt = ? AND owner_recovery_code_hash = ?',
+      whereArgs: [account['id'], savedSalt, savedHash],
+    );
+    return updated == 1;
   }
 }

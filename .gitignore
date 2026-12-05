@@ -22,3 +22,5 @@ apk_downloa/app-release.apk
 # Temporary files
 *.log
 .DS_Store
+.env
+supabase_config.json

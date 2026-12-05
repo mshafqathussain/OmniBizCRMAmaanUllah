@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'navigation/app_route_observer.dart';
+import 'navigation/auth_route_observer.dart';
+import 'screens/auth/auth_flow_screen.dart';
 import 'database/app_database.dart';
 import 'screens/dashboard/dashboard_screen.dart' as approved_dashboard;
 import 'screens/expenses/expense_management_screen.dart';
@@ -11,8 +14,12 @@ import 'screens/modules/module_entry_screen.dart';
 import 'screens/modules/purchase_entry_screen.dart';
 import 'screens/customers/customer_management_screen.dart';
 import 'screens/suppliers/supplier_management_screen.dart';
+import 'screens/settings/owner_profile_security_screen.dart';
 
-void main() => runApp(const OmniBizCRM());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const OmniBizCRM());
+}
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -167,18 +174,156 @@ class _PersistentBottomNavigationState
   }
 }
 
-class OmniBizCRM extends StatelessWidget {
+class OmniBizCRM extends StatefulWidget {
   const OmniBizCRM({super.key});
+
+  @override
+  State<OmniBizCRM> createState() => _OmniBizCRMState();
+}
+
+class _OmniBizCRMState extends State<OmniBizCRM> {
+  static const String _sessionKey = 'owner_session_id';
+
+  bool _sessionLoading = true;
+  Map<String, dynamic>? _ownerAccount;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreOwnerSession();
+  }
+
+  Future<void> _restoreOwnerSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ownerId = prefs.getInt(_sessionKey);
+
+      if (ownerId != null) {
+        _ownerAccount = await AppDatabase.instance.getOwnerAccountById(ownerId);
+
+        if (_ownerAccount == null) {
+          await prefs.remove(_sessionKey);
+        }
+      }
+    } catch (e) {
+      debugPrint('Owner session restore failed: $e');
+    }
+
+    if (mounted) {
+      setState(() => _sessionLoading = false);
+    }
+  }
+
+  Future<void> _registerOwner({
+    required String businessName,
+    required String businessType,
+    required String ownerName,
+    required String email,
+    required String mobile,
+    required String address,
+    required String password,
+  }) async {
+    await AppDatabase.instance.registerOwnerAccount(
+      businessName: businessName,
+      businessType: businessType,
+      ownerName: ownerName,
+      email: email,
+      mobile: mobile,
+      address: address,
+      password: password,
+    );
+  }
+
+  Future<void> _loginOwner(String email, String password) async {
+    final account = await AppDatabase.instance.verifyOwnerLogin(
+      email: email,
+      password: password,
+    );
+
+    if (account == null) {
+      throw StateError('Email or password is incorrect.');
+    }
+
+    final ownerId = (account['id'] as num).toInt();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_sessionKey, ownerId);
+
+    if (!mounted) return;
+
+    setState(() => _ownerAccount = account);
+
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null) {
+      throw StateError('App navigation is not ready. Please try again.');
+    }
+
+    navigator.pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/dashboard'),
+        builder: (_) => _buildDashboard(),
+      ),
+      (route) => false,
+    );
+  }
+
+  Widget _buildAuth() {
+    return AuthFlowScreen(
+      onLogin: _loginOwner,
+      onRegister: _registerOwner,
+    );
+  }
+
+  Widget _buildDashboard() {
+    return Builder(
+      builder: (homeContext) => approved_dashboard.DashboardScreen(
+        onNewOrder: () => openModuleByName(homeContext, 'New Sale'),
+        onNewSale: () => openModuleByName(homeContext, 'New Sale'),
+        onNewPurchase: () =>
+            openModuleByName(homeContext, 'Purchase & Purchase Return'),
+        onAddExpense: () => openModuleByName(homeContext, 'Expenses'),
+        onOpenModule: (name) => openModuleByName(homeContext, name),
+        onEditSale: (bill) async {
+          await Navigator.push(
+            homeContext,
+            MaterialPageRoute(
+              builder: (_) => NewSaleScreen(
+                saleId: (bill['id'] as num).toInt(),
+              ),
+            ),
+          );
+        },
+        onDeleteSale: (bill) async {
+          try {
+            await AppDatabase.instance.deleteSaleSafely(
+              (bill['id'] as num).toInt(),
+            );
+          } catch (e) {
+            ScaffoldMessenger.of(homeContext).showSnackBar(
+              SnackBar(content: Text('Sale delete failed: $e')),
+            );
+          }
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: appNavigatorKey,
-      builder: (context, child) => Scaffold(
-        body: child ?? const SizedBox.shrink(),
-        bottomNavigationBar: const PersistentBottomNavigation(),
+      builder: (context, child) => ValueListenableBuilder<bool>(
+        valueListenable: authRouteObserver.isAuthRoute,
+        builder: (context, isAuthRoute, _) => Scaffold(
+          body: child ?? const SizedBox.shrink(),
+          bottomNavigationBar: isAuthRoute || _ownerAccount == null
+              ? null
+              : const PersistentBottomNavigation(),
+        ),
       ),
-      navigatorObservers: [appRouteObserver],
+      navigatorObservers: [appRouteObserver, authRouteObserver],
+      routes: {
+        '/auth': (context) => _buildAuth(),
+      },
       debugShowCheckedModeBanner: false,
       title: 'OmniBizCRM',
       theme: ThemeData(
@@ -187,9 +332,7 @@ class OmniBizCRM extends StatelessWidget {
         visualDensity: VisualDensity.compact,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         iconTheme: const IconThemeData(size: 20),
-        appBarTheme: const AppBarTheme(
-          toolbarHeight: 48,
-        ),
+        appBarTheme: const AppBarTheme(toolbarHeight: 48),
         inputDecorationTheme: const InputDecorationTheme(
           isDense: true,
           contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -216,37 +359,13 @@ class OmniBizCRM extends StatelessWidget {
           ),
         ),
       ),
-      home: Builder(
-        builder: (homeContext) => approved_dashboard.DashboardScreen(
-          onNewOrder: () => openModuleByName(homeContext, 'New Sale'),
-          onNewSale: () => openModuleByName(homeContext, 'New Sale'),
-          onNewPurchase: () =>
-              openModuleByName(homeContext, 'Purchase & Purchase Return'),
-          onAddExpense: () => openModuleByName(homeContext, 'Expenses'),
-          onOpenModule: (name) => openModuleByName(homeContext, name),
-          onEditSale: (bill) async {
-            await Navigator.push(
-              homeContext,
-              MaterialPageRoute(
-                builder: (_) => NewSaleScreen(
-                  saleId: (bill['id'] as num).toInt(),
-                ),
-              ),
-            );
-          },
-          onDeleteSale: (bill) async {
-            try {
-              await AppDatabase.instance.deleteSaleSafely(
-                (bill['id'] as num).toInt(),
-              );
-            } catch (e) {
-              ScaffoldMessenger.of(homeContext).showSnackBar(
-                SnackBar(content: Text('Sale delete failed: $e')),
-              );
-            }
-          },
-        ),
-      ),
+      home: _sessionLoading
+          ? const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            )
+          : _ownerAccount == null
+              ? _buildAuth()
+              : _buildDashboard(),
     );
   }
 }
@@ -703,6 +822,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'App Information',
       'Version Details',
     ]),
+    AppModule(
+      'Owner Profile & Security',
+      'OWNER PROFILE & SECURITY',
+      Icons.manage_accounts,
+      [
+        'Change Owner Name',
+        'Change Email Address',
+        'Change Password',
+        'Forgot Password / Account Recovery',
+      ],
+    ),
   ];
 
   static const categoryNames = [
@@ -713,6 +843,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     'SUBSCRIPTION & SYSTEM',
     'SUPPORT',
     'APP & DOWNLOADS',
+    'OWNER PROFILE & SECURITY',
   ];
 
   String search = '';
@@ -980,6 +1111,9 @@ void openModule(BuildContext context, AppModule module) {
   switch (module.name) {
     case 'Settings':
       screen = const SettingsScreen();
+      break;
+    case 'Owner Profile & Security':
+      screen = const OwnerProfileSecurityScreen();
       break;
     case 'Customers':
       screen = const CustomerManagementScreen();
