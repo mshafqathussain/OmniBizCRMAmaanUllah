@@ -11,6 +11,7 @@ typedef DashboardSaleAsyncAction = Future<void> Function(
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     super.key,
+    this.ownerAccount,
     this.onNewOrder,
     this.onNewSale,
     this.onNewPurchase,
@@ -21,6 +22,7 @@ class DashboardScreen extends StatefulWidget {
     this.onDeleteSale,
   });
 
+  final Map<String, dynamic>? ownerAccount;
   final DashboardAction? onNewOrder;
   final DashboardAction? onNewSale;
   final DashboardAction? onNewPurchase;
@@ -196,6 +198,141 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
     if (mounted) await loadDashboard();
   }
 
+  Widget _ownerBusinessCard() {
+    final account = widget.ownerAccount ?? const <String, dynamic>{};
+    final ownerName = (account['owner_name'] ?? 'Owner').toString();
+    final businessName =
+        (account['business_name'] ?? 'Business Name').toString();
+    final rawId = account['id'];
+    final ownerId = rawId is num
+        ? 'OWN-${rawId.toInt().toString().padLeft(6, '0')}'
+        : 'OWN-000000';
+
+    const dark = Color(0xFF18212F);
+    const muted = Color(0xFF77818D);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDCE2E8), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A64748B),
+            blurRadius: 12,
+            spreadRadius: 3,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('OWNER',
+                        style: TextStyle(
+                            color: muted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 3),
+                    Text(ownerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: dark,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 3),
+                    Text(ownerId,
+                        style: const TextStyle(color: muted, fontSize: 14)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('BUSINESS',
+                        style: TextStyle(
+                            color: muted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 3),
+                    Text(businessName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: dark,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 3),
+                    const Row(children: [
+                      Icon(Icons.circle, color: Color(0xFF16834A), size: 9),
+                      SizedBox(width: 5),
+                      Text('ONLINE',
+                          style: TextStyle(
+                              color: Color(0xFF16834A),
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold)),
+                    ]),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5FD),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('OmniBizCRM',
+                    style: TextStyle(
+                        color: dark,
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold)),
+                Text('Your Business, Your Success.',
+                    style: TextStyle(color: dark, fontSize: 15)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 9),
+          const Text('Welcome to Your Business Overview',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: dark, fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 13),
+          const Divider(height: 1, color: Color(0xFFE1E5E9)),
+          const SizedBox(height: 10),
+          const Row(children: [
+            Expanded(
+                child: Text('News & Updates',
+                    style: TextStyle(
+                        color: dark,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold))),
+            Icon(Icons.chevron_right, color: muted, size: 25),
+          ]),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -225,10 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
           controller: _pageScrollController,
           padding: const EdgeInsets.all(12),
           children: [
-            section(
-                'Dashboard',
-                const Text('Welcome to your business overview',
-                    style: TextStyle(color: Colors.blueGrey, fontSize: 12))),
+            _ownerBusinessCard(),
             const SizedBox(height: 10),
             section(
                 'Business Overview',

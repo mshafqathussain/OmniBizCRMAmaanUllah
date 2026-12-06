@@ -292,6 +292,7 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
   Widget _buildDashboard() {
     return Builder(
       builder: (homeContext) => approved_dashboard.DashboardScreen(
+        ownerAccount: _ownerAccount,
         onNewOrder: () => openModuleByName(homeContext, 'New Sale'),
         onNewSale: () => openModuleByName(homeContext, 'New Sale'),
         onNewPurchase: () =>
