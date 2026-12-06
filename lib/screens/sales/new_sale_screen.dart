@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../database/app_database.dart';
+import '../customers/customer_management_screen.dart';
 
 class NewSaleScreen extends StatefulWidget {
   final int? saleId;
@@ -30,10 +31,13 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   bool _barcodeProcessing = false;
   final _discount = TextEditingController(text: '0');
   final _tax = TextEditingController(text: '0');
+  double? _legacyTaxAmount;
+  double? _legacyTaxBase;
   final _deliveryCharge = TextEditingController(text: '0');
   final _otherCharges = TextEditingController(text: '0');
   final _paid = TextEditingController(text: '0');
   final _reference = TextEditingController();
+  final _customPaymentMethod = TextEditingController();
   final _notes = TextEditingController();
   final _itemQuantity = TextEditingController(text: '1');
   final _itemUnit = TextEditingController(text: 'pcs');
@@ -50,6 +54,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   final List<Map<String, dynamic>> cart = [];
 
   Map<String, dynamic>? selectedCustomer;
+  double previousBalance = 0;
   String paymentMethod = 'Cash';
   String paymentType = 'Cash';
   bool loading = false;
@@ -66,7 +71,22 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   double get discount => double.tryParse(_discount.text.trim()) ?? 0;
 
-  double get tax => double.tryParse(_tax.text.trim()) ?? 0;
+  double get productDiscount => cart.fold<double>(
+        0,
+        (sum, item) => sum + ((item['itemDiscount'] as num?)?.toDouble() ?? 0),
+      );
+
+  double get taxRate => double.tryParse(_tax.text.trim()) ?? 0;
+
+  double get tax {
+    final taxableAmount = subtotal - discount;
+    if (_legacyTaxAmount != null &&
+        _legacyTaxBase != null &&
+        (taxableAmount - _legacyTaxBase!).abs() < 0.000001) {
+      return _legacyTaxAmount!;
+    }
+    return taxableAmount > 0 ? taxableAmount * taxRate / 100 : 0;
+  }
 
   double get deliveryCharge =>
       double.tryParse(_deliveryCharge.text.trim()) ?? 0;
@@ -89,6 +109,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       if (value == 'Partial') _paid.text = '0';
     });
   }
+
+  String get _resolvedPaymentMethod => paymentMethod == 'Other / Custom' &&
+          _customPaymentMethod.text.trim().isNotEmpty
+      ? _customPaymentMethod.text.trim()
+      : paymentMethod;
 
   double get remaining => total - paid;
 
@@ -195,19 +220,50 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           ..clear()
           ..addAll(editCart);
         _discount.text = (sale['discount'] as num).toString();
-        _tax.text = (sale['tax'] as num).toString();
+        final savedTax = (sale['tax'] as num).toDouble();
+        final taxBase = subtotal - discount;
+        _legacyTaxAmount = savedTax;
+        _legacyTaxBase = taxBase;
+        _tax.text =
+            taxBase > 0 ? (savedTax / taxBase * 100).toStringAsFixed(4) : '0';
         _deliveryCharge.text =
             ((sale['delivery_charge'] as num?) ?? 0).toString();
         _otherCharges.text = ((sale['other_charges'] as num?) ?? 0).toString();
         _paid.text = totalPaid.toStringAsFixed(2);
         _reference.text = sale['reference_number']?.toString() ?? '';
         _notes.text = sale['notes']?.toString() ?? '';
-        paymentMethod = paymentRows
+        final storedMethod = paymentRows
                 .where((p) => p['payment_type'] == 'Sale Payment')
                 .map((p) => p['payment_method']?.toString())
                 .whereType<String>()
                 .firstOrNull ??
             'Cash';
+        const supportedMethods = {
+          'Cash',
+          'Credit',
+          'Bank Transfer',
+          'Raast',
+          'JazzCash',
+          'Easypaisa',
+          'SadaPay',
+          'NayaPay',
+          'UPaisa',
+          'Payoneer',
+          'PayPal',
+          'Western Union',
+          'Wise',
+          'Cheque',
+          'Debit Card',
+          'Credit Card',
+          'Indian Bank',
+          'Direct Deposit',
+          'Other / Custom',
+        };
+        paymentMethod = supportedMethods.contains(storedMethod)
+            ? storedMethod
+            : 'Other / Custom';
+        _customPaymentMethod.text =
+            supportedMethods.contains(storedMethod) ? '' : storedMethod;
         paymentType = totalPaid <= 0
             ? 'Udhaar'
             : totalPaid + 0.000001 >= (sale['total'] as num).toDouble()
@@ -215,6 +271,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 : 'Partial';
         lastGeneratedSaleDetails = details;
       });
+      if (customerId != null) {
+        await _refreshPreviousBalance(
+          (customerId as num).toInt(),
+          excludeAmount: (sale['remaining'] as num?)?.toDouble() ?? 0,
+        );
+      }
     } catch (e) {
       if (mounted) _message('Sale could not be loaded for editing: $e');
     }
@@ -233,12 +295,97 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     _otherCharges.dispose();
     _paid.dispose();
     _reference.dispose();
+    _customPaymentMethod.dispose();
     _notes.dispose();
     _itemQuantity.dispose();
     _itemUnit.dispose();
     _itemPrice.dispose();
     _itemDiscount.dispose();
     super.dispose();
+  }
+
+  Widget _paymentOptionTile({
+    required String method,
+    required bool selected,
+    required Color color,
+    required Color background,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? color : color.withValues(alpha: 0.25),
+            width: selected ? 1.7 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.account_balance_wallet_outlined, color: color, size: 17),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                method,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ),
+            if (selected) Icon(Icons.check_circle, color: color, size: 14),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _refreshPreviousBalance(
+    int customerId, {
+    double excludeAmount = 0,
+  }) async {
+    try {
+      final ledger = await db.getCustomerLedger(customerId);
+      final currentBalance = ledger.isEmpty
+          ? 0.0
+          : (ledger.last['running_balance'] as num?)?.toDouble() ?? 0.0;
+      if (!mounted || selectedCustomer?['id'] != customerId) return;
+      setState(() {
+        previousBalance = currentBalance - excludeAmount;
+      });
+    } catch (e) {
+      if (mounted) _message('Previous Balance could not be loaded: $e');
+    }
+  }
+
+  Future<void> _browseSavedCustomers() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CustomerManagementScreen(
+          selectionMode: true,
+          onCustomerSelected: (customer) {
+            if (!mounted) return;
+            setState(() {
+              selectedCustomer = Map<String, dynamic>.from(customer);
+              _customerSearch.text = customer['name']?.toString() ?? '';
+              customers = [];
+              previousBalance = 0;
+            });
+            final id = (customer['id'] as num).toInt();
+            _refreshPreviousBalance(id);
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _loadCustomers(String query) async {
@@ -666,7 +813,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           );
           _customerSearch.text = selectedCustomer!['name'] as String;
           customers = [];
+          previousBalance = 0;
         });
+        _refreshPreviousBalance(id);
         _message('Customer added successfully.');
       } catch (e) {
         _message('Customer could not be saved: $e');
@@ -719,13 +868,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         !total.isFinite ||
         total < 0 ||
         discount > subtotal ||
+        taxRate > 100 ||
         paid > total) {
-      _message('Please check the discount, tax, or paid amount.');
+      _message('Please check discount, tax rate (0–100%), or paid amount.');
       return;
     }
 
-    if (remaining > 0.000001 && selectedCustomer == null) {
-      _message('Please select a customer for credit or partial payment.');
+    if (paymentMethod == 'Other / Custom' &&
+        _customPaymentMethod.text.trim().isEmpty) {
+      _message('Please enter your custom payment method.');
       return;
     }
 
@@ -753,7 +904,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           deliveryCharge: deliveryCharge,
           otherCharges: otherCharges,
           paid: paid,
-          paymentMethod: paymentMethod,
+          paymentMethod: _resolvedPaymentMethod,
           referenceNumber: _reference.text.trim(),
           notes: _notes.text.trim(),
         );
@@ -771,7 +922,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         deliveryCharge: deliveryCharge,
         otherCharges: otherCharges,
         paid: paid,
-        paymentMethod: paymentMethod,
+        paymentMethod: _resolvedPaymentMethod,
         referenceNumber: _reference.text.trim(),
         notes: _notes.text.trim(),
       );
@@ -783,13 +934,17 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         paymentMethod = 'Cash';
         cart.clear();
         selectedCustomer = null;
+        previousBalance = 0;
         _customerSearch.clear();
         _discount.text = '0';
         _tax.text = '0';
+        _legacyTaxAmount = null;
+        _legacyTaxBase = null;
         _deliveryCharge.text = '0';
         _otherCharges.text = '0';
         _paid.text = '0';
         _reference.clear();
+        _customPaymentMethod.clear();
         _notes.clear();
       });
 
@@ -812,39 +967,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   }
 
   Widget _section(String title, Widget child, {Widget? trailing}) {
-    final normalizedTitle = title.toLowerCase();
-    final Color accent;
-    final Color tint;
-
-    if (normalizedTitle.contains('customer')) {
-      accent = const Color(0xFF2563EB);
-      tint = const Color(0xFFEFF6FF);
-    } else if (normalizedTitle.contains('product')) {
-      accent = const Color(0xFF7C3AED);
-      tint = const Color(0xFFF5F0FF);
-    } else if (normalizedTitle.contains('sale items')) {
-      accent = const Color(0xFFEA580C);
-      tint = const Color(0xFFFFF7ED);
-    } else if (normalizedTitle.contains('adjustment')) {
-      accent = const Color(0xFF0D9488);
-      tint = const Color(0xFFF0FDFA);
-    } else if (normalizedTitle.contains('payment summary') ||
-        normalizedTitle.contains('discount & tax')) {
-      accent = const Color(0xFF15803D);
-      tint = const Color(0xFFF0FDF4);
-    } else if (normalizedTitle.contains('payment method') ||
-        normalizedTitle.contains('payment details')) {
-      accent = const Color(0xFF7C3AED);
-      tint = const Color(0xFFF5F0FF);
-    } else if (normalizedTitle.contains('save sale') ||
-        normalizedTitle.contains('invoice')) {
-      accent = const Color(0xFF15803D);
-      tint = const Color(0xFFF0FDF4);
-    } else {
-      accent = const Color(0xFF0D9488);
-      tint = const Color(0xFFF0FDFA);
-    }
-
+    const Color accent = Color(0xFF38BDF8);
+    const Color tint = Color(0xFFFFFFFF);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
@@ -879,14 +1003,87 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     );
   }
 
+  Widget _moneyInputCard(
+    String label,
+    String prefix,
+    TextEditingController controller,
+  ) {
+    final isDiscount = label == 'Order Discount';
+    final background =
+        isDiscount ? const Color(0xFFFFF7ED) : const Color(0xFFF5F3FF);
+    final accent =
+        isDiscount ? const Color(0xFFC2410C) : const Color(0xFF6D28D9);
+    final border =
+        isDiscount ? const Color(0xFFFED7AA) : const Color(0xFFDDD6FE);
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: accent,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 7),
+          TextField(
+            controller: controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(
+              color: Color(0xFF111827),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+            onChanged: (_) {
+              if (identical(controller, _tax)) {
+                _legacyTaxAmount = null;
+                _legacyTaxBase = null;
+              }
+              setState(() {});
+            },
+            decoration: InputDecoration(
+              prefixText: '$prefix ',
+              filled: true,
+              fillColor: Colors.white,
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: accent, width: 1.4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _moneyField(String label, TextEditingController controller) {
     final colors = {
-      'Discount (Rs.)': (
+      'Order Discount (Rs.)': (
         const Color(0xFFFFF7ED),
         const Color(0xFFEA580C),
         const Color(0xFFFED7AA)
       ),
-      'Tax (Rs.)': (
+      'Tax Rate (%)': (
         const Color(0xFFF5F3FF),
         const Color(0xFF7C3AED),
         const Color(0xFFDDD6FE)
@@ -912,10 +1109,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: (_) => setState(() {}),
+      onChanged: (_) {
+        if (identical(controller, _tax)) {
+          _legacyTaxAmount = null;
+          _legacyTaxBase = null;
+        }
+        setState(() {});
+      },
       decoration: InputDecoration(
         labelText: label,
-        prefixText: 'Rs. ',
+        prefixText: label == 'Tax Rate (%)' ? '% ' : 'Rs. ',
         filled: true,
         fillColor: style.$1,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
@@ -1039,7 +1242,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       ),
                       const SizedBox(height: 3),
                       const Text(
-                        'OmniBizCRM • Point of Sale',
+                        'Sales Management',
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 12,
@@ -1083,14 +1286,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           ),
           const SizedBox(height: 8),
           _section(
-              '1. Customer Details',
+              '01 · CUSTOMER INFORMATION',
               Column(
                 children: [
                   TextField(
                     controller: _customerSearch,
                     onChanged: _loadCustomers,
                     decoration: InputDecoration(
-                      labelText: 'Search customer by name or mobile',
+                      labelText: 'Enter customer name, phone number or ID...',
                       prefixIcon: const Icon(Icons.search),
                       filled: true,
                       fillColor: const Color(0xFFEFF6FF),
@@ -1117,11 +1320,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       contentPadding: EdgeInsets.zero,
                       leading: const CircleAvatar(child: Icon(Icons.person)),
                       title: Text(selectedCustomer!['name'].toString()),
-                      subtitle:
-                          Text(selectedCustomer!['mobile']?.toString() ?? ''),
+                      subtitle: Text([
+                        'Customer ID: ${selectedCustomer!['id'] ?? '-'}',
+                        'Mobile: ${selectedCustomer!['mobile'] ?? 'Not provided'}',
+                        'Address: ${selectedCustomer!['address'] ?? 'Not provided'}',
+                        'Previous Balance: Rs. ${previousBalance.toStringAsFixed(2)}',
+                      ].join('\n')),
                       trailing: IconButton(
                         onPressed: () => setState(() {
                           selectedCustomer = null;
+                          previousBalance = 0;
                           _customerSearch.clear();
                         }),
                         icon: const Icon(Icons.close),
@@ -1132,11 +1340,17 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           dense: true,
                           title: Text(customer['name'].toString()),
                           subtitle: Text(customer['mobile']?.toString() ?? ''),
-                          onTap: () => setState(() {
-                            selectedCustomer = customer;
-                            _customerSearch.text = customer['name'].toString();
-                            customers = [];
-                          }),
+                          onTap: () {
+                            setState(() {
+                              selectedCustomer = customer;
+                              _customerSearch.text =
+                                  customer['name'].toString();
+                              customers = [];
+                              previousBalance = 0;
+                            });
+                            _refreshPreviousBalance(
+                                (customer['id'] as num).toInt());
+                          },
                         )),
                   const SizedBox(height: 8),
                   Row(
@@ -1160,12 +1374,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       const SizedBox(width: 7),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: selectedCustomer == null
-                              ? null
-                              : () => _message(
-                                  'Customer Ledger will open for the selected customer.'),
-                          icon: const Icon(Icons.menu_book, size: 18),
-                          label: const Text('Customer Ledger'),
+                          onPressed: _browseSavedCustomers,
+                          icon: const Icon(Icons.people_alt, size: 18),
+                          label: const Text('Browse Saved Customers'),
                         ),
                       ),
                     ],
@@ -1179,7 +1390,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ],
               )),
           _section(
-              '2. Product Selection',
+              '02 · PRODUCT SELECTION',
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1315,110 +1526,112 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     }).toList(),
                   ),
                   const SizedBox(height: 8),
-                  ...filteredSaleProducts.take(12).map((product) {
-                    final stock = (product['quantity'] as num).toDouble();
-                    final imagePath = product['image_path']?.toString() ?? '';
-                    final imageFile =
-                        imagePath.isNotEmpty ? File(imagePath) : null;
-                    return InkWell(
-                      onTap: () => _selectProductForSale(product),
-                      borderRadius: BorderRadius.circular(9),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFFE9D5FF),
-                            width: 1.2,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x08000000),
-                              blurRadius: 5,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(7),
-                              child: Container(
-                                width: 60,
-                                height: 60,
-                                color: const Color(0xFFF5F3FF),
-                                child:
-                                    imageFile != null && imageFile.existsSync()
-                                        ? Image.file(
-                                            imageFile,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
-                                                const Icon(
-                                              Icons.inventory_2_outlined,
-                                              color: Color(0xFF94A3B8),
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.inventory_2_outlined,
-                                            color: Color(0xFF94A3B8),
-                                          ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    product['name'].toString(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF111827),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'SKU: ${product['sku'] ?? '-'}',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                  Text(
-                                    'Stock: $stock ${product['unit'] ?? 'pcs'}',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    _rs((product['sale_price'] as num)
-                                        .toDouble()),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF16A34A),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.add_circle,
-                              color: Color(0xFF7C3AED),
-                              size: 23,
-                            ),
-                          ],
-                        ),
+                  SizedBox(
+                    height: 264,
+                    child: GridView.builder(
+                      padding: EdgeInsets.zero,
+                      primary: false,
+                      physics: const ClampingScrollPhysics(),
+                      itemCount: filteredSaleProducts.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 7,
+                        mainAxisSpacing: 7,
+                        childAspectRatio: 0.72,
                       ),
-                    );
-                  }),
+                      itemBuilder: (context, index) {
+                        final product = filteredSaleProducts[index];
+                        final stock = (product['quantity'] as num).toDouble();
+                        final imagePath =
+                            product['image_path']?.toString() ?? '';
+                        final imageFile =
+                            imagePath.isNotEmpty ? File(imagePath) : null;
+
+                        return InkWell(
+                          onTap: () => _selectProductForSale(product),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFBFDBFE),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(7),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: imageFile != null &&
+                                              imageFile.existsSync()
+                                          ? Image.file(
+                                              imageFile,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const Icon(
+                                                Icons.inventory_2_outlined,
+                                                color: Color(0xFF94A3B8),
+                                                size: 30,
+                                              ),
+                                            )
+                                          : const ColoredBox(
+                                              color: Color(0xFFF1F5F9),
+                                              child: Center(
+                                                child: Icon(
+                                                  Icons.inventory_2_outlined,
+                                                  color: Color(0xFF94A3B8),
+                                                  size: 30,
+                                                ),
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  product['name'].toString(),
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1F2937),
+                                  ),
+                                ),
+                                Text(
+                                  'Stock: $stock ${product['unit'] ?? 'pcs'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 8,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _rs((product['sale_price'] as num)
+                                      .toDouble()),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                   if (selectedSaleProduct != null) ...[
                     const SizedBox(height: 10),
                     Container(
@@ -1547,7 +1760,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ],
               )),
           _section(
-              '3. Sale Items (${cart.length} items)',
+              '03 · SELECTED PRODUCTS (${cart.length})',
               cart.isEmpty
                   ? const Text('Your cart is empty.')
                   : Column(
@@ -1725,16 +1938,30 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       }).toList(),
                     )),
           _section(
-              '4. Sale Adjustments',
+              '04 · DISCOUNT & TAX',
               Column(
                 children: [
                   Row(children: [
                     Expanded(
-                      child: _moneyField('Discount (Rs.)', _discount),
+                      child:
+                          _moneyInputCard('Order Discount', 'Rs.', _discount),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: _moneyField('Tax (Rs.)', _tax),
+                      child: _moneyInputCard('Tax Rate', '%', _tax),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(
+                      child: _infoCard(
+                        'Product Discount',
+                        _rs(productDiscount),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: _infoCard('Tax Amount', _rs(tax)),
                     ),
                   ]),
                   const SizedBox(height: 8),
@@ -1750,7 +1977,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ],
               )),
           _section(
-              '5. Payment Summary',
+              '05 · PAYMENT SUMMARY',
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
@@ -1761,6 +1988,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 child: Column(
                   children: [
                     _amountRow('Subtotal', subtotal),
+                    _amountRow('Previous Balance', previousBalance),
                     _amountRow('Discount', -discount),
                     _amountRow('Tax', tax),
                     _amountRow('Delivery', deliveryCharge),
@@ -1779,342 +2007,353 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    _infoCard(
+                      'Total Customer Due',
+                      _rs(previousBalance + remaining),
+                    ),
                   ],
                 ),
               )),
           _section(
-              '6. Payment Method',
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 7,
-                    mainAxisSpacing: 7,
-                    childAspectRatio: 2.25,
-                    children: [
-                      {
-                        'name': 'Cash',
-                        'icon': Icons.payments_outlined,
-                        'color': const Color(0xFFDCFCE7),
-                        'accent': const Color(0xFF15803D),
-                      },
-                      {
-                        'name': 'Bank Transfer',
-                        'icon': Icons.account_balance_outlined,
-                        'color': const Color(0xFFDBEAFE),
-                        'accent': const Color(0xFF2563EB),
-                      },
-                      {
-                        'name': 'JazzCash',
-                        'icon': Icons.phone_android,
-                        'color': const Color(0xFFFCE7F3),
-                        'accent': const Color(0xFFDB2777),
-                      },
-                      {
-                        'name': 'Easypaisa',
-                        'icon': Icons.account_balance_wallet_outlined,
-                        'color': const Color(0xFFFFEDD5),
-                        'accent': const Color(0xFFEA580C),
-                      },
-                      {
-                        'name': 'Card',
-                        'icon': Icons.credit_card,
-                        'color': const Color(0xFFEDE9FE),
-                        'accent': const Color(0xFF7C3AED),
-                      },
-                      {
-                        'name': 'Other',
-                        'icon': Icons.more_horiz,
-                        'color': const Color(0xFFF1F5F9),
-                        'accent': const Color(0xFF64748B),
-                      },
-                    ].map((option) {
-                      final name = option['name'] as String;
-                      final accent = option['accent'] as Color;
-                      final selected = paymentType == 'Cash' &&
-                          (paymentMethod == name ||
-                              (name == 'Bank Transfer' &&
-                                  paymentMethod == 'Raast'));
+            '06 · PAYMENT METHOD',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GridView.count(
+                  crossAxisCount: 4,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 6,
+                  mainAxisSpacing: 6,
+                  childAspectRatio: 1.05,
+                  children: [
+                    {
+                      'name': 'Cash',
+                      'icon': Icons.payments_outlined,
+                      'color': const Color(0xFFDCFCE7),
+                      'accent': const Color(0xFF15803D),
+                    },
+                    {
+                      'name': 'Credit',
+                      'icon': Icons.account_balance_wallet_outlined,
+                      'color': const Color(0xFFFFEDD5),
+                      'accent': const Color(0xFFEA580C),
+                    },
+                    {
+                      'name': 'Online',
+                      'icon': Icons.language,
+                      'color': const Color(0xFFDBEAFE),
+                      'accent': const Color(0xFF2563EB),
+                    },
+                    {
+                      'name': 'Other',
+                      'icon': Icons.more_horiz,
+                      'color': const Color(0xFFF3E8FF),
+                      'accent': const Color(0xFF7C3AED),
+                    },
+                  ].map((option) {
+                    final name = option['name'] as String;
+                    final accent = option['accent'] as Color;
+                    final selected = name == 'Cash'
+                        ? paymentType == 'Cash' && paymentMethod == 'Cash'
+                        : name == 'Credit'
+                            ? paymentType == 'Udhaar'
+                            : name == 'Online'
+                                ? const [
+                                    'Bank Transfer',
+                                    'Raast',
+                                    'JazzCash',
+                                    'Easypaisa',
+                                    'SadaPay',
+                                    'NayaPay',
+                                    'UPaisa',
+                                    'Payoneer',
+                                    'PayPal',
+                                    'Western Union',
+                                    'Wise',
+                                  ].contains(paymentMethod)
+                                : const [
+                                    'Cheque',
+                                    'Debit Card',
+                                    'Credit Card',
+                                    'Indian Bank',
+                                    'Direct Deposit',
+                                    'Other / Custom',
+                                  ].contains(paymentMethod);
 
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () async {
-                          if (name == 'Other') {
-                            final customController = TextEditingController();
-                            String selectedOtherMethod = 'Cheque';
-
-                            final chosenMethod = await showDialog<String>(
-                              context: context,
-                              builder: (dialogContext) => StatefulBuilder(
-                                builder: (dialogContext, setDialogState) =>
-                                    AlertDialog(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  title: const Text(
-                                    'Other Payment Method',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  content: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Select or enter a payment method.',
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Wrap(
-                                        spacing: 7,
-                                        runSpacing: 7,
-                                        children: [
-                                          'Cheque',
-                                          'PayPal',
-                                          'Western Union',
-                                          'Direct Deposit',
-                                          'Other',
-                                        ].map((method) {
-                                          return ChoiceChip(
-                                            label: Text(
-                                              method,
-                                              style:
-                                                  const TextStyle(fontSize: 11),
-                                            ),
-                                            selected:
-                                                selectedOtherMethod == method,
-                                            onSelected: (selected) {
-                                              if (selected) {
-                                                setDialogState(() {
-                                                  selectedOtherMethod = method;
-                                                });
-                                              }
-                                            },
-                                          );
-                                        }).toList(),
-                                      ),
-                                      if (selectedOtherMethod == 'Other') ...[
-                                        const SizedBox(height: 12),
-                                        TextField(
-                                          controller: customController,
-                                          autofocus: true,
-                                          onChanged: (_) =>
-                                              setDialogState(() {}),
-                                          decoration: const InputDecoration(
-                                            labelText: 'Enter Payment Method',
-                                            hintText: 'e.g. Custom payment',
-                                            border: OutlineInputBorder(),
-                                            isDense: true,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dialogContext),
-                                      child: const Text('Cancel'),
-                                    ),
-                                    ElevatedButton(
-                                      onPressed: selectedOtherMethod ==
-                                                  'Other' &&
-                                              customController.text
-                                                  .trim()
-                                                  .isEmpty
-                                          ? null
-                                          : () => Navigator.pop(
-                                                dialogContext,
-                                                selectedOtherMethod == 'Other'
-                                                    ? customController.text
-                                                        .trim()
-                                                    : selectedOtherMethod,
-                                              ),
-                                      child: const Text('Confirm'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-
-                            customController.dispose();
-                            if (!mounted || chosenMethod == null) return;
-
-                            setState(() {
-                              paymentType = 'Cash';
-                              paymentMethod = chosenMethod;
-                              _paid.text = total.toStringAsFixed(2);
-                            });
-                            return;
-                          }
-
-                          setState(() {
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () {
+                        setState(() {
+                          if (name == 'Cash') {
                             paymentType = 'Cash';
-                            paymentMethod = name;
+                            paymentMethod = 'Cash';
                             _paid.text = total.toStringAsFixed(2);
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(
-                            color: option['color'] as Color,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: selected ? accent : Colors.transparent,
-                              width: selected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                option['icon'] as IconData,
-                                size: 17,
-                                color: accent,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: accent,
-                                  ),
-                                ),
-                              ),
-                              if (selected)
-                                Icon(Icons.check_circle,
-                                    size: 12, color: accent),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => _selectPaymentType('Udhaar'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF7C3AED),
-                            side: const BorderSide(color: Color(0xFFD8B4FE)),
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                          ),
-                          child: const Text(
-                            'Credit / Khata',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            setState(() {
+                          } else if (name == 'Credit') {
+                            paymentType = 'Udhaar';
+                            paymentMethod = 'Credit';
+                            _paid.text = '0';
+                          } else if (name == 'Online') {
+                            paymentMethod = 'Bank Transfer';
+                            if (paymentType != 'Partial') {
                               paymentType = 'Cash';
-                              paymentMethod = 'Raast';
                               _paid.text = total.toStringAsFixed(2);
-                            });
-                          },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF0D9488),
-                            side: const BorderSide(color: Color(0xFF99F6E4)),
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                          ),
-                          child: const Text(
-                            'Raast',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => _selectPaymentType('Partial'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF2563EB),
-                            side: const BorderSide(color: Color(0xFFBFDBFE)),
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                          ),
-                          child: const Text(
-                            'Partial Payment',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (paymentType == 'Partial') ...[
-                    const SizedBox(height: 8),
-                    _moneyField('Amount Received (Rs.)', _paid),
-                  ],
-                  const SizedBox(height: 8),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Divider(height: 1, color: Color(0xFFE5E7EB)),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Payment Status',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF374151),
-                        ),
-                      ),
-                      Container(
+                            }
+                          } else {
+                            paymentMethod = 'Cheque';
+                            if (paymentType != 'Partial') {
+                              paymentType = 'Cash';
+                              _paid.text = total.toStringAsFixed(2);
+                            }
+                          }
+                        });
+                      },
+                      child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
+                          horizontal: 3,
+                          vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: status == 'Paid'
-                              ? const Color(0xFFDCFCE7)
-                              : status == 'Partially Paid'
-                                  ? const Color(0xFFFFF7ED)
-                                  : const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          status,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: status == 'Paid'
-                                ? const Color(0xFF15803D)
-                                : status == 'Partially Paid'
-                                    ? const Color(0xFFC2410C)
-                                    : const Color(0xFFB91C1C),
-                            fontWeight: FontWeight.bold,
+                          color: option['color'] as Color,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: selected
+                                ? accent
+                                : accent.withValues(alpha: 0.2),
+                            width: selected ? 1.7 : 1,
                           ),
                         ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(option['icon'] as IconData,
+                                color: accent, size: 21),
+                            const SizedBox(height: 4),
+                            Text(
+                              name,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: accent,
+                              ),
+                            ),
+                            if (selected)
+                              Icon(Icons.check_circle, size: 11, color: accent),
+                          ],
+                        ),
                       ),
-                    ],
+                    );
+                  }).toList(),
+                ),
+                if (const [
+                  'Bank Transfer',
+                  'Raast',
+                  'JazzCash',
+                  'Easypaisa',
+                  'SadaPay',
+                  'NayaPay',
+                  'UPaisa',
+                  'Payoneer',
+                  'PayPal',
+                  'Western Union',
+                  'Wise',
+                ].contains(paymentMethod)) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'ONLINE PAYMENT OPTIONS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2563EB),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 3.4,
+                    children: [
+                      'Bank Transfer',
+                      'Raast',
+                      'JazzCash',
+                      'Easypaisa',
+                      'SadaPay',
+                      'NayaPay',
+                      'UPaisa',
+                      'Payoneer',
+                      'PayPal',
+                      'Western Union',
+                      'Wise',
+                    ]
+                        .map((method) => _paymentOptionTile(
+                              method: method,
+                              selected: paymentMethod == method,
+                              color: const Color(0xFF2563EB),
+                              background: const Color(0xFFDBEAFE),
+                              onTap: () => setState(() {
+                                paymentMethod = method;
+                                _customPaymentMethod.clear();
+                                if (paymentType != 'Partial') {
+                                  paymentType = 'Cash';
+                                  _paid.text = total.toStringAsFixed(2);
+                                }
+                              }),
+                            ))
+                        .toList(),
                   ),
                 ],
-              ),
-              trailing: Text(
-                '${_rs(remaining)} Due',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFC2410C),
+                if (const [
+                  'Cheque',
+                  'Debit Card',
+                  'Credit Card',
+                  'Indian Bank',
+                  'Direct Deposit',
+                  'Other / Custom',
+                ].contains(paymentMethod)) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'OTHER PAYMENT OPTIONS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF7C3AED),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 3.4,
+                    children: [
+                      'Cheque',
+                      'Debit Card',
+                      'Credit Card',
+                      'Indian Bank',
+                      'Direct Deposit',
+                      'Other / Custom',
+                    ]
+                        .map((method) => _paymentOptionTile(
+                              method: method,
+                              selected: paymentMethod == method,
+                              color: const Color(0xFF7C3AED),
+                              background: const Color(0xFFF3E8FF),
+                              onTap: () => setState(() {
+                                paymentMethod = method;
+                                if (paymentType != 'Partial') {
+                                  paymentType = 'Cash';
+                                  _paid.text = total.toStringAsFixed(2);
+                                }
+                              }),
+                            ))
+                        .toList(),
+                  ),
+                ],
+                if (paymentMethod == 'Other / Custom') ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _customPaymentMethod,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Enter Custom Payment Method',
+                      hintText: 'e.g. Your own payment method',
+                      isDense: true,
+                      prefixIcon: const Icon(Icons.edit_outlined, size: 18),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => _selectPaymentType('Partial'),
+                  icon: const Icon(Icons.payments_outlined, size: 17),
+                  label: const Text('Partial Payment'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF2563EB),
+                    side: const BorderSide(color: Color(0xFFBFDBFE)),
+                  ),
                 ),
-              )),
+                if (paymentType == 'Partial') ...[
+                  const SizedBox(height: 7),
+                  _moneyField('Amount Received (Rs.)', _paid),
+                ],
+                const SizedBox(height: 9),
+                TextField(
+                  controller: _reference,
+                  decoration: InputDecoration(
+                    labelText: 'Payment Reference (Optional)',
+                    hintText: 'Transaction ID / cheque number',
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.receipt_long, size: 18),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                const Divider(height: 1),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Payment Status',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF374151),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: status == 'Paid'
+                            ? const Color(0xFFDCFCE7)
+                            : status == 'Partially Paid'
+                                ? const Color(0xFFFFF7ED)
+                                : const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        status,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: status == 'Paid'
+                              ? const Color(0xFF15803D)
+                              : status == 'Partially Paid'
+                                  ? const Color(0xFFC2410C)
+                                  : const Color(0xFFB91C1C),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            trailing: Text(
+              '${_rs(remaining)} Due',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFFC2410C),
+              ),
+            ),
+          ),
           _section(
-              '7. More Options',
+              '07 · ORDER NOTES / REMARKS',
               Column(
                 children: [
                   TextField(
@@ -2147,137 +2386,186 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   ),
                 ],
               )),
+          // Primary sale action appears immediately after order notes.
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: FilledButton.icon(
+              onPressed: saving ? null : _saveSale,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+                elevation: 2,
+                textStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.save, size: 20),
+              label: Text(saving
+                  ? 'Saving Sale...'
+                  : widget.saleId == null
+                      ? 'SAVE SALE / GENERATE ORDER'
+                      : 'Update Sale'),
+            ),
+          ),
+
+          const SizedBox(height: 10),
           _section(
-              '8. Save Sale & Invoice',
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton.icon(
-                      onPressed: saving ? null : _saveSale,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF16A34A),
-                        foregroundColor: Colors.white,
-                        elevation: 2,
-                        textStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: saving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.save, size: 20),
-                      label: Text(saving
-                          ? 'Saving Sale...'
-                          : widget.saleId == null
-                              ? 'Save Sale'
-                              : 'Update Sale'),
-                    ),
+            '08 · AFTER BILL GENERATION',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (lastGeneratedSaleDetails != null) ...[
+                  Text(
+                    'Invoice: ${lastGeneratedSaleDetails!['sale']['bill_number']}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  if (lastGeneratedSaleDetails != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                        'Invoice: ${lastGeneratedSaleDetails!['sale']['bill_number']}',
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(children: [
-                    Expanded(
-                        child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: lastGeneratedSaleDetails == null
-                          ? null
-                          : () => _showSaleDocument(false),
-                      icon: const Icon(Icons.visibility, size: 18),
-                      label: const Text('Preview Invoice'),
-                    )),
-                    const SizedBox(width: 5),
-                    Expanded(
-                        child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: lastGeneratedSaleDetails == null
-                          ? null
-                          : _printInvoice,
-                      icon: const Icon(Icons.print, size: 18),
-                      label: const Text('Print'),
-                    )),
-                  ]),
-                  Row(children: [
-                    Expanded(
-                        child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: lastGeneratedSaleDetails == null
-                          ? null
-                          : _downloadInvoicePdf,
-                      icon: const Icon(Icons.picture_as_pdf, size: 18),
-                      label: const Text('Export PDF'),
-                    )),
-                    const SizedBox(width: 5),
-                    Expanded(
-                        child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: lastGeneratedSaleDetails == null
-                          ? null
-                          : _sendWhatsAppBill,
-                      icon: const Icon(Icons.chat, size: 18),
-                      label: const Text('WhatsApp'),
-                    )),
-                  ]),
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: () => setState(() {
-                      cart.clear();
-                      selectedCustomer = null;
-                      _customerSearch.clear();
-                      _productSearch.clear();
-                      _barcodeController.clear();
-                      _discount.text = '0';
-                      _tax.text = '0';
-                      _deliveryCharge.text = '0';
-                      _otherCharges.text = '0';
-                      _paid.text = '0';
-                      _reference.clear();
-                      _notes.clear();
-                      paymentType = 'Cash';
-                      paymentMethod = 'Cash';
-                      lastGeneratedSaleDetails = null;
-                    }),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                      side: const BorderSide(color: Colors.red),
-                    ),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Clear Form'),
-                  ),
+                  const SizedBox(height: 8),
                 ],
-              )),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFDC2626),
+                          side: const BorderSide(color: Color(0xFFDC2626)),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        onPressed: lastGeneratedSaleDetails == null
+                            ? null
+                            : _downloadInvoicePdf,
+                        icon: const Icon(Icons.picture_as_pdf, size: 16),
+                        label:
+                            const Text('PDF', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF16A34A),
+                          side: const BorderSide(color: Color(0xFF16A34A)),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        onPressed: lastGeneratedSaleDetails == null
+                            ? null
+                            : _sendWhatsAppBill,
+                        icon: const Icon(Icons.chat, size: 16),
+                        label: const Text('WhatsApp',
+                            style: TextStyle(fontSize: 9)),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF2563EB),
+                          side: const BorderSide(color: Color(0xFF2563EB)),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        onPressed: lastGeneratedSaleDetails == null
+                            ? null
+                            : _printInvoice,
+                        icon: const Icon(Icons.print, size: 16),
+                        label:
+                            const Text('Print', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF7C3AED),
+                          side: const BorderSide(color: Color(0xFF7C3AED)),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        onPressed: lastGeneratedSaleDetails == null
+                            ? null
+                            : () => _showSaleDocument(false),
+                        icon: const Icon(Icons.visibility, size: 16),
+                        label: const Text('Preview',
+                            style: TextStyle(fontSize: 9)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => setState(() {
+                    cart.clear();
+                    selectedCustomer = null;
+                    previousBalance = 0;
+                    _customerSearch.clear();
+                    _productSearch.clear();
+                    _barcodeController.clear();
+                    _discount.text = '0';
+                    _tax.text = '0';
+                    _legacyTaxAmount = null;
+                    _legacyTaxBase = null;
+                    _deliveryCharge.text = '0';
+                    _otherCharges.text = '0';
+                    _paid.text = '0';
+                    _reference.clear();
+                    _customPaymentMethod.clear();
+                    _notes.clear();
+                    paymentType = 'Cash';
+                    paymentMethod = 'Cash';
+                    lastGeneratedSaleDetails = null;
+                  }),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    side: const BorderSide(color: Colors.red),
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Clear Form'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Center(
+            child: Column(
+              children: [
+                Text(
+                  'OmniBizCRM',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Your Business, Your Success.',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 24),
         ],
       ),
@@ -2285,10 +2573,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   }
 
   Widget _infoCard(String label, String value) {
-    final isPaid = label == 'Paid Amount';
-    final background =
-        isPaid ? const Color(0xFFDBEAFE) : const Color(0xFFFEF3C7);
-    final accent = isPaid ? const Color(0xFF1D4ED8) : const Color(0xFFB45309);
+    final background = switch (label) {
+      'Product Discount' || 'Total Customer Due' => const Color(0xFFECFDF5),
+      'Tax Amount' || 'Paid Amount' => const Color(0xFFEFF6FF),
+      'Balance' => const Color(0xFFFEF3C7),
+      _ => const Color(0xFFF9FAFB),
+    };
+    final accent = switch (label) {
+      'Product Discount' || 'Total Customer Due' => const Color(0xFF047857),
+      'Tax Amount' || 'Paid Amount' => const Color(0xFF1D4ED8),
+      'Balance' => const Color(0xFFB45309),
+      _ => const Color(0xFF475569),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
@@ -2317,6 +2613,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               fontSize: 14,
             ),
           ),
+          if (label == 'Product Discount' || label == 'Tax Amount') ...[
+            const SizedBox(height: 3),
+            Text(
+              label == 'Product Discount'
+                  ? 'Automatic from selected products'
+                  : 'Automatically calculated',
+              style: TextStyle(
+                color: accent,
+                fontSize: 9,
+              ),
+            ),
+          ],
         ],
       ),
     );

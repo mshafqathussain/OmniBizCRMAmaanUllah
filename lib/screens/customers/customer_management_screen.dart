@@ -3,15 +3,21 @@ import '../../database/app_database.dart';
 import 'customer_ledger_screen.dart';
 
 class CustomerManagementScreen extends StatefulWidget {
-  const CustomerManagementScreen({super.key});
+  final bool selectionMode;
+  final ValueChanged<Map<String, dynamic>>? onCustomerSelected;
+
+  const CustomerManagementScreen({
+    super.key,
+    this.selectionMode = false,
+    this.onCustomerSelected,
+  });
 
   @override
   State<CustomerManagementScreen> createState() =>
       _CustomerManagementScreenState();
 }
 
-class _CustomerManagementScreenState
-    extends State<CustomerManagementScreen> {
+class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
   final db = AppDatabase.instance;
   final searchController = TextEditingController();
 
@@ -57,18 +63,27 @@ class _CustomerManagementScreenState
     final editing = customer != null;
     final formKey = GlobalKey<FormState>();
 
-    final name = TextEditingController(text: customer?['name']?.toString() ?? '');
-    final mobile = TextEditingController(text: customer?['mobile']?.toString() ?? '');
-    final whatsapp = TextEditingController(text: customer?['whatsapp']?.toString() ?? '');
-    final cnic = TextEditingController(text: customer?['cnic']?.toString() ?? '');
-    final email = TextEditingController(text: customer?['email']?.toString() ?? '');
-    final business = TextEditingController(text: customer?['business_name']?.toString() ?? '');
-    final address = TextEditingController(text: customer?['address']?.toString() ?? '');
-    final contact = TextEditingController(text: customer?['additional_contact']?.toString() ?? '');
+    final name =
+        TextEditingController(text: customer?['name']?.toString() ?? '');
+    final mobile =
+        TextEditingController(text: customer?['mobile']?.toString() ?? '');
+    final whatsapp =
+        TextEditingController(text: customer?['whatsapp']?.toString() ?? '');
+    final cnic =
+        TextEditingController(text: customer?['cnic']?.toString() ?? '');
+    final email =
+        TextEditingController(text: customer?['email']?.toString() ?? '');
+    final business = TextEditingController(
+        text: customer?['business_name']?.toString() ?? '');
+    final address =
+        TextEditingController(text: customer?['address']?.toString() ?? '');
+    final contact = TextEditingController(
+        text: customer?['additional_contact']?.toString() ?? '');
     final balance = TextEditingController(
       text: customer?['opening_balance']?.toString() ?? '0',
     );
-    final notes = TextEditingController(text: customer?['notes']?.toString() ?? '');
+    final notes =
+        TextEditingController(text: customer?['notes']?.toString() ?? '');
 
     await showDialog(
       context: context,
@@ -83,8 +98,10 @@ class _CustomerManagementScreenState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _field(name, 'Customer Name', required: true),
-                  _field(mobile, 'Mobile Number', keyboard: TextInputType.phone),
-                  _field(whatsapp, 'WhatsApp Number', keyboard: TextInputType.phone),
+                  _field(mobile, 'Mobile Number',
+                      keyboard: TextInputType.phone),
+                  _field(whatsapp, 'WhatsApp Number',
+                      keyboard: TextInputType.phone),
                   _field(cnic, 'CNIC'),
                   _field(email, 'Email', keyboard: TextInputType.emailAddress),
                   _field(business, 'Business Name'),
@@ -93,7 +110,8 @@ class _CustomerManagementScreenState
                   _field(
                     balance,
                     'Opening Balance',
-                    keyboard: const TextInputType.numberWithOptions(decimal: true),
+                    keyboard:
+                        const TextInputType.numberWithOptions(decimal: true),
                   ),
                   _field(notes, 'Notes', lines: 3),
                 ],
@@ -115,7 +133,8 @@ class _CustomerManagementScreenState
                   !openingBalance.isFinite ||
                   openingBalance < 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Enter a valid opening balance')),
+                  const SnackBar(
+                      content: Text('Enter a valid opening balance')),
                 );
                 return;
               }
@@ -227,10 +246,12 @@ class _CustomerManagementScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            children: fields.entries.map((entry) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text('${entry.key}: ${entry.value}'),
-            )).toList(),
+            children: fields.entries
+                .map((entry) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text('${entry.key}: ${entry.value}'),
+                    ))
+                .toList(),
           ),
         ),
         actions: [
@@ -334,17 +355,20 @@ class _CustomerManagementScreenState
                 ? const Center(child: CircularProgressIndicator())
                 : customers.isEmpty
                     ? const Center(
-                        child: Text('No customers found. Add your first customer.'),
+                        child: Text(
+                            'No customers found. Add your first customer.'),
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
                         itemCount: customers.length,
                         itemBuilder: (context, index) {
                           final customer = customers[index];
-                          final name = customer['name']?.toString() ?? 'Customer';
+                          final name =
+                              customer['name']?.toString() ?? 'Customer';
                           final mobile = customer['mobile']?.toString() ?? '';
-                          final balance =
-                              (customer['opening_balance'] as num?)?.toDouble() ?? 0;
+                          final balance = (customer['opening_balance'] as num?)
+                                  ?.toDouble() ??
+                              0;
 
                           return Card(
                             child: ListTile(
@@ -355,14 +379,22 @@ class _CustomerManagementScreenState
                               ),
                               title: Text(
                                 name,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600),
                               ),
                               subtitle: Text(
                                 '${mobile.isEmpty ? 'No mobile number' : mobile}\n'
                                 'Opening Balance: Rs. ${balance.toStringAsFixed(2)}',
                               ),
                               isThreeLine: true,
-                              onTap: () => showDetails(customer),
+                              onTap: () {
+                                if (widget.selectionMode) {
+                                  widget.onCustomerSelected?.call(customer);
+                                  Navigator.pop(context);
+                                } else {
+                                  showDetails(customer);
+                                }
+                              },
                               trailing: PopupMenuButton<String>(
                                 onSelected: (value) {
                                   if (value == 'edit') {

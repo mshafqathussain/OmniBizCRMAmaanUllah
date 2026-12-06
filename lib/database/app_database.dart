@@ -873,8 +873,12 @@ class AppDatabase {
     final q = query.trim();
     return db.query(
       'customers',
-      where: q.isEmpty ? null : 'name LIKE ? OR mobile LIKE ?',
-      whereArgs: q.isEmpty ? null : ['%$q%', '%$q%'],
+      where: q.isEmpty
+          ? null
+          : 'name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR CAST(id AS TEXT) LIKE ?',
+      whereArgs: q.isEmpty
+          ? null
+          : ['%$q%', '%$q%', '%$q%', '%$q%'],
       orderBy: 'name COLLATE NOCASE ASC',
       limit: 30,
     );
@@ -1193,12 +1197,6 @@ class AppDatabase {
       }
 
       final remaining = total - paid;
-
-      if (remaining > 0.000001 && customerId == null) {
-        throw ArgumentError(
-          'A customer is required for unpaid or partially paid sales.',
-        );
-      }
 
       final status = remaining <= 0.000001
           ? 'Paid'
@@ -1597,10 +1595,6 @@ class AppDatabase {
         throw ArgumentError('Paid amount cannot exceed bill total');
       }
       final remaining = total - paid;
-      if (remaining > 0.000001 && customerId == null) {
-        throw ArgumentError(
-            'A customer is required for unpaid or partially paid sales.');
-      }
 
       final status = remaining <= 0.000001
           ? 'Paid'
