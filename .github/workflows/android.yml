@@ -83,6 +83,12 @@ jobs:
           }
           GRADLE
 
+      - name: Remove local Termux AAPT2 override for CI
+        run: |
+          sed -i '/^android\.aapt2FromMavenOverride=/d' android/gradle.properties
+          if grep -q '^android\.aapt2FromMavenOverride=' android/gradle.properties; then exit 1; fi
+          echo 'CI will use the Android Gradle Plugin managed AAPT2.'
+
       - name: Build release APK
         run: flutter build apk --release
 
