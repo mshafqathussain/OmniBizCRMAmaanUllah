@@ -29,6 +29,7 @@ class _CreateCustomerAccountScreenState
   final _formKey = GlobalKey<FormState>();
   final _business = TextEditingController();
   final _businessType = TextEditingController();
+  final _businessTypeFocus = FocusNode();
   final _owner = TextEditingController();
   final _email = TextEditingController();
   final _mobile = TextEditingController();
@@ -47,6 +48,7 @@ class _CreateCustomerAccountScreenState
   void dispose() {
     _business.dispose();
     _businessType.dispose();
+    _businessTypeFocus.dispose();
     _owner.dispose();
     _email.dispose();
     _mobile.dispose();
@@ -331,6 +333,7 @@ class _CreateCustomerAccountScreenState
       padding: const EdgeInsets.only(bottom: 15),
       child: RawAutocomplete<String>(
         textEditingController: _businessType,
+        focusNode: _businessTypeFocus,
         displayStringForOption: (option) => option,
         optionsBuilder: (value) {
           final query = value.text.trim().toLowerCase();
