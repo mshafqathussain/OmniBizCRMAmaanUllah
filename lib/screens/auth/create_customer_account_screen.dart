@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class CreateCustomerAccountScreen extends StatefulWidget {
-  final Future<void> Function({
+  final Future<String> Function({
     required String businessName,
     required String businessType,
     required String ownerName,

@@ -216,7 +216,7 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
     }
   }
 
-  Future<void> _registerOwner({
+  Future<String> _registerOwner({
     required String businessName,
     required String businessType,
     required String ownerName,
@@ -225,7 +225,7 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
     required String address,
     required String password,
   }) async {
-    await AppDatabase.instance.registerOwnerAccount(
+    final ownerId = await AppDatabase.instance.registerOwnerAccount(
       businessName: businessName,
       businessType: businessType,
       ownerName: ownerName,
@@ -233,6 +233,11 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
       mobile: mobile,
       address: address,
       password: password,
+    );
+
+    return AppDatabase.instance.generateOwnerRecoveryCode(
+      ownerId: ownerId,
+      currentPassword: password,
     );
   }
 
