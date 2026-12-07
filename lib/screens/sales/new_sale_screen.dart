@@ -202,6 +202,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           'unit': item['unit'] ?? 'pcs',
           'quantity': (item['quantity'] as num).toDouble(),
           'price': (item['price'] as num).toDouble(),
+          'mrp': productIndex >= 0
+              ? ((products[productIndex]['mrp'] as num?)?.toDouble() ?? 0.0)
+              : 0.0,
           'itemDiscount': (item['item_discount'] as num?)?.toDouble() ?? 0,
           'stock': availableStock,
           'sku': sku,
@@ -476,6 +479,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         'category': item['category'],
         'unit': item['unit'],
         'sale_price': item['price'],
+        'mrp': item['mrp'] ?? product['mrp'] ?? 0,
         'quantity': stock,
         'image_path': item['imagePath'],
         'sku': item['sku'],
@@ -534,6 +538,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         'unit': unit,
         'quantity': quantity,
         'price': price,
+        'mrp': (product['mrp'] as num?)?.toDouble() ?? 0.0,
         'itemDiscount': itemDiscount,
         'stock': stock,
         'imagePath': product['image_path']?.toString(),
@@ -649,6 +654,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           'unit': product['unit'] ?? 'pcs',
           'quantity': 1.0,
           'price': (product['sale_price'] as num).toDouble(),
+          'mrp': (product['mrp'] as num?)?.toDouble() ?? 0.0,
           'itemDiscount': 0.0,
           'stock': stock,
           'imagePath': product['image_path']?.toString(),
@@ -1725,6 +1731,43 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ),
                             ],
                           ),
+                          if (((selectedSaleProduct!['mrp'] as num?)
+                                      ?.toDouble() ??
+                                  0) >
+                              0) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'MRP (Maximum Retail Price)',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF64748B),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    _rs((selectedSaleProduct!['mrp'] as num)
+                                        .toDouble()),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF334155),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 11),
                           SizedBox(
                             height: 44,
@@ -1769,6 +1812,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         final item = entry.value;
                         final qty = item['quantity'] as double;
                         final price = item['price'] as double;
+                        final mrp = (item['mrp'] as num?)?.toDouble() ?? 0.0;
                         final itemDiscount =
                             (item['itemDiscount'] as num?)?.toDouble() ?? 0;
                         final imagePath = item['imagePath']?.toString() ?? '';
@@ -1836,12 +1880,20 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Qty: ${qty.toString()} × ${_rs(price)}',
+                                      'Qty: ${qty.toString()} × Sale Price: ${_rs(price)}',
                                       style: const TextStyle(
                                         fontSize: 10,
                                         color: Color(0xFF6B7280),
                                       ),
                                     ),
+                                    if (mrp > 0)
+                                      Text(
+                                        'MRP: ${_rs(mrp)}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
                                     if (itemDiscount > 0)
                                       Text(
                                         'Item Discount: ${_rs(itemDiscount)}',
@@ -1977,56 +2029,17 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ],
               )),
           _section(
-              '05 · PAYMENT SUMMARY',
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                ),
-                child: Column(
-                  children: [
-                    _amountRow('Subtotal', subtotal),
-                    _amountRow('Previous Balance', previousBalance),
-                    _amountRow('Discount', -discount),
-                    _amountRow('Tax', tax),
-                    _amountRow('Delivery', deliveryCharge),
-                    _amountRow('Other Charges', otherCharges),
-                    const Divider(color: Color(0xFFBBF7D0)),
-                    _amountRow('Grand Total', total, bold: true),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _infoCard('Paid Amount', _rs(paid)),
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: _infoCard('Balance', _rs(remaining)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    _infoCard(
-                      'Total Customer Due',
-                      _rs(previousBalance + remaining),
-                    ),
-                  ],
-                ),
-              )),
-          _section(
-            '06 · PAYMENT METHOD',
+            '05 · PAYMENT METHOD',
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 GridView.count(
-                  crossAxisCount: 4,
+                  crossAxisCount: 3,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
-                  childAspectRatio: 1.05,
+                  crossAxisSpacing: 7,
+                  mainAxisSpacing: 7,
+                  childAspectRatio: 2.25,
                   children: [
                     {
                       'name': 'Cash',
@@ -2035,16 +2048,34 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       'accent': const Color(0xFF15803D),
                     },
                     {
-                      'name': 'Credit',
+                      'name': 'Udhaar',
                       'icon': Icons.account_balance_wallet_outlined,
                       'color': const Color(0xFFFFEDD5),
                       'accent': const Color(0xFFEA580C),
                     },
                     {
-                      'name': 'Online',
-                      'icon': Icons.language,
+                      'name': 'Bank',
+                      'icon': Icons.account_balance_outlined,
                       'color': const Color(0xFFDBEAFE),
                       'accent': const Color(0xFF2563EB),
+                    },
+                    {
+                      'name': 'Raast',
+                      'icon': Icons.flash_on_outlined,
+                      'color': const Color(0xFFE0F2FE),
+                      'accent': const Color(0xFF0284C7),
+                    },
+                    {
+                      'name': 'JazzCash',
+                      'icon': Icons.phone_android,
+                      'color': const Color(0xFFFFEDD5),
+                      'accent': const Color(0xFFEA580C),
+                    },
+                    {
+                      'name': 'EasyPaisa',
+                      'icon': Icons.account_balance_wallet_outlined,
+                      'color': const Color(0xFFDCFCE7),
+                      'accent': const Color(0xFF15803D),
                     },
                     {
                       'name': 'Other',
@@ -2055,53 +2086,46 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   ].map((option) {
                     final name = option['name'] as String;
                     final accent = option['accent'] as Color;
-                    final selected = name == 'Cash'
-                        ? paymentType == 'Cash' && paymentMethod == 'Cash'
-                        : name == 'Credit'
-                            ? paymentType == 'Udhaar'
-                            : name == 'Online'
-                                ? const [
-                                    'Bank Transfer',
-                                    'Raast',
-                                    'JazzCash',
-                                    'Easypaisa',
-                                    'SadaPay',
-                                    'NayaPay',
-                                    'UPaisa',
-                                    'Payoneer',
-                                    'PayPal',
-                                    'Western Union',
-                                    'Wise',
-                                  ].contains(paymentMethod)
-                                : const [
-                                    'Cheque',
-                                    'Debit Card',
-                                    'Credit Card',
-                                    'Indian Bank',
-                                    'Direct Deposit',
-                                    'Other / Custom',
-                                  ].contains(paymentMethod);
+                    final selected = switch (name) {
+                      'Cash' =>
+                        paymentType == 'Cash' && paymentMethod == 'Cash',
+                      'Udhaar' => paymentType == 'Udhaar',
+                      'Bank' => paymentMethod == 'Bank Transfer',
+                      'Raast' => paymentMethod == 'Raast',
+                      'JazzCash' => paymentMethod == 'JazzCash',
+                      'EasyPaisa' => paymentMethod == 'Easypaisa',
+                      'Other' => const [
+                          'Cheque',
+                          'Debit Card',
+                          'Credit Card',
+                          'Indian Bank',
+                          'Direct Deposit',
+                          'Other / Custom',
+                        ].contains(paymentMethod),
+                      _ => false,
+                    };
 
                     return InkWell(
                       borderRadius: BorderRadius.circular(10),
                       onTap: () {
                         setState(() {
+                          _customPaymentMethod.clear();
                           if (name == 'Cash') {
                             paymentType = 'Cash';
                             paymentMethod = 'Cash';
                             _paid.text = total.toStringAsFixed(2);
-                          } else if (name == 'Credit') {
+                          } else if (name == 'Udhaar') {
                             paymentType = 'Udhaar';
                             paymentMethod = 'Credit';
                             _paid.text = '0';
-                          } else if (name == 'Online') {
-                            paymentMethod = 'Bank Transfer';
-                            if (paymentType != 'Partial') {
-                              paymentType = 'Cash';
-                              _paid.text = total.toStringAsFixed(2);
-                            }
                           } else {
-                            paymentMethod = 'Cheque';
+                            paymentMethod = switch (name) {
+                              'Bank' => 'Bank Transfer',
+                              'Raast' => 'Raast',
+                              'JazzCash' => 'JazzCash',
+                              'EasyPaisa' => 'Easypaisa',
+                              _ => 'Cheque',
+                            };
                             if (paymentType != 'Partial') {
                               paymentType = 'Cash';
                               _paid.text = total.toStringAsFixed(2);
@@ -2127,9 +2151,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(option['icon'] as IconData,
-                                color: accent, size: 21),
-                            const SizedBox(height: 4),
+                            Icon(
+                              option['icon'] as IconData,
+                              color: accent,
+                              size: 19,
+                            ),
+                            const SizedBox(height: 3),
                             Text(
                               name,
                               maxLines: 1,
@@ -2140,73 +2167,13 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ),
                             ),
                             if (selected)
-                              Icon(Icons.check_circle, size: 11, color: accent),
+                              Icon(Icons.check_circle, size: 10, color: accent),
                           ],
                         ),
                       ),
                     );
                   }).toList(),
                 ),
-                if (const [
-                  'Bank Transfer',
-                  'Raast',
-                  'JazzCash',
-                  'Easypaisa',
-                  'SadaPay',
-                  'NayaPay',
-                  'UPaisa',
-                  'Payoneer',
-                  'PayPal',
-                  'Western Union',
-                  'Wise',
-                ].contains(paymentMethod)) ...[
-                  const SizedBox(height: 10),
-                  const Text(
-                    'ONLINE PAYMENT OPTIONS',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2563EB),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    childAspectRatio: 3.4,
-                    children: [
-                      'Bank Transfer',
-                      'Raast',
-                      'JazzCash',
-                      'Easypaisa',
-                      'SadaPay',
-                      'NayaPay',
-                      'UPaisa',
-                      'Payoneer',
-                      'PayPal',
-                      'Western Union',
-                      'Wise',
-                    ]
-                        .map((method) => _paymentOptionTile(
-                              method: method,
-                              selected: paymentMethod == method,
-                              color: const Color(0xFF2563EB),
-                              background: const Color(0xFFDBEAFE),
-                              onTap: () => setState(() {
-                                paymentMethod = method;
-                                _customPaymentMethod.clear();
-                                if (paymentType != 'Partial') {
-                                  paymentType = 'Cash';
-                                  _paid.text = total.toStringAsFixed(2);
-                                }
-                              }),
-                            ))
-                        .toList(),
-                  ),
-                ],
                 if (const [
                   'Cheque',
                   'Debit Card',
@@ -2352,6 +2319,45 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
             ),
           ),
+          _section(
+              '06 · PAYMENT SUMMARY',
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                ),
+                child: Column(
+                  children: [
+                    _amountRow('Subtotal', subtotal),
+                    _amountRow('Previous Balance', previousBalance),
+                    _amountRow('Discount', -discount),
+                    _amountRow('Tax', tax),
+                    _amountRow('Delivery', deliveryCharge),
+                    _amountRow('Other Charges', otherCharges),
+                    const Divider(color: Color(0xFFBBF7D0)),
+                    _amountRow('Grand Total', total, bold: true),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _infoCard('Paid Amount', _rs(paid)),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: _infoCard('Balance', _rs(remaining)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _infoCard(
+                      'Total Customer Due',
+                      _rs(previousBalance + remaining),
+                    ),
+                  ],
+                ),
+              )),
           _section(
               '07 · ORDER NOTES / REMARKS',
               Column(

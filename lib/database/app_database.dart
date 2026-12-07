@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 24,
+      version: 25,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -86,6 +86,7 @@ class AppDatabase {
             purchase_price REAL NOT NULL DEFAULT 0,
             sale_price REAL NOT NULL DEFAULT 0,
             wholesale_price REAL NOT NULL DEFAULT 0,
+            mrp REAL NOT NULL DEFAULT 0,
             tax_percent REAL NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'Active',
             description TEXT,
@@ -418,6 +419,12 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 25) {
+          await db.execute(
+            'ALTER TABLE products ADD COLUMN mrp REAL NOT NULL DEFAULT 0',
+          );
+        }
+
         if (oldVersion < 22) {
           await db.execute('''
             CREATE TABLE IF NOT EXISTS owner_accounts (
@@ -876,9 +883,7 @@ class AppDatabase {
       where: q.isEmpty
           ? null
           : 'name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR CAST(id AS TEXT) LIKE ?',
-      whereArgs: q.isEmpty
-          ? null
-          : ['%$q%', '%$q%', '%$q%', '%$q%'],
+      whereArgs: q.isEmpty ? null : ['%$q%', '%$q%', '%$q%', '%$q%'],
       orderBy: 'name COLLATE NOCASE ASC',
       limit: 30,
     );

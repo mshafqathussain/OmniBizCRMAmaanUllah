@@ -512,6 +512,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late final TextEditingController brand;
   late final TextEditingController purchase;
   late final TextEditingController sale;
+  late final TextEditingController mrp;
   late final TextEditingController wholesale;
   late final TextEditingController taxPercent;
   late final TextEditingController description;
@@ -553,6 +554,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       text: p?['purchase_price']?.toString() ?? '',
     );
     sale = TextEditingController(text: p?['sale_price']?.toString() ?? '');
+    mrp = TextEditingController(text: p?['mrp']?.toString() ?? '0');
     wholesale = TextEditingController(
       text: p?['wholesale_price']?.toString() ?? '0',
     );
@@ -745,6 +747,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     brand.dispose();
     purchase.dispose();
     sale.dispose();
+    mrp.dispose();
     wholesale.dispose();
     taxPercent.dispose();
     description.dispose();
@@ -1040,6 +1043,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           'brand': brand.text.trim().isEmpty ? null : brand.text.trim(),
           'purchase_price': double.parse(purchase.text.trim()),
           'sale_price': double.parse(sale.text.trim()),
+          'mrp': mrp.text.trim().isEmpty ? 0.0 : double.parse(mrp.text.trim()),
           'wholesale_price': wholesale.text.trim().isEmpty
               ? 0.0
               : double.parse(wholesale.text.trim()),
@@ -1153,6 +1157,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       brand.clear();
       purchase.clear();
       sale.clear();
+      mrp.text = '0';
       wholesale.text = '0';
       taxPercent.text = '0';
       description.clear();
@@ -1336,6 +1341,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               ),
               twoFields(
                 field(
+                  'MRP (Rs.)',
+                  mrp,
+                  validator: validOptionalNumber,
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+                field(
                   'Wholesale Price (Rs.)',
                   wholesale,
                   validator: validOptionalNumber,
@@ -1343,13 +1356,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     decimal: true,
                   ),
                 ),
-                field(
-                  'Tax (%)',
-                  taxPercent,
-                  validator: validOptionalNumber,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+              ),
+              field(
+                'Tax (%)',
+                taxPercent,
+                validator: validOptionalNumber,
+                keyboard: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
               ),
               Container(
