@@ -844,6 +844,32 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     return value != null && value.isFinite && value >= 0;
   }
 
+  Future<void> _cancelSale() async {
+    final shouldCancel = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel Sale?'),
+        content: const Text(
+          'Unsaved sale details will be lost. Do you want to leave this screen?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep Editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Cancel Sale'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldCancel == true && mounted) {
+      Navigator.of(context).maybePop();
+    }
+  }
+
   Future<void> _saveSale() async {
     if (cart.isEmpty) {
       _message('Please add a product to the cart first.');
@@ -1239,7 +1265,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.saleId == null ? 'New Sale' : 'Edit Sale',
+                        'OmniBizCRM',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -1248,7 +1274,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       ),
                       const SizedBox(height: 3),
                       const Text(
-                        'Sales Management',
+                        'Smart Business Management',
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 12,
@@ -1279,16 +1305,17 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
-                  child: _infoCard(
-                      'Invoice Number',
-                      lastGeneratedSaleDetails == null
-                          ? 'Generated on save'
-                          : lastGeneratedSaleDetails!['sale']['bill_number']
-                              .toString())),
-              const SizedBox(width: 6),
+              Expanded(child: _infoCard('Invoice Date', dateText)),
+              const SizedBox(width: 8),
               Expanded(child: _infoCard('Sale Date', dateText)),
             ],
+          ),
+          const SizedBox(height: 8),
+          _infoCard(
+            'Invoice Number',
+            lastGeneratedSaleDetails == null
+                ? 'Generated on save'
+                : lastGeneratedSaleDetails!['sale']['bill_number'].toString(),
           ),
           const SizedBox(height: 8),
           _section(
@@ -1990,7 +2017,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       }).toList(),
                     )),
           _section(
-              '04 · DISCOUNT & TAX',
+              '04 · DISCOUNT, TAX & CHARGES',
               Column(
                 children: [
                   Row(children: [
@@ -2019,7 +2046,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(
-                      child: _moneyField('Delivery (Rs.)', _deliveryCharge),
+                      child: _moneyField(
+                          'Delivery Charges (Rs.)', _deliveryCharge),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -2334,7 +2362,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     _amountRow('Previous Balance', previousBalance),
                     _amountRow('Discount', -discount),
                     _amountRow('Tax', tax),
-                    _amountRow('Delivery', deliveryCharge),
+                    _amountRow('Delivery Charges', deliveryCharge),
                     _amountRow('Other Charges', otherCharges),
                     const Divider(color: Color(0xFFBBF7D0)),
                     _amountRow('Grand Total', total, bold: true),
@@ -2423,6 +2451,23 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             ),
           ),
 
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _cancelSale,
+              icon: const Icon(Icons.close),
+              label: const Text('CANCEL'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF64748B),
+                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 10),
           _section(
             '08 · AFTER BILL GENERATION',
