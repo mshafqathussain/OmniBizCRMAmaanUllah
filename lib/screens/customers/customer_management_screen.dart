@@ -129,9 +129,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
               if (!formKey.currentState!.validate()) return;
 
               final openingBalance = double.tryParse(balance.text.trim());
-              if (openingBalance == null ||
-                  !openingBalance.isFinite ||
-                  openingBalance < 0) {
+              if (openingBalance == null || !openingBalance.isFinite) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                       content: Text('Enter a valid opening balance')),

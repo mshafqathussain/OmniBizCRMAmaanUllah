@@ -15,6 +15,7 @@ class _OwnerProfileSecurityScreenState
     extends State<OwnerProfileSecurityScreen> {
   Map<String, dynamic>? owner;
   bool loading = true;
+  bool allowWalkInUdhaar = false;
 
   final Color green = const Color(0xFF16866B);
 
@@ -31,9 +32,13 @@ class _OwnerProfileSecurityScreenState
       final data = id == null
           ? null
           : await AppDatabase.instance.getOwnerAccountById(id);
+      final walkInUdhaar = id == null
+          ? false
+          : prefs.getBool('allow_walk_in_udhaar_$id') ?? false;
       if (!mounted) return;
       setState(() {
         owner = data;
+        allowWalkInUdhaar = walkInUdhaar;
         loading = false;
       });
     } catch (_) {
@@ -42,6 +47,20 @@ class _OwnerProfileSecurityScreenState
   }
 
   int get ownerId => owner!['id'] as int;
+
+  Future<void> _setWalkInUdhaar(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('allow_walk_in_udhaar_$ownerId', value);
+      if (!mounted) return;
+      setState(() => allowWalkInUdhaar = value);
+      _message(value
+          ? 'Walk-in Udhaar enabled for this owner.'
+          : 'Walk-in Udhaar disabled for this owner.');
+    } catch (e) {
+      if (mounted) _message('Could not save setting: $e', error: true);
+    }
+  }
 
   void _message(String message, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -465,6 +484,29 @@ class _OwnerProfileSecurityScreenState
                         'Change Email Address',
                         'Update email directly without verification',
                         _changeEmail),
+                    Card(
+                      color: Colors.white,
+                      elevation: 0,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: Color(0xFFE5EAE7)),
+                      ),
+                      child: SwitchListTile(
+                        secondary: Icon(Icons.person_add_alt_1, color: green),
+                        title: const Text(
+                          'Allow Walk-in Udhaar',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text(
+                          'Allow General Walk-in customers to buy on credit',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        value: allowWalkInUdhaar,
+                        activeThumbColor: green,
+                        onChanged: _setWalkInUdhaar,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     const Padding(
                       padding: EdgeInsets.only(bottom: 10),

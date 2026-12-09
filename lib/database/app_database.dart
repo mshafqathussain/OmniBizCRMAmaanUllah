@@ -897,8 +897,18 @@ class AppDatabase {
       where: q.isEmpty ? null : 'name LIKE ? OR sku LIKE ?',
       whereArgs: q.isEmpty ? null : ['%$q%', '%$q%'],
       orderBy: 'name COLLATE NOCASE ASC',
-      limit: 50,
     );
+  }
+
+  Future<Map<String, dynamic>?> getProductById(int id) async {
+    final db = await database;
+    final rows = await db.query(
+      'products',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
   }
 
   Future<Map<String, dynamic>?> getProductByBarcode(String barcode) async {
@@ -953,7 +963,7 @@ class AppDatabase {
     if (cleanName.isEmpty) {
       throw ArgumentError('Customer name is required');
     }
-    if (!openingBalance.isFinite || openingBalance < 0) {
+    if (!openingBalance.isFinite) {
       throw ArgumentError('Invalid opening balance');
     }
     final db = await database;
@@ -1002,7 +1012,7 @@ class AppDatabase {
     if (id <= 0 || cleanName.isEmpty) {
       throw ArgumentError('Valid customer ID and name are required');
     }
-    if (!openingBalance.isFinite || openingBalance < 0) {
+    if (!openingBalance.isFinite) {
       throw ArgumentError('Invalid opening balance');
     }
 
@@ -1058,6 +1068,8 @@ class AppDatabase {
   Future<int> saveSale({
     required List<Map<String, dynamic>> items,
     int? customerId,
+    String? walkInCustomerName,
+    String? walkInCustomerMobile,
     double discount = 0,
     double tax = 0,
     double deliveryCharge = 0,
@@ -1090,11 +1102,65 @@ class AppDatabase {
             .toIso8601String();
 
     return db.transaction((txn) async {
-      if (customerId != null) {
+      int? resolvedCustomerId = customerId;
+      final walkInName = walkInCustomerName?.trim() ?? '';
+      final walkInMobile = walkInCustomerMobile?.trim() ?? '';
+
+      if (resolvedCustomerId == null &&
+          (walkInName.isNotEmpty || walkInMobile.isNotEmpty)) {
+        if (walkInName.isEmpty) {
+          throw ArgumentError('Walk-in customer name is required');
+        }
+
+        String digits(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+
+        final mobileDigits = digits(walkInMobile);
+        final existingCustomers = await txn.query('customers');
+        List<Map<String, dynamic>> matches = [];
+
+        if (mobileDigits.isNotEmpty) {
+          matches = existingCustomers.where((customer) {
+            final mobile = digits(customer['mobile']?.toString() ?? '');
+            final whatsapp = digits(customer['whatsapp']?.toString() ?? '');
+            return mobile == mobileDigits || whatsapp == mobileDigits;
+          }).toList();
+        } else {
+          matches = existingCustomers.where((customer) {
+            return (customer['name']?.toString().trim().toLowerCase() ?? '') ==
+                walkInName.toLowerCase();
+          }).toList();
+        }
+
+        if (matches.length > 1) {
+          throw StateError(
+            'Multiple customers match these details. Please select the customer from the customer list.',
+          );
+        }
+
+        if (matches.length == 1) {
+          final matchedCustomer = matches.first;
+          final matchedName = matchedCustomer['name']?.toString().trim() ?? '';
+          if (matchedName.toLowerCase() != walkInName.toLowerCase()) {
+            throw StateError(
+              'This mobile number belongs to "$matchedName". Select that customer from Existing Customer or check the name and mobile.',
+            );
+          }
+          resolvedCustomerId = (matchedCustomer['id'] as num).toInt();
+        } else {
+          resolvedCustomerId = await txn.insert('customers', {
+            'name': walkInName,
+            'mobile': walkInMobile.isEmpty ? null : walkInMobile,
+            'opening_balance': 0,
+            'created_at': now,
+          });
+        }
+      }
+
+      if (resolvedCustomerId != null) {
         final customer = await txn.query(
           'customers',
           where: 'id = ?',
-          whereArgs: [customerId],
+          whereArgs: [resolvedCustomerId],
           limit: 1,
         );
         if (customer.isEmpty) {
@@ -1214,7 +1280,7 @@ class AppDatabase {
 
       final saleId = await txn.insert('sales', {
         'bill_number': temporaryBillNumber,
-        'customer_id': customerId,
+        'customer_id': resolvedCustomerId,
         'sale_date': now,
         'subtotal': subtotal,
         'discount': discount,
@@ -1268,7 +1334,7 @@ class AppDatabase {
 
       if (paid > 0) {
         await txn.insert('payments', {
-          'customer_id': customerId,
+          'customer_id': resolvedCustomerId,
           'sale_id': saleId,
           'amount': paid,
           'payment_type': 'Sale Payment',
@@ -1694,7 +1760,8 @@ class AppDatabase {
       '''
       SELECT sales.*, customers.name AS customer_name,
              customers.mobile AS customer_mobile,
-             customers.address AS customer_address
+             customers.address AS customer_address,
+             customers.whatsapp AS customer_whatsapp
       FROM sales
       LEFT JOIN customers ON customers.id = sales.customer_id
       WHERE sales.id = ?
@@ -3067,14 +3134,14 @@ class AppDatabase {
     );
     final ledger = <Map<String, dynamic>>[];
     double balance = opening;
-    if (opening > 0) {
+    if (opening != 0) {
       ledger.add({
         "id": 0,
         "transaction_date": customer["created_at"],
         "reference": "Opening Balance",
         "transaction_type": "Opening Balance",
-        "entry_type": "Debit",
-        "amount": opening,
+        "entry_type": opening > 0 ? "Debit" : "Credit",
+        "amount": opening.abs(),
         "note": "Customer opening balance",
         "running_balance": balance,
       });
