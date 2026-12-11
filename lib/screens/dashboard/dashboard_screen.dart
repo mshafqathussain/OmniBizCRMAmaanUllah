@@ -491,6 +491,26 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                 )),
             const SizedBox(height: 10),
             section(
+                'Event Management',
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 1.05,
+                  children: const [
+                    ModuleData('Event Management', Icons.event_available),
+                  ]
+                      .map((m) => ModuleTile(
+                            title: m.title,
+                            icon: m.icon,
+                            onTap: () => openModule(m.title),
+                          ))
+                      .toList(),
+                )),
+            const SizedBox(height: 10),
+            section(
                 "Today's Summary",
                 loading
                     ? const Loader()

@@ -11,6 +11,7 @@ import 'screens/sales/new_sale_screen.dart';
 import 'screens/sales/return_approval_screen.dart';
 import 'screens/sales/sales_return_screen.dart';
 import 'screens/modules/module_entry_screen.dart';
+import 'screens/modules/event_management_screen.dart';
 import 'screens/modules/purchase_entry_screen.dart';
 import 'screens/customers/customer_management_screen.dart';
 import 'screens/suppliers/supplier_management_screen.dart';
@@ -491,6 +492,8 @@ const modules = <AppModule>[
       ['Receive Payment', 'Make Payment', 'Payment Methods', 'Transactions']),
   AppModule('Business & Branches', 'Management', Icons.business,
       ['Business Profile', 'Add Branch', 'Branch List', 'Business Details']),
+  AppModule('Event Management', 'Management', Icons.event_available,
+      ['Event Dashboard', 'Events List', 'Add New Event']),
   AppModule('Admin & Staff Management', 'Management', Icons.groups,
       ['Add Staff', 'Staff List', 'Roles & Permissions', 'Staff Attendance']),
   AppModule('Discounts & Taxes', 'Management', Icons.percent,
@@ -1167,6 +1170,9 @@ void openModule(BuildContext context, AppModule module,
   Widget screen;
 
   switch (module.name) {
+    case 'Event Management':
+      screen = const EventManagementScreen();
+      break;
     case 'Settings':
       screen = SettingsScreen(onLogout: onLogout);
       break;
