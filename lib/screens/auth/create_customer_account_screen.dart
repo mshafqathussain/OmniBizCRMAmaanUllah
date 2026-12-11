@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class CreateCustomerAccountScreen extends StatefulWidget {
   final Future<String> Function({
     required String businessName,
+    required String businessKind,
     required String businessType,
     required String ownerName,
     required String email,
@@ -39,6 +40,7 @@ class _CreateCustomerAccountScreenState
 
   bool _hidePassword = true;
   bool _hideConfirmPassword = true;
+  String _businessKind = 'Shop';
   bool _loading = false;
 
   static const Color navy = Color(0xFF102A56);
@@ -327,6 +329,66 @@ class _CreateCustomerAccountScreenState
       'Catering Services'
     ],
   };
+  Widget _businessKindSelector() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 7),
+            child: Text(
+              'Business Type',
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF334155)),
+            ),
+          ),
+          Row(children: [
+            Expanded(
+                child: _businessKindOption('Shop', Icons.storefront_rounded)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: _businessKindOption('Company', Icons.apartment_rounded)),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _businessKindOption(String value, IconData icon) {
+    final selected = _businessKind == value;
+    return InkWell(
+      onTap: () => setState(() => _businessKind = value),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFEAF7FF) : Colors.white,
+          border: Border.all(
+            color: selected ? const Color(0xFF38BDF8) : const Color(0xFFD7DEE8),
+            width: selected ? 1.5 : 1,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon,
+              size: 18,
+              color:
+                  selected ? const Color(0xFF0284C7) : const Color(0xFF64748B)),
+          const SizedBox(width: 7),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xFF0369A1)
+                      : const Color(0xFF475569))),
+        ]),
+      ),
+    );
+  }
 
   Widget _businessTypeField() {
     return Padding(
@@ -434,6 +496,7 @@ class _CreateCustomerAccountScreenState
     try {
       await widget.onCreateAccount!(
         businessName: _business.text.trim(),
+        businessKind: _businessKind,
         businessType: _businessType.text.trim(),
         ownerName: _owner.text.trim(),
         email: _email.text.trim(),
@@ -541,11 +604,14 @@ class _CreateCustomerAccountScreenState
                               ),
                             ),
                             const SizedBox(height: 22),
+                            _businessKindSelector(),
                             _field(
                               controller: _business,
                               label: 'Business Name',
                               icon: Icons.business_rounded,
-                              validator: (v) => _required(v, 'Business name'),
+                              validator: (v) => _businessKind == 'Shop'
+                                  ? _required(v, 'Business name')
+                                  : null,
                             ),
                             _businessTypeField(),
                             _field(

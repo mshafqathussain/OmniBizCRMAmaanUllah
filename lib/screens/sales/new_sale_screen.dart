@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -51,6 +52,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Map<String, dynamic>? selectedCustomer;
   Map<String, dynamic>? lastGeneratedSaleDetails;
+  Map<String, dynamic>? ownerBusinessProfile;
   bool isGeneralWalkIn = false;
   bool saveWalkInDetails = true;
   bool allowWalkInUdhaar = false;
@@ -114,6 +116,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     loadCategories();
     loadPinnedCountries();
     loadWalkInUdhaarSetting();
+    loadOwnerBusinessProfile();
     searchProducts('');
     if (widget.saleId != null) loadSale();
   }
@@ -137,6 +140,23 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     walkInNameController.dispose();
     walkInMobileController.dispose();
     super.dispose();
+  }
+
+  Future<void> loadOwnerBusinessProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ownerId = prefs.getInt('owner_session_id');
+      if (ownerId == null) return;
+
+      final profile = await db.getOwnerAccountById(ownerId);
+      if (!mounted) return;
+
+      setState(() {
+        ownerBusinessProfile = profile;
+      });
+    } catch (e) {
+      debugPrint('Owner business profile load failed: $e');
+    }
   }
 
   Future<void> loadWalkInUdhaarSetting() async {
@@ -259,6 +279,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           final product = await db.getProductById(productId);
           if (product != null) {
             loadedItem['stock'] = _dbNumber(product['quantity']) + quantity;
+            loadedItem['mrp'] = _dbNumber(product['mrp']);
+            loadedItem['imagePath'] = product['image_path']?.toString() ?? '';
           }
         }
 
@@ -791,31 +813,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       return;
     }
 
-    final index = selectedItems.indexWhere(
-      (item) => item['productId'] == id,
-    );
+    final alreadySelectedQuantity =
+        selectedItems.where((item) => item['productId'] == id).fold<double>(
+              0,
+              (sum, item) => sum + (item['quantity'] as num).toDouble(),
+            );
 
-    if (index >= 0) {
-      final currentQuantity =
-          (selectedItems[index]['quantity'] as num).toDouble();
-
-      if (currentQuantity + 1 > stock) {
-        showMessage('Available stock: $stock');
-        return;
-      }
-
-      final oldGrandTotal = grandTotal;
-      final wasFullyPaid = (paid - oldGrandTotal).abs() < 0.000001;
-
-      setState(() {
-        selectedItems[index]['quantity'] = currentQuantity + 1;
-        selectedItems[index]['stock'] = stock;
-        if (selectedPayment != 'Udhaar' && wasFullyPaid) {
-          paidController.text = grandTotal.toStringAsFixed(2);
-        }
-        products = [];
-        productController.clear();
-      });
+    const newQuantity = 1.0;
+    if (alreadySelectedQuantity + newQuantity > stock) {
+      showMessage('Available stock: $stock');
       return;
     }
 
@@ -823,26 +829,35 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final wasFullyPaid = (paid - oldGrandTotal).abs() < 0.000001;
 
     setState(() {
-      selectedItems.add({
-        'productId': id,
-        'productName': product['name'] ?? 'Product',
-        'category': product['category'],
-        'unit': product['unit'] ?? 'pcs',
-        'quantity': 1.0,
-        'price': (product['selling_price'] ??
-                product['sale_price'] ??
-                product['price'] ??
-                0)
-            .toDouble(),
-        'itemDiscount': 0.0,
-        'stock': stock,
-      });
+      final existingIndex = selectedItems.indexWhere(
+        (item) => item['productId'] == id,
+      );
+
+      if (existingIndex >= 0) {
+        selectedItems[existingIndex]['quantity'] =
+            (selectedItems[existingIndex]['quantity'] as num).toDouble() + 1;
+      } else {
+        selectedItems.add({
+          'productId': id,
+          'productName': product['name'] ?? 'Product',
+          'category': product['category'],
+          'mrp': (product['mrp'] as num?)?.toDouble() ?? 0.0,
+          'imagePath': product['image_path']?.toString() ?? '',
+          'unit': product['unit'] ?? 'pcs',
+          'quantity': newQuantity,
+          'price': (product['selling_price'] ??
+                  product['sale_price'] ??
+                  product['price'] ??
+                  0)
+              .toDouble(),
+          'itemDiscount': 0.0,
+          'stock': stock,
+        });
+      }
+
       if (selectedPayment != 'Udhaar' && wasFullyPaid) {
         paidController.text = grandTotal.toStringAsFixed(2);
       }
-
-      products = [];
-      productController.clear();
     });
   }
 
@@ -1234,6 +1249,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       (product['quantity'] as num?)?.toDouble() ?? 0.0;
                   final unit = product['unit']?.toString() ?? 'pcs';
                   final mrp = (product['mrp'] as num?)?.toDouble() ?? 0.0;
+                  final imagePath = product['image_path']?.toString() ?? '';
+                  final hasImage =
+                      imagePath.isNotEmpty && File(imagePath).existsSync();
 
                   return InkWell(
                     onTap: () => addProduct(product),
@@ -1247,8 +1265,36 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.inventory_2_outlined,
-                              size: 18, color: Colors.blueGrey),
+                          if (hasImage)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.file(
+                                File(imagePath),
+                                height: 42,
+                                width: 48,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                  Icons.inventory_2_outlined,
+                                  size: 30,
+                                  color: Colors.blueGrey,
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              height: 42,
+                              width: 48,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDBEAFE),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Icon(
+                                Icons.inventory_2_outlined,
+                                size: 25,
+                                color: Color(0xFF2563EB),
+                              ),
+                            ),
                           const SizedBox(height: 2),
                           Text(
                             product['name']?.toString() ?? '',
@@ -1308,8 +1354,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     if (index < 0 || index >= selectedItems.length) return;
 
     final item = selectedItems[index];
-    final qtyController =
-        TextEditingController(text: item['quantity'].toString());
+    final qty = (item['quantity'] as num).toDouble();
     final priceController =
         TextEditingController(text: item['price'].toString());
     final discountController =
@@ -1332,14 +1377,13 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(
-                    controller: qtyController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                  InputDecorator(
                     decoration: const InputDecoration(
-                      labelText: 'Quantity',
+                      labelText:
+                          'Quantity (Product Selection se change karein)',
                       isDense: true,
                     ),
+                    child: Text(qty.toString()),
                   ),
                   TextField(
                     controller: priceController,
@@ -1387,16 +1431,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
               ElevatedButton(
                 onPressed: () {
-                  final qty = double.tryParse(qtyController.text.trim());
                   final price = double.tryParse(priceController.text.trim());
                   final discount =
                       double.tryParse(discountController.text.trim());
                   final unit = unitController.text.trim();
 
-                  if (qty == null || !qty.isFinite || qty <= 0) {
-                    setDialogState(() => error = 'Quantity valid likhein.');
-                    return;
-                  }
                   if (price == null || !price.isFinite || price < 0) {
                     setDialogState(() => error = 'Sale price valid likhein.');
                     return;
@@ -1416,16 +1455,6 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     return;
                   }
 
-                  final stock = item['stock'];
-                  if (item['productId'] != null &&
-                      stock is num &&
-                      qty > stock.toDouble()) {
-                    setDialogState(
-                      () => error = 'Available stock: ${stock.toString()}',
-                    );
-                    return;
-                  }
-
                   Navigator.pop(dialogContext, true);
                 },
                 child: const Text('Save'),
@@ -1436,19 +1465,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       );
 
       if (result == true && mounted && index < selectedItems.length) {
-        final qty = double.parse(qtyController.text.trim());
         final price = double.parse(priceController.text.trim());
         final discount = double.parse(discountController.text.trim());
 
         setState(() {
-          selectedItems[index]['quantity'] = qty;
           selectedItems[index]['price'] = price;
           selectedItems[index]['itemDiscount'] = discount;
           selectedItems[index]['unit'] = unitController.text.trim();
         });
       }
     } finally {
-      qtyController.dispose();
       priceController.dispose();
       discountController.dispose();
       unitController.dispose();
@@ -1456,19 +1482,57 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   }
 
   Widget selectedProductsSection() {
+    final totalQuantity = selectedItems.fold<double>(
+      0,
+      (sum, item) => sum + (item['quantity'] as num).toDouble(),
+    );
+
     return section(
       '03',
-      'Selected Products',
+      'Selected Products (${selectedItems.length} Products)',
       Colors.purple,
-      selectedItems.isEmpty
-          ? const Text(
-              'No products selected yet.',
-              style: TextStyle(fontSize: 11, color: Colors.grey),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3E8FF),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Text(
+              'Total Quantity: ${totalQuantity.toStringAsFixed(totalQuantity % 1 == 0 ? 0 : 2)}',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF6B21A8),
+              ),
+            ),
+          ),
+          if (selectedItems.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No products selected yet.',
+                style: TextStyle(fontSize: 11, color: Colors.grey),
+              ),
             )
-          : Column(
-              children: [
-                ...List.generate(selectedItems.length, (index) {
+          else
+            SizedBox(
+              height: (selectedItems.length * 132).clamp(132, 528).toDouble(),
+              child: ListView.builder(
+                primary: false,
+                physics: const ClampingScrollPhysics(),
+                itemCount: selectedItems.length,
+                itemBuilder: (context, index) {
                   final item = selectedItems[index];
+                  final quantity = (item['quantity'] as num).toDouble();
+                  final price = (item['price'] as num).toDouble();
+                  final discount = (item['itemDiscount'] as num).toDouble();
+                  final total = quantity * price - discount;
+
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(9),
@@ -1486,51 +1550,77 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               child: Text(
                                 item['productName'].toString(),
                                 style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.bold),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
                               tooltip: 'Edit product',
                               onPressed: () => _editSelectedItem(index),
-                              icon: const Icon(Icons.edit_outlined,
-                                  color: Colors.blue, size: 18),
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                color: Colors.blue,
+                                size: 18,
+                              ),
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
+                              tooltip: 'Delete product',
                               onPressed: () {
                                 setState(() => selectedItems.removeAt(index));
                               },
-                              icon: const Icon(Icons.delete_outline,
-                                  color: Colors.red, size: 18),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.red,
+                                size: 18,
+                              ),
                             ),
                           ],
                         ),
                         Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                'Unit: ${item['unit']}',
-                                style: const TextStyle(fontSize: 10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Unit: ${item['unit']}',
+                                    style: const TextStyle(fontSize: 10),
+                                  ),
+                                  if ((item['mrp'] as num?)?.toDouble() !=
+                                          null &&
+                                      (item['mrp'] as num).toDouble() > 0)
+                                    Text(
+                                      'MRP: Rs. ${item['mrp']}',
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        color: Colors.grey,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
-                            SizedBox(
+                            Container(
                               width: 75,
-                              child: TextFormField(
-                                initialValue: item['quantity'].toString(),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: const InputDecoration(
-                                  labelText: 'Qty',
-                                  isDense: true,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFFBFDBFE),
                                 ),
-                                onChanged: (value) {
-                                  final qty = double.tryParse(value);
-                                  if (qty != null && qty > 0) {
-                                    setState(() => item['quantity'] = qty);
-                                  }
-                                },
+                              ),
+                              child: Text(
+                                'Qty: ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 10),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1540,15 +1630,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                 initialValue: item['price'].toString(),
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                        decimal: true),
+                                  decimal: true,
+                                ),
                                 decoration: const InputDecoration(
                                   labelText: 'Price',
                                   isDense: true,
                                 ),
                                 onChanged: (value) {
-                                  final price = double.tryParse(value);
-                                  if (price != null && price >= 0) {
-                                    setState(() => item['price'] = price);
+                                  final newPrice = double.tryParse(value);
+                                  if (newPrice != null && newPrice >= 0) {
+                                    setState(() => item['price'] = newPrice);
                                   }
                                 },
                               ),
@@ -1560,24 +1651,27 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Discount: Rs. ${item['itemDiscount']}',
+                              'Discount: Rs. ${discount.toStringAsFixed(2)}',
                               style: const TextStyle(fontSize: 10),
                             ),
                             Text(
-                              'Total: Rs. ${((item['quantity'] as num) * (item['price'] as num) - (item['itemDiscount'] as num)).toStringAsFixed(2)}',
+                              'Total: Rs. ${total.toStringAsFixed(2)}',
                               style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green),
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green,
+                              ),
                             ),
                           ],
                         ),
                       ],
                     ),
                   );
-                }),
-              ],
+                },
+              ),
             ),
+        ],
+      ),
     );
   }
 
@@ -1716,6 +1810,81 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 return aPinned ? -1 : 1;
               });
 
+            Widget paymentMethodLogo(String method) {
+              const brandAssets = <String, String>{
+                'JazzCash': 'assets/payment_logos/jazzcash.png',
+                'Easypaisa': 'assets/payment_logos/easypaisa.png',
+                'SadaPay': 'assets/payment_logos/sadapay.png',
+                'Google Pay': 'assets/payment_logos/googlepay.svg',
+                'PhonePe': 'assets/payment_logos/phonepe.svg',
+                'Paytm': 'assets/payment_logos/paytm.svg',
+                'Zelle': 'assets/payment_logos/zelle.svg',
+                'Venmo': 'assets/payment_logos/venmo.svg',
+                'PayPal': 'assets/payment_logos/paypal.svg',
+                'Cash App': 'assets/payment_logos/cashapp.svg',
+                'Wise': 'assets/payment_logos/wise.svg',
+                'Payoneer': 'assets/payment_logos/payoneer.svg',
+                'mada': 'assets/payment_logos/mada.svg',
+                'NayaPay': 'assets/payment_logos/nayapay.svg',
+                'STC Pay': 'assets/payment_logos/stcpay.svg',
+                'UPI': 'assets/payment_logos/upi.svg',
+                'BHIM': 'assets/payment_logos/bhim.svg',
+              };
+
+              final asset = brandAssets[method];
+              if (asset != null) {
+                if (asset.endsWith('.svg')) {
+                  return SvgPicture.asset(
+                    asset,
+                    fit: BoxFit.contain,
+                    semanticsLabel: method,
+                  );
+                }
+                return Image.asset(
+                  asset,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) =>
+                      const Icon(Icons.payment, size: 19),
+                );
+              }
+
+              final icon = switch (method) {
+                'Cash' => Icons.payments_outlined,
+                'Udhaar' => Icons.account_balance_wallet_outlined,
+                'Online' => Icons.public,
+                'Bank Transfer' ||
+                'Indian Bank' ||
+                'Direct Deposit' ||
+                'Faster Payments' ||
+                'BACS' ||
+                'CHAPS' ||
+                'IMPS' ||
+                'NEFT' ||
+                'RTGS' ||
+                'ACH' =>
+                  Icons.account_balance,
+                'Raast' || 'Wire Transfer' || 'SWIFT' => Icons.swap_horiz,
+                'UPI' || 'BHIM' => Icons.qr_code_2,
+                'Cheque' => Icons.receipt_long,
+                'Debit Card' || 'Credit Card' => Icons.credit_card,
+                'Other / Custom' => Icons.more_horiz,
+                _ => Icons.account_balance_wallet_outlined,
+              };
+
+              return Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0F2FE),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: const Color(0xFF0369A1),
+                ),
+              );
+            }
+
             Widget methodTile(String method, StateSetter updateSheet) {
               final active = temporarySelection == method;
               return InkWell(
@@ -1762,6 +1931,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         const Icon(Icons.circle_outlined,
                             color: Colors.blueGrey, size: 16),
                       const SizedBox(width: 6),
+                      SizedBox(
+                        width: 25,
+                        height: 25,
+                        child: paymentMethodLogo(method),
+                      ),
+                      const SizedBox(width: 7),
                       Expanded(
                         child: Text(
                           method,
@@ -2548,29 +2723,131 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   }
 
   Future<Uint8List> _createInvoicePdf() async {
-    final sale = _generatedSale;
-    if (sale == null) throw StateError('Pehle bill generate karein.');
+    final details = lastGeneratedSaleDetails;
+    if (details == null) throw StateError('Pehle bill generate karein.');
+
+    final sale = Map<String, dynamic>.from(details['sale'] as Map);
+    final items = _generatedItems;
+    final payments = List<Map<String, dynamic>>.from(
+      (details['payments'] as List? ?? []).map(
+        (payment) => Map<String, dynamic>.from(payment as Map),
+      ),
+    );
+
+    final profile = ownerBusinessProfile ?? <String, dynamic>{};
+    final businessName = (profile['business_name'] ?? '').toString().trim();
+    final businessKind = (profile['business_kind'] ?? '').toString().trim();
+    final businessAddress = (profile['address'] ?? '').toString().trim();
+    final businessMobile = (profile['mobile'] ?? '').toString().trim();
+
+    final latest = payments.isEmpty ? null : payments.last;
+    final notes = (sale['notes'] ?? '').toString().split('\n');
+
+    String noteValue(String prefix) {
+      for (final line in notes) {
+        if (line.startsWith(prefix)) {
+          return line.substring(prefix.length).trim();
+        }
+      }
+      return '';
+    }
+
+    final savedEmail = (latest?['payment_email'] ?? '').toString().trim();
+    final savedBank = (latest?['bank_name'] ?? '').toString().trim();
+    final email =
+        savedEmail.isNotEmpty ? savedEmail : noteValue('Payment Email:');
+    final bank = savedBank.isNotEmpty ? savedBank : noteValue('Bank Name:');
+    final savedReference =
+        (latest?['payment_reference'] ?? '').toString().trim();
+    final reference = savedReference.isNotEmpty
+        ? savedReference
+        : (sale['reference_number'] ?? '').toString().trim();
+    final method =
+        (latest?['payment_method'] ?? sale['payment_method'] ?? 'Udhaar')
+            .toString();
+
+    final cleanNotes = notes
+        .where((line) =>
+            !line.startsWith('Payment Email:') &&
+            !line.startsWith('Bank Name:'))
+        .join('\n')
+        .trim();
+
+    final received = _dbNumber(sale['paid']);
+    final remaining = _dbNumber(sale['remaining']);
+    final currentReceived = latest == null ? 0.0 : _dbNumber(latest['amount']);
+    final previousReceived = payments.length <= 1
+        ? 0.0
+        : payments.take(payments.length - 1).fold<double>(
+              0.0,
+              (sum, payment) => sum + _dbNumber(payment['amount']),
+            );
 
     final pdf = pw.Document();
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (context) => [
+          if (businessName.isNotEmpty)
+            pw.Center(
+              child: pw.Text(
+                businessName,
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontSize: 19,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.blue,
+                ),
+              ),
+            ),
+          if (businessKind.isNotEmpty)
+            pw.Center(
+              child: pw.Text(
+                businessKind,
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 10),
+              ),
+            ),
+          if (businessAddress.isNotEmpty)
+            pw.Center(
+              child: pw.Text(
+                businessAddress,
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 9),
+              ),
+            ),
+          if (businessMobile.isNotEmpty)
+            pw.Center(
+              child: pw.Text(
+                businessMobile,
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 9),
+              ),
+            ),
+          pw.Divider(color: PdfColors.blue),
           pw.Center(
             child: pw.Text(
               'SALES INVOICE',
               style: pw.TextStyle(
                 fontSize: 20,
                 fontWeight: pw.FontWeight.bold,
+                color: PdfColors.blue,
               ),
             ),
           ),
           pw.SizedBox(height: 12),
-          pw.Text('Invoice: ${sale['bill_number']}'),
-          pw.Text('Date: ${sale['sale_date']}'),
+          pw.Text('Invoice: ${sale['bill_number'] ?? '-'}'),
+          pw.Text('Date: ${sale['sale_date'] ?? '-'}'),
           pw.Text('Customer: ${sale['customer_name'] ?? 'Walk-in Customer'}'),
           pw.Divider(),
-          ..._generatedItems.map(
+          pw.Text(
+            'PRODUCT DETAILS',
+            style: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blue,
+            ),
+          ),
+          ...items.map(
             (item) => pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 5),
               child: pw.Text(
@@ -2580,21 +2857,83 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             ),
           ),
           pw.Divider(),
-          pw.Text('Subtotal: Rs. ${sale['subtotal']}'),
-          pw.Text('Discount: Rs. ${sale['discount']}'),
-          pw.Text('Tax: Rs. ${sale['tax']}'),
+          pw.Text('Subtotal: Rs. ${sale['subtotal'] ?? 0}'),
+          pw.Text('Discount: Rs. ${sale['discount'] ?? 0}'),
+          pw.Text('Tax: Rs. ${sale['tax'] ?? 0}'),
           pw.Text('Delivery Charges: Rs. ${sale['delivery_charge'] ?? 0}'),
           pw.Text('Other Charges: Rs. ${sale['other_charges'] ?? 0}'),
+          pw.Divider(),
           pw.Text(
-            'Grand Total: Rs. ${sale['total']}',
-            style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            'GRAND TOTAL: Rs. ${sale['total'] ?? 0}',
+            style: pw.TextStyle(
+              fontSize: 14,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blue,
+            ),
           ),
-          pw.Text('Paid: Rs. ${sale['paid']}'),
-          pw.Text('Remaining: Rs. ${sale['remaining']}'),
-          if (sale['reference_number'] != null)
-            pw.Text('Reference: ${sale['reference_number']}'),
-          if (sale['notes'] != null && sale['notes'].toString().isNotEmpty)
-            pw.Text('Notes: ${sale['notes']}'),
+          pw.Text(
+              'Previous Received: Rs. ${previousReceived.toStringAsFixed(2)}'),
+          pw.Text(
+              'Received This Time: Rs. ${currentReceived.toStringAsFixed(2)}'),
+          pw.Text('Total Payment Received: Rs. ${received.toStringAsFixed(2)}'),
+          pw.Text(
+            'REMAINING BALANCE: Rs. ${remaining.toStringAsFixed(2)}',
+            style: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.orange,
+            ),
+          ),
+          pw.Divider(),
+          pw.Text(
+            'PAYMENT DETAILS',
+            style: pw.TextStyle(
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blue,
+            ),
+          ),
+          pw.Text('Payment Method: $method'),
+          if (reference.isNotEmpty)
+            pw.Text('Transaction ID / Reference: $reference'),
+          if (email.isNotEmpty) pw.Text('Payment Email: $email'),
+          if (bank.isNotEmpty) pw.Text('Bank Name: $bank'),
+          if (payments.length > 1) ...[
+            pw.Divider(),
+            pw.Text(
+              'PAYMENT HISTORY',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            ),
+            ...payments.map(
+              (payment) => pw.Text(
+                '#${payment['id']} | ${payment['payment_date']} | '
+                'Rs. ${payment['amount']} | '
+                '${payment['payment_method'] ?? '-'}'
+                '${(payment['payment_reference'] ?? '').toString().trim().isEmpty ? '' : ' | Ref: ${payment['payment_reference']}'}',
+              ),
+            ),
+          ],
+          if (cleanNotes.isNotEmpty) ...[
+            pw.Divider(),
+            pw.Text('NOTES / REMARKS'),
+            pw.Text(cleanNotes),
+          ],
+          pw.Divider(color: PdfColors.blue),
+          pw.SizedBox(height: 8),
+          pw.Center(
+            child: pw.Text(
+              'Thank You For Your Business!',
+              style: pw.TextStyle(
+                fontSize: 13,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.blue,
+              ),
+            ),
+          ),
+          pw.Center(
+            child: pw.Text(
+              'Please visit again.',
+              style: const pw.TextStyle(fontSize: 10),
+            ),
+          ),
         ],
       ),
     );
@@ -2684,6 +3023,269 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     }
   }
 
+  Future<Uint8List> _createPaymentSlipPdf({double widthMm = 80}) async {
+    final details = lastGeneratedSaleDetails;
+    if (details == null) throw StateError('Pehle bill generate karein.');
+
+    final sale = Map<String, dynamic>.from(details['sale'] as Map);
+    final items = List<Map<String, dynamic>>.from(
+      (details['items'] as List).map(
+        (item) => Map<String, dynamic>.from(item as Map),
+      ),
+    );
+    final payments = List<Map<String, dynamic>>.from(
+      (details['payments'] as List).map(
+        (item) => Map<String, dynamic>.from(item as Map),
+      ),
+    );
+    final profile = ownerBusinessProfile ?? <String, dynamic>{};
+    final latest = payments.isEmpty ? null : payments.last;
+    final previousReceived = payments.length <= 1
+        ? 0.0
+        : payments.take(payments.length - 1).fold<double>(
+              0.0,
+              (sum, item) => sum + _dbNumber(item['amount']),
+            );
+    final currentReceived = latest == null ? 0.0 : _dbNumber(latest['amount']);
+
+    final notes = (sale['notes'] ?? '').toString().split('\n');
+    String noteValue(String prefix) {
+      for (final line in notes) {
+        if (line.startsWith(prefix)) {
+          return line.substring(prefix.length).trim();
+        }
+      }
+      return '';
+    }
+
+    final savedEmail = (latest?['payment_email'] ?? '').toString().trim();
+    final savedBank = (latest?['bank_name'] ?? '').toString().trim();
+    final email =
+        savedEmail.isNotEmpty ? savedEmail : noteValue('Payment Email:');
+    final bank = savedBank.isNotEmpty ? savedBank : noteValue('Bank Name:');
+    final cleanNotes = notes
+        .where((line) =>
+            !line.startsWith('Payment Email:') &&
+            !line.startsWith('Bank Name:'))
+        .join('\n')
+        .trim();
+
+    final is58 = widthMm <= 58;
+    final fontSize = is58 ? 8.0 : 9.0;
+    final charsPerLine = is58 ? 31 : 45;
+    final widgets = <pw.Widget>[];
+    var estimatedHeight = 28.0;
+
+    void addText(
+      String value, {
+      double? size,
+      bool bold = false,
+      PdfColor? color,
+      bool center = false,
+    }) {
+      final actualSize = size ?? fontSize;
+      final lineCount =
+          value.isEmpty ? 1 : (value.length / charsPerLine).ceil();
+      estimatedHeight += lineCount * actualSize * 1.45 + 3;
+      widgets.add(
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+          child: pw.Text(
+            value,
+            textAlign: center ? pw.TextAlign.center : pw.TextAlign.left,
+            style: pw.TextStyle(
+              fontSize: actualSize,
+              fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+              color: color,
+            ),
+          ),
+        ),
+      );
+    }
+
+    void addPair(String label, String value,
+        {PdfColor? color, bool bold = false}) {
+      addText('$label: $value', color: color, bold: bold);
+    }
+
+    void divider() {
+      estimatedHeight += 8;
+      widgets.add(pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 3),
+        child: pw.Divider(color: PdfColors.lightBlue, thickness: 0.7),
+      ));
+    }
+
+    addText(
+      (profile['business_name'] ?? '').toString(),
+      size: 13,
+      bold: true,
+      color: PdfColors.blue800,
+      center: true,
+    );
+    for (final key in ['business_kind', 'address', 'mobile']) {
+      final value = (profile[key] ?? '').toString().trim();
+      if (value.isNotEmpty) addText(value, center: true);
+    }
+    divider();
+
+    addText('PAYMENT SLIP', size: 12, bold: true, center: true);
+    addPair('Receipt No.', latest == null ? '-' : '#${latest['id']}');
+    addPair(
+      'Receipt Date',
+      (latest?['payment_date'] ?? sale['sale_date'] ?? '-').toString(),
+    );
+    addPair('Invoice No.', (sale['bill_number'] ?? '-').toString());
+    addPair(
+      'Customer',
+      (sale['customer_name'] ?? 'Walk-in Customer').toString(),
+    );
+
+    divider();
+    addText('HOW PAYMENT WAS MADE', bold: true, color: PdfColors.blue800);
+    addPair(
+      'Payment Method',
+      (latest?['payment_method'] ?? 'Udhaar').toString(),
+      bold: true,
+    );
+    final paymentReference =
+        (latest?['payment_reference'] ?? '').toString().trim();
+    final reference = paymentReference.isNotEmpty
+        ? paymentReference
+        : (sale['reference_number'] ?? '').toString().trim();
+    if (reference.isNotEmpty) addPair('Transaction ID / Reference', reference);
+    if (email.isNotEmpty) addPair('Payment Email', email);
+    if (bank.isNotEmpty) addPair('Bank Name', bank);
+
+    divider();
+    addText('PAYMENT SUMMARY', bold: true, color: PdfColors.blue800);
+    addPair('Bill Total', 'Rs. ${sale['total']}');
+    addPair('Previous Received', 'Rs. ${previousReceived.toStringAsFixed(2)}');
+    addPair(
+      'Received This Time',
+      'Rs. ${currentReceived.toStringAsFixed(2)}',
+      color: PdfColors.green700,
+      bold: true,
+    );
+    addPair(
+      'Total Received',
+      'Rs. ${_dbNumber(sale['paid']).toStringAsFixed(2)}',
+      color: PdfColors.green700,
+      bold: true,
+    );
+    addPair(
+      'Remaining Balance',
+      'Rs. ${sale['remaining']}',
+      color: PdfColors.orange800,
+      bold: true,
+    );
+
+    if (items.isNotEmpty) {
+      divider();
+      addText('PRODUCT DETAILS', bold: true, color: PdfColors.blue800);
+      for (final item in items) {
+        addText(
+          '${item['product_name']} x ${item['quantity']} = Rs. ${item['total']}',
+        );
+      }
+    }
+
+    if (payments.length > 1) {
+      divider();
+      addText('PAYMENT HISTORY', bold: true, color: PdfColors.blue800);
+      for (final payment in payments) {
+        addText(
+          '#${payment['id']} | ${payment['payment_date']} | '
+          'Rs. ${payment['amount']} | ${payment['payment_method'] ?? '-'}',
+        );
+      }
+    }
+
+    if (cleanNotes.isNotEmpty) {
+      divider();
+      addText('Notes: $cleanNotes');
+    }
+
+    divider();
+    addText(
+      'Thank you for your business!',
+      bold: true,
+      color: PdfColors.blue800,
+      center: true,
+    );
+
+    final pageHeight = (estimatedHeight + 30).clamp(180.0, 20000.0);
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat(
+          widthMm * PdfPageFormat.mm,
+          pageHeight,
+          marginAll: 10,
+        ),
+        build: (_) => pw.Container(
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: PdfColors.lightBlue, width: 0.8),
+          ),
+          padding: const pw.EdgeInsets.all(7),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: widgets,
+          ),
+        ),
+      ),
+    );
+    return pdf.save();
+  }
+
+  Future<void> _printPaymentSlip(double widthMm) async {
+    try {
+      final bytes = await _createPaymentSlipPdf(widthMm: widthMm);
+      await Printing.layoutPdf(
+        onLayout: (_) async => bytes,
+        name: 'Payment_Slip_${widthMm.toInt()}mm',
+      );
+    } catch (e) {
+      if (mounted) showMessage('Payment Slip print nahi ho saki: $e');
+    }
+  }
+
+  Future<void> _downloadPaymentSlipPdf() async {
+    try {
+      final sale = _generatedSale;
+      if (sale == null) return;
+      final bytes = await _createPaymentSlipPdf(widthMm: 80);
+      await FileSaver.instance.saveFile(
+        name: 'Payment_Slip_${sale['bill_number']}',
+        bytes: bytes,
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
+      if (mounted) showMessage('Payment Slip PDF save process complete hua.');
+    } catch (e) {
+      if (mounted) showMessage('Payment Slip PDF save nahi hui: $e');
+    }
+  }
+
+  Future<void> _sharePaymentSlipPdf() async {
+    try {
+      final sale = _generatedSale;
+      if (sale == null) return;
+      final bytes = await _createPaymentSlipPdf(widthMm: 80);
+      final directory = await getTemporaryDirectory();
+      final file = File(
+        '${directory.path}/Payment_Slip_${sale['bill_number']}.pdf',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Payment Slip ${sale['bill_number']}',
+      );
+    } catch (e) {
+      if (mounted) showMessage('Payment Slip share nahi ho saki: $e');
+    }
+  }
+
   void _showSaleDocument(bool paymentSlip) {
     final details = lastGeneratedSaleDetails;
     if (details == null) return;
@@ -2700,63 +3302,561 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       ),
     );
 
+    if (paymentSlip) {
+      final profile = ownerBusinessProfile ?? <String, dynamic>{};
+      final latest = payments.isEmpty ? null : payments.last;
+      final previousReceived = payments.length <= 1
+          ? 0.0
+          : payments.take(payments.length - 1).fold<double>(
+                0.0,
+                (sum, item) => sum + _dbNumber(item['amount']),
+              );
+      final currentReceived =
+          latest == null ? 0.0 : _dbNumber(latest['amount']);
+      final totalReceived = _dbNumber(sale['paid']);
+      final method = latest?['payment_method']?.toString() ?? 'Udhaar';
+      final notes = (sale['notes'] ?? '').toString().split('\n');
+      final savedEmail = (latest?['payment_email'] ?? '').toString().trim();
+      final savedBank = (latest?['bank_name'] ?? '').toString().trim();
+      final email = savedEmail.isNotEmpty
+          ? savedEmail
+          : notes
+              .where((line) => line.startsWith('Payment Email:'))
+              .map((line) => line.substring('Payment Email:'.length).trim())
+              .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+      final bank = savedBank.isNotEmpty
+          ? savedBank
+          : notes
+              .where((line) => line.startsWith('Bank Name:'))
+              .map((line) => line.substring('Bank Name:'.length).trim())
+              .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+      final savedReference =
+          (latest?['payment_reference'] ?? '').toString().trim();
+      final reference = savedReference.isNotEmpty
+          ? savedReference
+          : (sale['reference_number'] ?? '').toString().trim();
+      final cleanNotes = notes
+          .where((line) =>
+              !line.startsWith('Payment Email:') &&
+              !line.startsWith('Bank Name:'))
+          .join('\n')
+          .trim();
+
+      Widget slipLine(String label, String value,
+          {Color? valueColor, bool bold = false}) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 12)),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+                    color: valueColor ?? const Color(0xFF263238),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text(
+            'PAYMENT SLIP',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF0284C7),
+              fontWeight: FontWeight.bold,
+              fontSize: 17,
+            ),
+          ),
+          content: SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(
+                    color: const Color(0xFF38BDF8),
+                    width: 1.3,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if ((profile['business_name'] ?? '')
+                        .toString()
+                        .trim()
+                        .isNotEmpty)
+                      Text(
+                        profile['business_name'].toString(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0369A1),
+                        ),
+                      ),
+                    if ((profile['business_kind'] ?? '')
+                        .toString()
+                        .trim()
+                        .isNotEmpty)
+                      Text(
+                        profile['business_kind'].toString(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    if ((profile['address'] ?? '').toString().trim().isNotEmpty)
+                      Text(
+                        profile['address'].toString(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    if ((profile['mobile'] ?? '').toString().trim().isNotEmpty)
+                      Text(
+                        profile['mobile'].toString(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    const Divider(color: Color(0xFF38BDF8)),
+                    slipLine('Receipt No.',
+                        latest == null ? '-' : '#${latest['id']}'),
+                    slipLine(
+                        'Receipt Date',
+                        latest?['payment_date']?.toString() ??
+                            sale['sale_date'].toString()),
+                    slipLine('Invoice No.', sale['bill_number'].toString()),
+                    slipLine(
+                      'Customer',
+                      (sale['customer_name'] ?? 'Walk-in Customer').toString(),
+                    ),
+                    const Divider(),
+                    const Text(
+                      'HOW PAYMENT WAS MADE',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
+                    slipLine('Payment Method', method, bold: true),
+                    if (reference.isNotEmpty)
+                      slipLine('Transaction ID / Reference', reference),
+                    if (email.isNotEmpty) slipLine('Payment Email', email),
+                    if (bank.isNotEmpty) slipLine('Bank Name', bank),
+                    const Divider(),
+                    const Text(
+                      'PAYMENT SUMMARY',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
+                    slipLine('Bill Total', 'Rs. ${sale['total']}'),
+                    slipLine('Previous Received',
+                        'Rs. ${previousReceived.toStringAsFixed(2)}'),
+                    slipLine(
+                      'Received This Time',
+                      'Rs. ${currentReceived.toStringAsFixed(2)}',
+                      valueColor: const Color(0xFF16A34A),
+                      bold: true,
+                    ),
+                    slipLine(
+                      'Total Received',
+                      'Rs. ${totalReceived.toStringAsFixed(2)}',
+                      valueColor: const Color(0xFF16A34A),
+                      bold: true,
+                    ),
+                    slipLine(
+                      'Remaining Balance',
+                      'Rs. ${sale['remaining']}',
+                      valueColor: const Color(0xFFEA580C),
+                      bold: true,
+                    ),
+                    if (items.isNotEmpty) ...[
+                      const Divider(),
+                      const Text(
+                        'PRODUCT DETAILS',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0284C7),
+                        ),
+                      ),
+                      ...items.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Text(
+                            '${item['product_name']}  x ${item['quantity']} '
+                            '= Rs. ${item['total']}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (payments.length > 1) ...[
+                      const Divider(),
+                      const Text(
+                        'PAYMENT HISTORY',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0284C7),
+                        ),
+                      ),
+                      ...payments.map((payment) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Text(
+                              '#${payment['id']} | ${payment['payment_date']} | '
+                              'Rs. ${payment['amount']} | '
+                              '${payment['payment_method'] ?? '-'}'
+                              '${(payment['payment_reference'] ?? '').toString().trim().isEmpty ? '' : ' | Ref: ${payment['payment_reference']}'}',
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          )),
+                    ],
+                    if (cleanNotes.isNotEmpty) ...[
+                      const Divider(),
+                      Text('Notes: $cleanNotes',
+                          style: const TextStyle(fontSize: 11)),
+                    ],
+                    const Divider(color: Color(0xFF38BDF8)),
+                    const Text(
+                      'Thank you for your business!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 5,
+              runSpacing: 4,
+              children: [
+                TextButton(
+                  onPressed: () => _printPaymentSlip(58),
+                  child: const Text('Print 58mm'),
+                ),
+                TextButton(
+                  onPressed: () => _printPaymentSlip(80),
+                  child: const Text('Print 80mm'),
+                ),
+                TextButton(
+                  onPressed: _downloadPaymentSlipPdf,
+                  child: const Text('Export PDF'),
+                ),
+                TextButton(
+                  onPressed: _sharePaymentSlipPdf,
+                  child: const Text('Share PDF'),
+                ),
+              ],
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final profile = ownerBusinessProfile ?? <String, dynamic>{};
+    final latestPayment = payments.isEmpty ? null : payments.last;
+    final received = _dbNumber(sale['paid']);
+    final remaining = _dbNumber(sale['remaining']);
+    final reference =
+        (latestPayment?['payment_reference'] ?? sale['reference_number'] ?? '')
+            .toString()
+            .trim();
+    final method = (latestPayment?['payment_method'] ?? 'Udhaar').toString();
+    final notes = (sale['notes'] ?? '').toString().trim();
+
+    Widget invoiceLine(String label, String value,
+        {Color? valueColor, bool bold = false, double fontSize = 12}) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(fontSize: fontSize, color: Colors.black87)),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+                  color: valueColor ?? Colors.black87,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(paymentSlip ? 'Payment Slip' : 'Sale Invoice'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Invoice: ${sale['bill_number']}'),
-              Text('Date: ${sale['sale_date']}'),
-              Text('Customer: ${sale['customer_name'] ?? 'Walk-in Customer'}'),
-              const Divider(),
-              if (!paymentSlip) ...[
-                ...items.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      '${item['product_name']} | ${item['quantity']} '
-                      '${item['unit']} x Rs. ${item['price']} = Rs. ${item['total']}',
-                    ),
-                  ),
-                ),
-                const Divider(),
-                Text('Subtotal: Rs. ${sale['subtotal']}'),
-                Text('Discount: Rs. ${sale['discount']}'),
-                Text('Tax: Rs. ${sale['tax']}'),
-                Text('Delivery Charges: Rs. ${sale['delivery_charge'] ?? 0}'),
-                Text('Other Charges: Rs. ${sale['other_charges'] ?? 0}'),
-                Text('Grand Total: Rs. ${sale['total']}'),
-              ] else ...[
-                const Text('Receipt / Payment History'),
-                if (payments.isEmpty)
-                  const Text(
-                    'No payment received yet. This invoice is on Udhaar.',
-                  )
-                else
-                  ...payments.map(
-                    (payment) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Text(
-                        'Receipt #${payment['id']} | ${payment['payment_date']}\n'
-                        'Received: Rs. ${payment['amount']}\n'
-                        'Method: ${payment['payment_method'] ?? '-'}',
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        title: const Center(
+          child: Text(
+            'SALE INVOICE',
+            style: TextStyle(
+              color: Color(0xFF0284C7),
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(
+            child: Container(
+              width: double.maxFinite,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFF38BDF8), width: 1.2),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((profile['business_name'] ?? '')
+                      .toString()
+                      .trim()
+                      .isNotEmpty)
+                    Text(
+                      profile['business_name'].toString(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0369A1),
                       ),
                     ),
+                  if ((profile['business_kind'] ?? '')
+                      .toString()
+                      .trim()
+                      .isNotEmpty)
+                    Text(
+                      profile['business_kind'].toString(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  if ((profile['address'] ?? '').toString().trim().isNotEmpty)
+                    Text(
+                      profile['address'].toString(),
+                      textAlign: TextAlign.center,
+                      style:
+                          const TextStyle(fontSize: 10, color: Colors.black54),
+                    ),
+                  if ((profile['mobile'] ?? '').toString().trim().isNotEmpty)
+                    Text(
+                      profile['mobile'].toString(),
+                      textAlign: TextAlign.center,
+                      style:
+                          const TextStyle(fontSize: 10, color: Colors.black54),
+                    ),
+                  const Divider(color: Color(0xFF38BDF8), height: 18),
+                  const Text(
+                    'INVOICE DETAILS',
+                    style: TextStyle(
+                      color: Color(0xFF0284C7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                const Divider(),
-                Text('Bill Total: Rs. ${sale['total']}'),
-                Text('Total Received: Rs. ${sale['paid']}'),
-              ],
-              Text('Remaining: Rs. ${sale['remaining']}'),
-              if (sale['reference_number'] != null)
-                Text('Reference: ${sale['reference_number']}'),
-              if (sale['notes'] != null && sale['notes'].toString().isNotEmpty)
-                Text('Notes: ${sale['notes']}'),
-            ],
+                  invoiceLine('Invoice Number',
+                      (sale['bill_number'] ?? '-').toString()),
+                  invoiceLine('Date', (sale['sale_date'] ?? '-').toString()),
+                  invoiceLine('Customer',
+                      (sale['customer_name'] ?? 'Walk-in Customer').toString()),
+                  const Divider(),
+                  const Text(
+                    'PRODUCT DETAILS',
+                    style: TextStyle(
+                      color: Color(0xFF0284C7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                    color: const Color(0xFFEFF6FF),
+                    child: const Row(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: Text('Product',
+                              style: TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.bold)),
+                        ),
+                        SizedBox(
+                          width: 38,
+                          child: Text('Qty',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.bold)),
+                        ),
+                        SizedBox(
+                          width: 76,
+                          child: Text('Total',
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...items.map((item) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 6, horizontal: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    (item['product_name'] ?? '-').toString(),
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    'Rs. ${item['price']} / ${item['unit'] ?? ''}',
+                                    style: const TextStyle(
+                                        fontSize: 9, color: Colors.black54),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(
+                              width: 38,
+                              child: Text(
+                                (item['quantity'] ?? '-').toString(),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 76,
+                              child: Text(
+                                'Rs. ${item['total'] ?? 0}',
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                    fontSize: 10, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )),
+                  const Divider(color: Color(0xFFBAE6FD)),
+                  invoiceLine('Subtotal', 'Rs. ${sale['subtotal'] ?? 0}'),
+                  invoiceLine('Discount', 'Rs. ${sale['discount'] ?? 0}'),
+                  invoiceLine('Tax', 'Rs. ${sale['tax'] ?? 0}'),
+                  invoiceLine('Delivery Charges',
+                      'Rs. ${sale['delivery_charge'] ?? 0}'),
+                  invoiceLine(
+                      'Other Charges', 'Rs. ${sale['other_charges'] ?? 0}'),
+                  const Divider(color: Color(0xFF38BDF8)),
+                  invoiceLine(
+                    'GRAND TOTAL',
+                    'Rs. ${sale['total'] ?? 0}',
+                    valueColor: const Color(0xFF0369A1),
+                    bold: true,
+                    fontSize: 15,
+                  ),
+                  invoiceLine(
+                    'Payment Received',
+                    'Rs. ${received.toStringAsFixed(2)}',
+                    valueColor: const Color(0xFF16A34A),
+                    bold: true,
+                  ),
+                  invoiceLine(
+                    'REMAINING BALANCE',
+                    'Rs. ${remaining.toStringAsFixed(2)}',
+                    valueColor: const Color(0xFFEA580C),
+                    bold: true,
+                  ),
+                  const Divider(),
+                  invoiceLine('Payment Method', method),
+                  if (reference.isNotEmpty)
+                    invoiceLine('Transaction Reference', reference),
+                  if (notes.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    const Text(
+                      'NOTES / REMARKS',
+                      style: TextStyle(
+                        color: Color(0xFF0284C7),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(notes, style: const TextStyle(fontSize: 11)),
+                  ],
+                  const Divider(color: Color(0xFF38BDF8)),
+                  const Text(
+                    'Thank You For Your Business!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF0284C7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Please visit again.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 10, color: Colors.black54),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         actions: [

@@ -8,6 +8,7 @@ class AuthFlowScreen extends StatelessWidget {
   final Future<void> Function(String email, String password) onLogin;
   final Future<String> Function({
     required String businessName,
+    required String businessKind,
     required String businessType,
     required String ownerName,
     required String email,
@@ -31,6 +32,7 @@ class AuthFlowScreen extends StatelessWidget {
           onBackToLogin: () => Navigator.pop(context),
           onCreateAccount: ({
             required String businessName,
+            required String businessKind,
             required String businessType,
             required String ownerName,
             required String email,
@@ -40,6 +42,7 @@ class AuthFlowScreen extends StatelessWidget {
           }) async {
             final recoveryCode = await onRegister(
               businessName: businessName,
+              businessKind: businessKind,
               businessType: businessType,
               ownerName: ownerName,
               email: email,

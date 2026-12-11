@@ -218,6 +218,7 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
 
   Future<String> _registerOwner({
     required String businessName,
+    required String businessKind,
     required String businessType,
     required String ownerName,
     required String email,
@@ -227,6 +228,7 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
   }) async {
     final ownerId = await AppDatabase.instance.registerOwnerAccount(
       businessName: businessName,
+      businessKind: businessKind,
       businessType: businessType,
       ownerName: ownerName,
       email: email,

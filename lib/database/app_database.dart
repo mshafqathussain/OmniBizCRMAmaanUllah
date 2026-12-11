@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 25,
+      version: 27,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -207,6 +207,9 @@ class AppDatabase {
             payment_method TEXT,
             payment_date TEXT NOT NULL,
             note TEXT,
+            payment_reference TEXT,
+            payment_email TEXT,
+            bank_name TEXT,
             FOREIGN KEY (customer_id) REFERENCES customers(id),
             FOREIGN KEY (sale_id) REFERENCES sales(id)
           )
@@ -378,6 +381,7 @@ class AppDatabase {
           CREATE TABLE IF NOT EXISTS owner_accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             business_name TEXT NOT NULL,
+            business_kind TEXT NOT NULL DEFAULT 'Shop',
             business_type TEXT NOT NULL,
             owner_name TEXT NOT NULL,
             email TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -419,6 +423,22 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 27) {
+          final columns = await db.rawQuery('PRAGMA table_info(payments)');
+          final names = columns.map((c) => c['name']).toSet();
+          if (!names.contains('payment_reference')) {
+            await db.execute(
+                'ALTER TABLE payments ADD COLUMN payment_reference TEXT');
+          }
+          if (!names.contains('payment_email')) {
+            await db
+                .execute('ALTER TABLE payments ADD COLUMN payment_email TEXT');
+          }
+          if (!names.contains('bank_name')) {
+            await db.execute('ALTER TABLE payments ADD COLUMN bank_name TEXT');
+          }
+        }
+
         if (oldVersion < 25) {
           await db.execute(
             'ALTER TABLE products ADD COLUMN mrp REAL NOT NULL DEFAULT 0',
@@ -430,6 +450,7 @@ class AppDatabase {
             CREATE TABLE IF NOT EXISTS owner_accounts (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               business_name TEXT NOT NULL,
+              business_kind TEXT NOT NULL DEFAULT 'Shop',
               business_type TEXT NOT NULL,
               owner_name TEXT NOT NULL,
               email TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -443,6 +464,19 @@ class AppDatabase {
               created_at TEXT NOT NULL
             )
           ''');
+        }
+
+        if (oldVersion < 26) {
+          final ownerColumns =
+              await db.rawQuery('PRAGMA table_info(owner_accounts)');
+          final hasBusinessKind = ownerColumns.any(
+            (column) => column['name'] == 'business_kind',
+          );
+          if (!hasBusinessKind) {
+            await db.execute(
+              "ALTER TABLE owner_accounts ADD COLUMN business_kind TEXT NOT NULL DEFAULT 'Shop'",
+            );
+          }
         }
 
         if (oldVersion < 23) {
@@ -1340,6 +1374,17 @@ class AppDatabase {
           'payment_type': 'Sale Payment',
           'payment_method': paymentMethod,
           'payment_date': now,
+          'payment_reference': referenceNumber?.trim(),
+          'payment_email': (notes ?? '')
+              .split('\n')
+              .where((line) => line.startsWith('Payment Email:'))
+              .map((line) => line.substring(14).trim())
+              .firstOrNull,
+          'bank_name': (notes ?? '')
+              .split('\n')
+              .where((line) => line.startsWith('Bank Name:'))
+              .map((line) => line.substring(10).trim())
+              .firstOrNull,
           'note': 'Initial payment for $billNumber',
         });
       }
@@ -1354,6 +1399,9 @@ class AppDatabase {
     String paymentMethod = 'Cash',
     String? note,
     DateTime? paymentDate,
+    String? referenceNumber,
+    String? paymentEmail,
+    String? bankName,
   }) async {
     if (!amount.isFinite || amount <= 0) {
       throw ArgumentError('Payment amount must be greater than zero.');
@@ -1412,6 +1460,9 @@ class AppDatabase {
           'payment_type': 'Received Payment',
           'payment_method': paymentMethod,
           'payment_date': date,
+          'payment_reference': referenceNumber?.trim(),
+          'payment_email': paymentEmail?.trim(),
+          'bank_name': bankName?.trim(),
           'note': note,
         });
       });
@@ -1732,6 +1783,17 @@ class AppDatabase {
           'payment_type': 'Sale Payment',
           'payment_method': paymentMethod,
           'payment_date': now,
+          'payment_reference': referenceNumber?.trim(),
+          'payment_email': (notes ?? '')
+              .split('\n')
+              .where((line) => line.startsWith('Payment Email:'))
+              .map((line) => line.substring(14).trim())
+              .firstOrNull,
+          'bank_name': (notes ?? '')
+              .split('\n')
+              .where((line) => line.startsWith('Bank Name:'))
+              .map((line) => line.substring(10).trim())
+              .firstOrNull,
           'note': 'Initial payment for $bill',
         };
         if (oldInitial.isEmpty) {
@@ -3191,6 +3253,7 @@ class AppDatabase {
 
   Future<int> registerOwnerAccount({
     required String businessName,
+    required String businessKind,
     required String businessType,
     required String ownerName,
     required String email,
@@ -3229,6 +3292,7 @@ class AppDatabase {
     try {
       return await db.insert('owner_accounts', {
         'business_name': businessName.trim(),
+        'business_kind': businessKind.trim(),
         'business_type': businessType.trim(),
         'owner_name': ownerName.trim(),
         'email': email.trim().toLowerCase(),
