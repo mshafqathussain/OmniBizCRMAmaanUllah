@@ -13,6 +13,7 @@ import 'screens/sales/sales_return_screen.dart';
 import 'screens/modules/module_entry_screen.dart';
 import 'screens/modules/cash_drawer_management_screen.dart';
 import 'screens/modules/ledger_accounts_screen.dart';
+import 'screens/modules/admin_staff_management_screen.dart';
 import 'screens/modules/event_management_screen.dart';
 import 'screens/modules/purchase_entry_screen.dart';
 import 'screens/customers/customer_management_screen.dart';
@@ -1231,6 +1232,13 @@ void openModule(BuildContext context, AppModule module,
 
 void openModuleByName(BuildContext context, String name,
     {Future<void> Function()? onLogout}) {
+  if (name == 'Admin & Staff Management') {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AdminStaffManagementScreen()),
+    );
+    return;
+  }
   if (name == 'Ledger & Accounts') {
     Navigator.push(
       context,

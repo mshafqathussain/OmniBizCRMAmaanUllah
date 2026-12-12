@@ -555,6 +555,10 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                         const Color(0xFFEA580C)),
                     ModuleData('Ledger & Accounts',
                         Icons.account_balance_rounded, const Color(0xFF0D9488)),
+                    ModuleData(
+                        'Admin & Staff Management',
+                        Icons.admin_panel_settings_rounded,
+                        const Color(0xFF7C3AED)),
                     ModuleData('Settings', Icons.settings_rounded,
                         const Color(0xFF64748B)),
                     ModuleData(
