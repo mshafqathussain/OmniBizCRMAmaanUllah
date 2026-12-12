@@ -342,7 +342,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                 builder: (_) => CustomerLedgerScreen(customer: c)));
             }, icon: const Icon(Icons.menu_book),
               label: const Text('Open Complete Ledger')),
-          ]))));
+          ])));
   }
 
   Widget customerList() {
