@@ -682,6 +682,103 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     );
   }
 
+  Future<void> showOperationalReport(String reportType) async {
+    final database = await db.database;
+    final now = DateTime.now().toUtc().add(const Duration(hours: 5));
+    final today = now.toIso8601String().substring(0, 10);
+    final month = today.substring(0, 7);
+    List<Map<String, Object?>> rows = [];
+    if (reportType == 'Daily Recovery Report' || reportType == 'Monthly Udhaar Report') {
+      final condition = reportType == 'Daily Recovery Report'
+        ? 'substr(payment_date,1,10) = ?'
+        : 'substr(payment_date,1,7) = ?';
+      final value = reportType == 'Daily Recovery Report' ? today : month;
+      rows = await database.rawQuery(
+        "SELECT 'Customer Recovery' AS entry_type, COALESCE(c.name,'Customer') AS account_name, "
+        "p.amount, p.payment_method, p.payment_date, p.payment_reference AS reference "
+        "FROM payments p LEFT JOIN customers c ON c.id=p.customer_id "
+        "WHERE p.customer_id IS NOT NULL AND p.payment_type LIKE '%Recovery%' AND " + condition +
+        " UNION ALL SELECT 'Supplier Payment' AS entry_type, COALESCE(s.name,'Supplier') AS account_name, "
+        "sp.amount, sp.payment_method, sp.payment_date, sp.reference_number AS reference "
+        "FROM supplier_payments sp LEFT JOIN suppliers s ON s.id=sp.supplier_id WHERE " + condition +
+        " ORDER BY payment_date DESC",
+        [value, value],
+      );
+    } else if (reportType == 'Payment Method Report') {
+      rows = await database.rawQuery(
+        "SELECT payment_method, SUM(amount) AS total_amount, COUNT(*) AS transaction_count FROM ("
+        "SELECT payment_method, amount FROM payments WHERE customer_id IS NOT NULL "
+        "UNION ALL SELECT payment_method, amount FROM supplier_payments) "
+        "GROUP BY payment_method ORDER BY total_amount DESC");
+    }
+    if (reportType == 'Outstanding Report') {
+      final customerRows = customers.where((c) =>
+        ((c['remaining_udhaar'] as num?)?.toDouble() ?? 0) > 0).toList();
+      final supplierRows = suppliers.where((s) =>
+        ((s['balance'] as num?)?.toDouble() ?? 0) > 0).toList();
+      if (!mounted) return;
+      showModalBottomSheet<void>(context: context, isScrollControlled: true,
+        builder: (ctx) => SafeArea(child: SizedBox(height: 560,
+          child: Column(children: [
+            const ListTile(title: Text('Outstanding Report',
+              style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF173F73)))),
+            Expanded(child: ListView(children: [
+              const ListTile(title: Text('Customer Receivables',
+                titleTextStyle: TextStyle(fontWeight: FontWeight.bold))),
+              ...customerRows.map((c) => ListTile(
+                title: Text(c['name']?.toString() ?? 'Customer'),
+                subtitle: Text(c['mobile']?.toString() ?? ''),
+                trailing: Text(money(c['remaining_udhaar']),
+                  style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.bold))),
+              const Divider(),
+              const ListTile(title: Text('Supplier Payables',
+                titleTextStyle: TextStyle(fontWeight: FontWeight.bold))),
+              ...supplierRows.map((supplier) => ListTile(
+                title: Text(supplier['name']?.toString() ?? 'Supplier'),
+                subtitle: Text(supplier['mobile']?.toString() ?? ''),
+                trailing: Text(money(supplier['balance']),
+                  style: const TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.bold))),
+            ])),
+          ]))),
+      );
+      return;
+    }
+    if (!mounted) return;
+    showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      builder: (ctx) => SafeArea(child: SizedBox(height: 560,
+        child: Column(children: [
+          ListTile(title: Text(reportType, style: const TextStyle(
+            fontWeight: FontWeight.bold, color: Color(0xFF173F73))),
+            subtitle: Text(reportType == 'Daily Recovery Report' ? today :
+              reportType == 'Monthly Udhaar Report' ? month : 'All recorded transactions')),
+          Expanded(child: rows.isEmpty
+            ? const Center(child: Text('No records found for this report.'))
+            : ListView.builder(itemCount: rows.length,
+              itemBuilder: (ctx, index) {
+                final row = rows[index];
+                if (reportType == 'Payment Method Report') {
+                  return ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet)),
+                    title: Text(row['payment_method']?.toString() ?? 'Other'),
+                    subtitle: Text('${row['transaction_count']} transactions'),
+                    trailing: Text(money(row['total_amount']),
+                      style: const TextStyle(fontWeight: FontWeight.bold)));
+                }
+                return ListTile(
+                  leading: Icon(row['entry_type'] == 'Customer Recovery'
+                    ? Icons.call_received : Icons.call_made,
+                    color: row['entry_type'] == 'Customer Recovery'
+                      ? const Color(0xFF16A34A) : const Color(0xFF7C3AED)),
+                  title: Text(row['account_name']?.toString() ?? 'Account'),
+                  subtitle: Text('${row['entry_type']} • ${row['payment_date']} • '
+                    '${row['payment_method'] ?? ''}'),
+                  trailing: Text(money(row['amount']),
+                    style: const TextStyle(fontWeight: FontWeight.bold)));
+              })),
+        ]))),
+    );
+  }
+
   Future<void> showUdhaarReport(String title) async {
     await loadData();
     if (!mounted) return;
@@ -1027,6 +1124,10 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               option('Supplier Payment History',Icons.history, const Color(0xFF0891B2), chooseSupplierForHistory),
               option('Customer Statement',Icons.description, const Color(0xFF2563EB), openCustomerLedgerPicker),
               option('Supplier Statement',Icons.receipt_long, const Color(0xFF9333EA), chooseSupplierForLedger),
+              option('Daily Recovery Report',Icons.today, const Color(0xFF16A34A), () => showOperationalReport('Daily Recovery Report')),
+              option('Monthly Udhaar Report',Icons.calendar_month, const Color(0xFF2563EB), () => showOperationalReport('Monthly Udhaar Report')),
+              option('Outstanding Report',Icons.pending_actions, const Color(0xFFD97706), () => showOperationalReport('Outstanding Report')),
+              option('Payment Method Report',Icons.pie_chart, const Color(0xFF7C3AED), () => showOperationalReport('Payment Method Report')),
               option('Udhaar Reports',Icons.analytics, const Color(0xFF0D9488), () => showUdhaarReport('Udhaar Reports')),
               option('Account Summary',Icons.summarize, const Color(0xFF475569), () => showUdhaarReport('Account Summary')),
             ]),
