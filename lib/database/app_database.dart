@@ -2945,12 +2945,14 @@ class AppDatabase {
     );
 
     final cashOutRows = await db.rawQuery(
+      "SELECT ("
       "SELECT COALESCE(SUM(CASE "
       "WHEN COALESCE(paid_amount, 0) > 0 THEN paid_amount "
       "WHEN LOWER(TRIM(COALESCE(payment_status, ''))) = 'paid' THEN amount "
-      "ELSE 0 END), 0) AS total "
-      "FROM expenses "
-      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash'",
+      "ELSE 0 END), 0) FROM expenses "
+      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash'"
+      ") + (SELECT COALESCE(SUM(amount),0) FROM supplier_payments "
+      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash') AS total",
     );
 
     final customerRows = await db.rawQuery(
