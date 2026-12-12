@@ -738,6 +738,88 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     ));
   }
 
+  Future<void> showCustomerPurchaseHistory(Map<String, dynamic> customer) async {
+    final id = (customer['id'] as num).toInt();
+    final items = await db.getCustomerPurchaseItems(id);
+    if (!mounted) return;
+    showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(expand: false,
+        initialChildSize: .82, maxChildSize: .96,
+        builder: (ctx, controller) => Container(
+          decoration: const BoxDecoration(color: Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          child: Column(children: [
+            ListTile(title: Text('${customer['name'] ?? 'Customer'} — Purchase History',
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF173F73))),
+              subtitle: Text('${items.length} item records')),
+            Expanded(child: items.isEmpty
+              ? const Center(child: Text('No purchase history found.'))
+              : ListView.builder(controller: controller, itemCount: items.length,
+                itemBuilder: (ctx, index) {
+                  final item = items[index];
+                  return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: ListTile(
+                      leading: const CircleAvatar(child: Icon(Icons.shopping_bag_outlined)),
+                      title: Text(item['product_name']?.toString() ?? 'Product'),
+                      subtitle: Text('${item['bill_number'] ?? ''} • ${item['sale_date'] ?? ''}\n'
+                        'Quantity: ${item['quantity']} ${item['unit'] ?? ''} • Rate: ${money(item['price'])}'),
+                      isThreeLine: true,
+                      trailing: Text(money(item['total']), style: const TextStyle(
+                        fontWeight: FontWeight.bold, color: Color(0xFF173F73))),
+                    ));
+                })),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> showNotPurchasedProducts(Map<String, dynamic> customer) async {
+    final id = (customer['id'] as num).toInt();
+    final missing = await db.getCustomerNotPurchasedProducts(id);
+    if (!mounted) return;
+    showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(expand: false,
+        initialChildSize: .78, maxChildSize: .94,
+        builder: (ctx, controller) => Container(
+          decoration: const BoxDecoration(color: Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          child: Column(children: [
+            ListTile(title: Text('${customer['name'] ?? 'Customer'} — Not Purchased Items',
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF173F73))),
+              subtitle: Text('${missing.length} active catalogue products not purchased')),
+            Expanded(child: missing.isEmpty
+              ? const Center(child: Text('No active products remain outside this customer’s purchase history.'))
+              : ListView.builder(controller: controller, itemCount: missing.length,
+                itemBuilder: (ctx, index) {
+                  final product = missing[index];
+                  return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: ListTile(
+                      leading: const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
+                      title: Text(product['name']?.toString() ?? 'Product'),
+                      subtitle: Text(product['category']?.toString() ?? 'Uncategorised'),
+                      trailing: Text(money(product['sale_price']), style: const TextStyle(
+                        fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                    ));
+                })),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> openCustomerPurchasePicker() async {
+    final c = await chooseCustomerAccount();
+    if (c != null && mounted) await showCustomerPurchaseHistory(c);
+  }
+
+  Future<void> openNotPurchasedPicker() async {
+    final c = await chooseCustomerAccount();
+    if (c != null && mounted) await showNotPurchasedProducts(c);
+  }
+
   Future<void> showCustomerDetails(Map<String, dynamic> c) async {
     final id = (c['id'] as num).toInt();
     final purchases = await db.getCustomerPurchaseItems(id);
@@ -940,8 +1022,8 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               option('Overdue Accounts',Icons.warning_amber, const Color(0xFFDC2626), () { setState(() => customerFilter = 'Overdue'); tabs.animateTo(0); }),
               option('Upcoming Recovery',Icons.event_available, const Color(0xFF7C3AED), () { setState(() => customerFilter = 'Upcoming'); tabs.animateTo(0); }),
               option('Birthday & Events',Icons.cake, const Color(0xFFDB2777), showBirthdayEvents),
-              option('Purchase History',Icons.shopping_bag, const Color(0xFF0891B2), openCustomerDetailsPicker),
-              option('Not Purchased Items',Icons.inventory_2_outlined, const Color(0xFF7C3AED), openCustomerDetailsPicker),
+              option('Purchase History',Icons.shopping_bag, const Color(0xFF0891B2), openCustomerPurchasePicker),
+              option('Not Purchased Items',Icons.inventory_2_outlined, const Color(0xFF7C3AED), openNotPurchasedPicker),
               option('Supplier List',Icons.local_shipping, const Color(0xFF9333EA), () => tabs.animateTo(1)),
               option('Make Supplier Payment',Icons.payments, const Color(0xFF16A34A), chooseSupplierForPayment),
               option('Supplier Ledger',Icons.account_balance, const Color(0xFF7C3AED), chooseSupplierForLedger),
