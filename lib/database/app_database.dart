@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 27,
+      version: 29,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -71,8 +71,10 @@ class AppDatabase {
             additional_contact TEXT,
             opening_balance REAL NOT NULL DEFAULT 0,
             notes TEXT,
-            created_at TEXT NOT NULL
-        )
+            created_at TEXT NOT NULL,
+            birthday TEXT,
+            udhaar_due_date TEXT
+          )
         ''');
 
         batch.execute('''
@@ -154,7 +156,8 @@ class AppDatabase {
             status TEXT NOT NULL DEFAULT 'Active',
             notes TEXT,
             photo_path TEXT,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            udhaar_due_date TEXT
           )
         ''');
 
@@ -215,6 +218,19 @@ class AppDatabase {
           )
         ''');
 
+        batch.execute('''
+          CREATE TABLE supplier_payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            supplier_id INTEGER NOT NULL,
+            amount REAL NOT NULL,
+            payment_method TEXT NOT NULL,
+            payment_date TEXT NOT NULL,
+            reference_number TEXT,
+            note TEXT,
+            FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+          )
+        ''');
+        
         batch.execute('''
           CREATE TABLE expenses (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -423,6 +439,46 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 29) {
+          final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
+          final customerNames = customerColumns.map((c) => c['name']).toSet();
+          if (!customerNames.contains('udhaar_due_date')) {
+            await db.execute('ALTER TABLE customers ADD COLUMN udhaar_due_date TEXT');
+          }
+          final supplierColumns = await db.rawQuery('PRAGMA table_info(suppliers)');
+          final supplierNames = supplierColumns.map((c) => c['name']).toSet();
+          if (!supplierNames.contains('udhaar_due_date')) {
+            await db.execute('ALTER TABLE suppliers ADD COLUMN udhaar_due_date TEXT');
+          }
+        }
+
+        if (oldVersion < 28) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS supplier_payments (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              supplier_id INTEGER NOT NULL,
+              amount REAL NOT NULL,
+              payment_method TEXT NOT NULL,
+              payment_date TEXT NOT NULL,
+              reference_number TEXT,
+              note TEXT,
+              FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+            )
+          ''');
+          await db.execute('''
+            INSERT INTO supplier_payments
+              (supplier_id, amount, payment_method, payment_date, reference_number, note)
+            SELECT supplier_id, paid, 'Historical Purchase Payment',
+              purchase_date, reference_number, 'Migrated from existing purchase record'
+            FROM purchases WHERE paid > 0
+          ''');
+          final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
+          final customerNames = customerColumns.map((c) => c['name']).toSet();
+          if (!customerNames.contains('birthday')) {
+            await db.execute('ALTER TABLE customers ADD COLUMN birthday TEXT');
+          }
+        }
+
         if (oldVersion < 27) {
           final columns = await db.rawQuery('PRAGMA table_info(payments)');
           final names = columns.map((c) => c['name']).toSet();
@@ -992,6 +1048,7 @@ class AppDatabase {
     String? additionalContact,
     double openingBalance = 0,
     String? notes,
+    String? birthday,
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
@@ -1012,6 +1069,7 @@ class AppDatabase {
       'additional_contact': additionalContact?.trim(),
       'opening_balance': openingBalance,
       'notes': notes?.trim(),
+      'birthday': birthday?.trim(),
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -1041,6 +1099,7 @@ class AppDatabase {
     String? additionalContact,
     double openingBalance = 0,
     String? notes,
+    String? birthday,
   }) async {
     final cleanName = name.trim();
     if (id <= 0 || cleanName.isEmpty) {
@@ -1064,6 +1123,7 @@ class AppDatabase {
         'additional_contact': additionalContact?.trim(),
         'opening_balance': openingBalance,
         'notes': notes?.trim(),
+        'birthday': birthday?.trim(),
       },
       where: 'id = ?',
       whereArgs: [id],
@@ -2653,6 +2713,16 @@ class AppDatabase {
         'reference_number': referenceNumber.trim(),
         'notes': notes.trim(),
       });
+      if (paid > 0) {
+        await txn.insert('supplier_payments', {
+          'supplier_id': supplierId,
+          'amount': paid,
+          'payment_method': 'Not specified (Purchase Entry)',
+          'payment_date': _financialDateTime(),
+          'reference_number': referenceNumber.trim(),
+          'note': 'Initial payment recorded with purchase ' + number,
+        });
+      }
 
       for (final item in items) {
         final quantity = (item['quantity'] as num).toDouble();
@@ -2700,6 +2770,266 @@ class AppDatabase {
     return db.query('purchases', orderBy: 'id DESC');
   }
 
+  String _financialDateTime() =>
+      DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+
+  Future<int> recordCustomerUdhaarPayment({
+    required int customerId,
+    required double amount,
+    required String paymentMethod,
+    String? referenceNumber,
+    String? note,
+  }) async {
+    if (customerId <= 0 || !amount.isFinite || amount <= 0 ||
+        paymentMethod.trim().isEmpty) {
+      throw ArgumentError('Valid customer, amount and payment method required.');
+    }
+    final db = await database;
+    return db.transaction((txn) async {
+      final customer = await txn.query('customers',
+          where: 'id = ?', whereArgs: [customerId], limit: 1);
+      if (customer.isEmpty) throw StateError('Customer not found.');
+      final sales = await txn.query('sales',
+          columns: ['id', 'total', 'paid', 'remaining'],
+          where: 'customer_id = ? AND remaining > 0',
+          whereArgs: [customerId], orderBy: 'sale_date ASC, id ASC');
+      var left = amount;
+      var firstPaymentId = 0;
+      for (final sale in sales) {
+        if (left <= 0) break;
+        final remaining = (sale['remaining'] as num?)?.toDouble() ?? 0;
+        final paidNow = math.min(left, remaining).toDouble();
+        final newPaid = ((sale['paid'] as num?)?.toDouble() ?? 0) + paidNow;
+        final newRemaining = remaining - paidNow;
+        await txn.update('sales', {
+          'paid': newPaid,
+          'remaining': newRemaining,
+          'payment_status': newRemaining <= 0 ? 'Paid' : 'Partial',
+        }, where: 'id = ?', whereArgs: [sale['id']]);
+        final id = await txn.insert('payments', {
+          'customer_id': customerId,
+          'sale_id': sale['id'],
+          'amount': paidNow,
+          'payment_type': 'Udhaar Recovery',
+          'payment_method': paymentMethod.trim(),
+          'payment_date': _financialDateTime(),
+          'note': note?.trim(),
+          'payment_reference': referenceNumber?.trim(),
+        });
+        if (firstPaymentId == 0) firstPaymentId = id;
+        left -= paidNow;
+      }
+      if (left > 0) {
+        final id = await txn.insert('payments', {
+          'customer_id': customerId,
+          'sale_id': null,
+          'amount': left,
+          'payment_type': 'Opening Balance Recovery / Advance',
+          'payment_method': paymentMethod.trim(),
+          'payment_date': _financialDateTime(),
+          'note': note?.trim(),
+          'payment_reference': referenceNumber?.trim(),
+        });
+        if (firstPaymentId == 0) firstPaymentId = id;
+      }
+      return firstPaymentId;
+    });
+  }
+
+  Future<int> recordSupplierUdhaarPayment({
+    required int supplierId,
+    required double amount,
+    required String paymentMethod,
+    String? referenceNumber,
+    String? note,
+  }) async {
+    if (supplierId <= 0 || !amount.isFinite || amount <= 0 ||
+        paymentMethod.trim().isEmpty) {
+      throw ArgumentError('Valid supplier, amount and payment method required.');
+    }
+    final db = await database;
+    return db.transaction((txn) async {
+      final suppliers = await txn.query('suppliers',
+          where: 'id = ?', whereArgs: [supplierId], limit: 1);
+      if (suppliers.isEmpty) throw StateError('Supplier not found.');
+      final balance = (suppliers.first['balance'] as num?)?.toDouble() ?? 0;
+      if (amount > balance + 0.000001) {
+        throw ArgumentError('Payment cannot exceed the supplier outstanding balance.');
+      }
+      var left = amount;
+      final purchases = await txn.query('purchases',
+          columns: ['id', 'paid', 'remaining'],
+          where: 'supplier_id = ? AND remaining > 0',
+          whereArgs: [supplierId], orderBy: 'purchase_date ASC, id ASC');
+      for (final purchase in purchases) {
+        if (left <= 0) break;
+        final remaining = (purchase['remaining'] as num?)?.toDouble() ?? 0;
+        final paidNow = math.min(left, remaining).toDouble();
+        await txn.update('purchases', {
+          'paid': ((purchase['paid'] as num?)?.toDouble() ?? 0) + paidNow,
+          'remaining': remaining - paidNow,
+        }, where: 'id = ?', whereArgs: [purchase['id']]);
+        left -= paidNow;
+      }
+      await txn.update('suppliers', {'balance': math.max(0, balance - amount)},
+          where: 'id = ?', whereArgs: [supplierId]);
+      return txn.insert('supplier_payments', {
+        'supplier_id': supplierId,
+        'amount': amount,
+        'payment_method': paymentMethod.trim(),
+        'payment_date': _financialDateTime(),
+        'reference_number': referenceNumber?.trim(),
+        'note': note?.trim(),
+      });
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerUdhaarAccounts({
+    String query = '',
+    int limit = 10,
+    int offset = 0,
+  }) async {
+    final db = await database;
+    final q = query.trim();
+    return db.rawQuery(
+      "SELECT c.*, "
+      "COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) AS total_udhaar, "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0) AS total_recovered, "
+      "MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0)) AS remaining_udhaar "
+      "FROM customers c "
+      "WHERE (? = '' OR c.name LIKE ? OR c.mobile LIKE ?) "
+      "ORDER BY remaining_udhaar DESC, c.name COLLATE NOCASE ASC LIMIT ? OFFSET ?",
+      [q, '%$q%', '%$q%', limit, offset],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerPurchaseItems(int customerId) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT s.sale_date, s.bill_number, si.product_name, si.quantity, "
+      "si.unit, si.price, si.total FROM sales s "
+      "JOIN sale_items si ON si.sale_id=s.id "
+      "WHERE s.customer_id=? ORDER BY s.sale_date DESC, s.id DESC, si.id ASC",
+      [customerId],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerPurchaseSummary(int customerId) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT si.product_id, si.product_name, si.unit, "
+      "SUM(si.quantity) AS total_quantity, SUM(si.total) AS total_spent, "
+      "MAX(s.sale_date) AS last_purchase_date "
+      "FROM sales s JOIN sale_items si ON si.sale_id=s.id "
+      "WHERE s.customer_id=? "
+      "GROUP BY si.product_id, si.product_name, si.unit "
+      "ORDER BY total_quantity DESC, si.product_name COLLATE NOCASE ASC",
+      [customerId],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerNotPurchasedProducts(int customerId) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT p.id, p.name, p.category, p.sale_price FROM products p "
+      "WHERE p.status='Active' AND NOT EXISTS ("
+      "SELECT 1 FROM sales s JOIN sale_items si ON si.sale_id=s.id "
+      "WHERE s.customer_id=? AND si.product_id=p.id) "
+      "ORDER BY p.name COLLATE NOCASE ASC",
+      [customerId],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getAllCustomerPaymentHistory({int limit = 200}) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT p.*, c.name AS customer_name, c.mobile AS customer_mobile "
+      "FROM payments p LEFT JOIN customers c ON c.id=p.customer_id "
+      "WHERE p.customer_id IS NOT NULL ORDER BY p.payment_date DESC, p.id DESC LIMIT ?",
+      [limit],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerPaymentHistory(int customerId) async {
+    final db = await database;
+    return db.query('payments',
+      where: 'customer_id = ?', whereArgs: [customerId],
+      orderBy: 'payment_date DESC, id DESC');
+  }
+
+  Future<List<Map<String, dynamic>>> getSupplierPaymentHistory(int supplierId) async {
+    final db = await database;
+    return db.query('supplier_payments',
+        where: 'supplier_id = ?', whereArgs: [supplierId],
+        orderBy: 'payment_date DESC, id DESC');
+  }
+
+  Future<void> setCustomerUdhaarDueDate(int customerId, String? dueDate) async {
+    final db = await database;
+    await db.update('customers', {'udhaar_due_date': dueDate},
+        where: 'id = ?', whereArgs: [customerId]);
+  }
+
+  Future<void> setSupplierUdhaarDueDate(int supplierId, String? dueDate) async {
+    final db = await database;
+    await db.update('suppliers', {'udhaar_due_date': dueDate},
+        where: 'id = ?', whereArgs: [supplierId]);
+  }
+
+  Future<Map<String, double>> getUdhaarOverview() async {
+    final db = await database;
+    final customer = await db.rawQuery(
+      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+      "FROM customers c");
+    final given = await db.rawQuery(
+      "SELECT COALESCE(SUM(COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0)),0) AS total "
+      "FROM customers c");
+    final recovered = await db.rawQuery(
+      "SELECT COALESCE(SUM(amount),0) AS total FROM payments "
+      "WHERE customer_id IS NOT NULL");
+    final supplier = await db.rawQuery(
+      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers WHERE balance > 0");
+    final supplierPaid = await db.rawQuery(
+      "SELECT COALESCE(SUM(amount),0) AS total FROM supplier_payments");
+    final today = DateTime.now().toUtc().add(const Duration(hours: 5))
+        .toIso8601String().substring(0, 10);
+    final customerOverdue = await db.rawQuery(
+      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+      "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date < ?", [today]);
+    final customerUpcoming = await db.rawQuery(
+      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+      "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date >= ?", [today]);
+    final supplierOverdue = await db.rawQuery(
+      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
+      "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date < ?", [today]);
+    final supplierUpcoming = await db.rawQuery(
+      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
+      "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date >= ?", [today]);
+    double v(List<Map<String, Object?>> rows) =>
+        (rows.first['total'] as num?)?.toDouble() ?? 0;
+    return {
+      'customerGiven': v(given),
+      'customerRecovered': v(recovered),
+      'customerRemaining': v(customer),
+      'supplierPayable': v(supplier),
+      'supplierPaid': v(supplierPaid),
+      'customerOverdue': v(customerOverdue),
+      'customerUpcoming': v(customerUpcoming),
+      'supplierOverdue': v(supplierOverdue),
+      'supplierUpcoming': v(supplierUpcoming),
+    };
+  }
+
   Future<Map<String, double>> getLedgerFinancialOverview() async {
     final db = await database;
 
@@ -2709,12 +3039,14 @@ class AppDatabase {
     );
 
     final cashOutRows = await db.rawQuery(
+      "SELECT ("
       "SELECT COALESCE(SUM(CASE "
       "WHEN COALESCE(paid_amount, 0) > 0 THEN paid_amount "
       "WHEN LOWER(TRIM(COALESCE(payment_status, ''))) = 'paid' THEN amount "
-      "ELSE 0 END), 0) AS total "
-      "FROM expenses "
-      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash'",
+      "ELSE 0 END), 0) FROM expenses "
+      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash'"
+      ") + (SELECT COALESCE(SUM(amount),0) FROM supplier_payments "
+      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash') AS total",
     );
 
     final customerRows = await db.rawQuery(

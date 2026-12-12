@@ -42,6 +42,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
   Map<String, dynamic> allSummary = {};
   Map<String, dynamic> todaySummary = {};
   Map<String, double> ledgerFinancialOverview = {};
+  Map<String, double> udhaarOverview = {};
   List<Map<String, dynamic>> bills = [];
   bool loading = true;
   bool historyLoading = true;
@@ -93,11 +94,13 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
       final today =
           await AppDatabase.instance.getDashboardSummary(period: 'Today');
       final ledger = await AppDatabase.instance.getLedgerFinancialOverview();
+      final udhaar = await AppDatabase.instance.getUdhaarOverview();
       if (!mounted) return;
       setState(() {
         allSummary = all;
         todaySummary = today;
         ledgerFinancialOverview = ledger;
+        udhaarOverview = udhaar;
         loading = false;
       });
       await loadBills();
@@ -478,6 +481,62 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                 Icons.scale_outlined,
                                 const Color(0xFF0D9488),
                                 const Color(0xFFF0FDFA)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'CUSTOMER & SUPPLIER UDHAAR OVERVIEW',
+                            style: TextStyle(color: navy, fontSize: 12,
+                              fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 1.8,
+                          children: [
+                            metric('Total Udhaar Given',
+                              money(udhaarOverview['customerGiven']),
+                              Icons.handshake, const Color(0xFF2563EB),
+                              const Color(0xFFEFF6FF)),
+                            metric('Udhaar Recovered',
+                              money(udhaarOverview['customerRecovered']),
+                              Icons.payments, const Color(0xFF16A34A),
+                              const Color(0xFFF0FDF4)),
+                            metric('Remaining Udhaar',
+                              money(udhaarOverview['customerRemaining']),
+                              Icons.hourglass_bottom, const Color(0xFFD97706),
+                              const Color(0xFFFFFBEB)),
+                            metric('Supplier Payable',
+                              money(udhaarOverview['supplierPayable']),
+                              Icons.local_shipping, const Color(0xFF9333EA),
+                              const Color(0xFFF5F3FF)),
+                            metric('Supplier Payments Made',
+                              money(udhaarOverview['supplierPaid']),
+                              Icons.account_balance_wallet, const Color(0xFF0891B2),
+                              const Color(0xFFECFEFF)),
+                            metric('Customer Overdue',
+                              money(udhaarOverview['customerOverdue']),
+                              Icons.warning_amber, const Color(0xFFDC2626),
+                              const Color(0xFFFEF2F2)),
+                            metric('Upcoming Recovery',
+                              money(udhaarOverview['customerUpcoming']),
+                              Icons.event_available, const Color(0xFF7C3AED),
+                              const Color(0xFFF5F3FF)),
+                            metric('Supplier Overdue',
+                              money(udhaarOverview['supplierOverdue']),
+                              Icons.schedule, const Color(0xFFDC2626),
+                              const Color(0xFFFEF2F2)),
+                            metric('Upcoming Supplier Payment',
+                              money(udhaarOverview['supplierUpcoming']),
+                              Icons.calendar_month, const Color(0xFF0891B2),
+                              const Color(0xFFECFEFF)),
                           ],
                         ),
                       ],
