@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../../database/app_database.dart';
 import '../customers/customer_ledger_screen.dart';
 
@@ -655,6 +657,13 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               subtitle: Text((p['payment_date']?.toString() ?? '') + ' • ' +
                 (p['payment_method']?.toString() ?? '')))),
             const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton.icon(onPressed: () => exportSupplierStatement(supplier, print: false),
+                icon: const Icon(Icons.picture_as_pdf), label: const Text('Export PDF')),
+              OutlinedButton.icon(onPressed: () => exportSupplierStatement(supplier, print: true),
+                icon: const Icon(Icons.print), label: const Text('Print Statement')),
+            ]),
+            const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: ((supplier['balance'] as num?)?.toDouble() ?? 0) <= 0 ? null : () {
                 Navigator.pop(ctx);
@@ -929,6 +938,117 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     if (c != null && mounted) await showNotPurchasedProducts(c);
   }
 
+  Future<void> _shareOrPrintStatement({
+    required String title,
+    required List<List<String>> rows,
+    required bool print,
+  }) async {
+    try {
+      final document = pw.Document();
+      document.addPage(pw.MultiPage(
+        build: (context) => [
+          pw.Header(level: 0, child: pw.Text(title)),
+          pw.Text('Generated: ${DateTime.now().toUtc().add(const Duration(hours: 5)).toString()} (Pakistan Time)'),
+          pw.SizedBox(height: 12),
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColor.fromInt(0xFFCBD5E1)),
+            columnWidths: {
+              0: const pw.FlexColumnWidth(1.2),
+              1: const pw.FlexColumnWidth(1.4),
+              2: const pw.FlexColumnWidth(1.2),
+              3: const pw.FlexColumnWidth(1.5),
+              4: const pw.FlexColumnWidth(1.1),
+            },
+            children: rows.map((row) => pw.TableRow(
+              decoration: rows.indexOf(row) == 0
+                ? const pw.BoxDecoration(color: PdfColor.fromInt(0xFFE2E8F0))
+                : null,
+              children: row.map((cell) => pw.Padding(
+                padding: const pw.EdgeInsets.all(5),
+                child: pw.Text(cell, style: pw.TextStyle(
+                  fontSize: 8,
+                  fontWeight: rows.indexOf(row) == 0 ? pw.FontWeight.bold : pw.FontWeight.normal,
+                )),
+              )).toList(),
+            )).toList(),
+          ),
+        ],
+      ));
+      final bytes = await document.save();
+      final fileName = '${title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}.pdf';
+      if (print) {
+        await Printing.layoutPdf(onLayout: (_) async => bytes);
+      } else {
+        await Printing.sharePdf(bytes: bytes, filename: fileName);
+      }
+    } catch (e) {
+      message('Statement could not be generated: ' + e.toString());
+    }
+  }
+
+  Future<void> exportCustomerStatement(
+    Map<String, dynamic> customer, {required bool print}) async {
+    final id = (customer['id'] as num).toInt();
+    final results = await Future.wait([
+      db.getCustomerPurchaseItems(id),
+      db.getCustomerPaymentHistory(id),
+    ]);
+    final purchases = results[0] as List<Map<String, dynamic>>;
+    final payments = results[1] as List<Map<String, dynamic>>;
+    final rows = <List<String>>[
+      ['Type', 'Date / Bill', 'Method / Product', 'Reference / Qty', 'Amount'],
+      ...purchases.map((p) => [
+        'Sale',
+        '${p['sale_date'] ?? ''} / ${p['bill_number'] ?? ''}',
+        p['product_name']?.toString() ?? '',
+        '${p['quantity'] ?? ''} ${p['unit'] ?? ''}',
+        money(p['total']),
+      ]),
+      ...payments.map((p) => [
+        'Recovery',
+        p['payment_date']?.toString() ?? '',
+        p['payment_method']?.toString() ?? '',
+        p['payment_reference']?.toString() ?? '',
+        money(p['amount']),
+      ]),
+    ];
+    await _shareOrPrintStatement(
+      title: '${customer['name'] ?? 'Customer'} — Customer Statement',
+      rows: rows, print: print);
+  }
+
+  Future<void> exportSupplierStatement(
+    Map<String, dynamic> supplier, {required bool print}) async {
+    final id = (supplier['id'] as num).toInt();
+    final results = await Future.wait([
+      db.getPurchases(),
+      db.getSupplierPaymentHistory(id),
+    ]);
+    final purchases = (results[0] as List<Map<String, dynamic>>)
+      .where((p) => (p['supplier_id'] as num?)?.toInt() == id).toList();
+    final payments = results[1] as List<Map<String, dynamic>>;
+    final rows = <List<String>>[
+      ['Type', 'Date / Bill', 'Method / Item', 'Reference / Qty', 'Amount'],
+      ...purchases.map((p) => [
+        'Purchase',
+        '${p['purchase_date'] ?? ''} / ${p['purchase_number'] ?? ''}',
+        p['supplier_name']?.toString() ?? '',
+        '',
+        money(p['total']),
+      ]),
+      ...payments.map((p) => [
+        'Payment',
+        p['payment_date']?.toString() ?? '',
+        p['payment_method']?.toString() ?? '',
+        p['reference_number']?.toString() ?? '',
+        money(p['amount']),
+      ]),
+    ];
+    await _shareOrPrintStatement(
+      title: '${supplier['name'] ?? 'Supplier'} — Supplier Statement',
+      rows: rows, print: print);
+  }
+
   Future<void> showCustomerDetails(Map<String, dynamic> c) async {
     final id = (c['id'] as num).toInt();
     final purchases = await db.getCustomerPurchaseItems(id);
@@ -987,12 +1107,17 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               title: Text(p['name']?.toString() ?? 'Product'),
               subtitle: Text(p['category']?.toString() ?? 'Uncategorised'),
               trailing: Text(money(p['sale_price'])))),
-            OutlinedButton.icon(onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.push(context, MaterialPageRoute(
-                builder: (_) => CustomerLedgerScreen(customer: c)));
-            }, icon: const Icon(Icons.menu_book),
-              label: const Text('Open Complete Ledger')),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton.icon(onPressed: () => exportCustomerStatement(c, print: false),
+                icon: const Icon(Icons.picture_as_pdf), label: const Text('Export PDF')),
+              OutlinedButton.icon(onPressed: () => exportCustomerStatement(c, print: true),
+                icon: const Icon(Icons.print), label: const Text('Print Statement')),
+              OutlinedButton.icon(onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => CustomerLedgerScreen(customer: c)));
+              }, icon: const Icon(Icons.menu_book), label: const Text('Open Complete Ledger')),
+            ]),
           ])));
   }
 
