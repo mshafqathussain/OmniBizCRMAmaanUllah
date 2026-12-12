@@ -368,55 +368,121 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
             _ownerBusinessCard(),
             const SizedBox(height: 10),
             section(
-                'Business Overview',
-                loading
-                    ? const Loader()
-                    : GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisSpacing: 9,
-                        mainAxisSpacing: 9,
-                        childAspectRatio: 1.85,
-                        children: [
-                          metric(
-                              'Total Sales',
-                              money(allSummary['sales']),
-                              Icons.trending_up,
-                              const Color(0xFF2563EB),
-                              const Color(0xFFEFF6FF)),
-                          metric(
-                              'Total Expenses',
-                              money(allSummary['expenses']),
-                              Icons.account_balance_wallet_outlined,
-                              const Color(0xFFEA580C),
-                              const Color(0xFFFFF7ED)),
-                          metric(
-                              'Net Profit',
-                              money(allSummary['profit']),
-                              Icons.analytics_outlined,
-                              const Color(0xFF16A34A),
-                              const Color(0xFFF0FDF4)),
-                          metric(
-                              'Receivables',
-                              money(allSummary['remaining']),
-                              Icons.handshake_outlined,
-                              const Color(0xFF7C3AED),
-                              const Color(0xFFF5F3FF)),
-                          metric(
-                              'Total Purchases',
-                              money(allSummary['purchases']),
-                              Icons.shopping_bag_outlined,
-                              const Color(0xFF0891B2),
-                              const Color(0xFFECFEFF)),
-                          metric(
-                              'Total Customers',
-                              '${allSummary['customers'] ?? 0}',
-                              Icons.people_outline,
-                              const Color(0xFFDB2777),
-                              const Color(0xFFFDF2F8)),
-                        ],
-                      )),
+              'Business Overview',
+              loading
+                  ? const Loader()
+                  : Column(
+                      children: [
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 9,
+                          mainAxisSpacing: 9,
+                          childAspectRatio: 1.85,
+                          children: [
+                            metric(
+                                'Total Sales',
+                                money(allSummary['sales']),
+                                Icons.trending_up,
+                                const Color(0xFF2563EB),
+                                const Color(0xFFEFF6FF)),
+                            metric(
+                                'Total Expenses',
+                                money(allSummary['expenses']),
+                                Icons.account_balance_wallet_outlined,
+                                const Color(0xFFEA580C),
+                                const Color(0xFFFFF7ED)),
+                            metric(
+                                'Net Profit',
+                                money(allSummary['profit']),
+                                Icons.analytics_outlined,
+                                const Color(0xFF16A34A),
+                                const Color(0xFFF0FDF4)),
+                            metric(
+                                'Receivables',
+                                money(allSummary['remaining']),
+                                Icons.handshake_outlined,
+                                const Color(0xFF7C3AED),
+                                const Color(0xFFF5F3FF)),
+                            metric(
+                                'Total Purchases',
+                                money(allSummary['purchases']),
+                                Icons.shopping_bag_outlined,
+                                const Color(0xFF0891B2),
+                                const Color(0xFFECFEFF)),
+                            metric(
+                                'Total Customers',
+                                '${allSummary['customers'] ?? 0}',
+                                Icons.people_outline,
+                                const Color(0xFFDB2777),
+                                const Color(0xFFFDF2F8)),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'LEDGER & ACCOUNTS — FINANCIAL OVERVIEW',
+                            style: TextStyle(
+                              color: navy,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 1.8,
+                          children: [
+                            metric(
+                                'Cash Received',
+                                money(ledgerFinancialOverview['cashReceived']),
+                                Icons.payments_outlined,
+                                const Color(0xFF16A34A),
+                                const Color(0xFFF0FDF4)),
+                            metric(
+                                'Cash Out',
+                                money(ledgerFinancialOverview['cashOut']),
+                                Icons.money_off_csred,
+                                const Color(0xFFEA580C),
+                                const Color(0xFFFFF7ED)),
+                            metric(
+                                'Customer Receivable',
+                                money(ledgerFinancialOverview[
+                                    'customerReceivable']),
+                                Icons.people_outline,
+                                const Color(0xFF7C3AED),
+                                const Color(0xFFF5F3FF)),
+                            metric(
+                                'Supplier Payable',
+                                money(
+                                    ledgerFinancialOverview['supplierPayable']),
+                                Icons.local_shipping_outlined,
+                                const Color(0xFFDB2777),
+                                const Color(0xFFFDF2F8)),
+                            metric(
+                                'Bank Balance',
+                                '—',
+                                Icons.account_balance_outlined,
+                                const Color(0xFF0284C7),
+                                const Color(0xFFEFF6FF)),
+                            metric(
+                                'Net Balance',
+                                '—',
+                                Icons.scale_outlined,
+                                const Color(0xFF0D9488),
+                                const Color(0xFFF0FDFA)),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
             const SizedBox(height: 10),
             section(
                 'Quick Actions',
@@ -487,8 +553,14 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                         const Color(0xFF2563EB)),
                     ModuleData('Expenses', Icons.receipt_long_rounded,
                         const Color(0xFFEA580C)),
+                    ModuleData('Ledger & Accounts',
+                        Icons.account_balance_rounded, const Color(0xFF0D9488)),
                     ModuleData('Settings', Icons.settings_rounded,
                         const Color(0xFF64748B)),
+                    ModuleData(
+                        'Cash & Drawer Management',
+                        Icons.account_balance_wallet_rounded,
+                        const Color(0xFF0D9488)),
                   ]
                       .map((m) => ModuleTile(
                           title: m.title,
@@ -614,307 +686,11 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                     ),
                 ])),
             const SizedBox(height: 10),
-            _ledgerAccountsSection(),
-            const SizedBox(height: 12),
           ],
         ),
       ),
     );
   }
-
-  Widget _ledgerAccountsSection() => Column(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x08000000),
-                  blurRadius: 5,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE0F2FE),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: Color(0xFF16A34A),
-                    size: 25,
-                  ),
-                ),
-                const SizedBox(width: 11),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ledger & Accounts',
-                        style: TextStyle(
-                          color: Color(0xFF173F73),
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        'Complete Financial Management',
-                        style: TextStyle(
-                          color: Colors.blueGrey,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          section(
-            'Financial Overview',
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 1.8,
-              children: [
-                metric(
-                    'Cash Received',
-                    money(ledgerFinancialOverview['cashReceived']),
-                    Icons.payments_outlined,
-                    const Color(0xFF16A34A),
-                    const Color(0xFFF0FDF4)),
-                metric(
-                    'Cash Out',
-                    money(ledgerFinancialOverview['cashOut']),
-                    Icons.money_off_csred,
-                    const Color(0xFFEA580C),
-                    const Color(0xFFFFF7ED)),
-                metric(
-                    'Customer Receivable',
-                    money(ledgerFinancialOverview['customerReceivable']),
-                    Icons.people_outline,
-                    const Color(0xFF7C3AED),
-                    const Color(0xFFF5F3FF)),
-                metric(
-                    'Supplier Payable',
-                    money(ledgerFinancialOverview['supplierPayable']),
-                    Icons.local_shipping_outlined,
-                    const Color(0xFFDB2777),
-                    const Color(0xFFFDF2F8)),
-                metric('Bank Balance', '—', Icons.account_balance_outlined,
-                    const Color(0xFF0284C7), const Color(0xFFEFF6FF)),
-                metric('Net Balance', '—', Icons.scale_outlined,
-                    const Color(0xFF0D9488), const Color(0xFFF0FDFA)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          section(
-            'Ledger Sections',
-            Column(
-              children: [
-                _ledgerGroup(
-                    '01. Cash & Money Transactions',
-                    Icons.account_balance_wallet_outlined,
-                    const Color(0xFF16A34A), [
-                  ['Cash In / Cash Received', Icons.payments],
-                  ['Cash Out', Icons.money_off],
-                  ['Other Income', Icons.trending_up],
-                  ['Other Payments', Icons.receipt],
-                  ['Cash Deposit', Icons.savings],
-                  ['Cash Withdrawal', Icons.atm],
-                  ['Cash Transfer', Icons.swap_horiz],
-                  ['Opening Balance', Icons.menu_book],
-                  ['Closing Balance', Icons.event_available],
-                ]),
-                _ledgerGroup('02. Customer Ledger & Udhaar',
-                    Icons.people_alt_outlined, const Color(0xFF7C3AED), [
-                  ['Customer Ledger', Icons.people_alt],
-                  ['Udhaar / Credit', Icons.credit_score],
-                  ['Payment Recovery', Icons.price_check],
-                  ['Partial Payments', Icons.pie_chart],
-                  ['Full Payments', Icons.paid],
-                  ['Customer Advance', Icons.request_quote],
-                  ['Previous Balance', Icons.history],
-                  ['Customer Statement', Icons.description],
-                  ['Credit Limit', Icons.speed],
-                  ['Overdue Customers', Icons.notification_important],
-                  ['Payment History', Icons.manage_search],
-                  ['Outstanding', Icons.account_balance_wallet],
-                ]),
-                _ledgerGroup('03. Supplier & Wholesaler Accounts',
-                    Icons.local_shipping_outlined, const Color(0xFFEA580C), [
-                  ['Supplier Ledger', Icons.account_circle],
-                  ['Supplier Payments', Icons.payment],
-                  ['Supplier Receivables', Icons.move_to_inbox],
-                  ['Purchase Due', Icons.shopping_cart],
-                  ['Supplier Advances', Icons.handshake],
-                  ['Supplier Refunds', Icons.assignment_return],
-                  ['Wholesaler Ledger', Icons.storefront],
-                  ['Dealer Payments', Icons.point_of_sale],
-                  ['Supplier Statements', Icons.summarize],
-                ]),
-                _ledgerGroup('04. Bank & Payment Accounts',
-                    Icons.account_balance_outlined, const Color(0xFF0284C7), [
-                  ['Bank Accounts', Icons.account_balance],
-                  ['Add Bank Account', Icons.add_card],
-                  ['Bank Deposits', Icons.account_box],
-                  ['Bank Withdrawals', Icons.outbox],
-                  ['Bank Transfer', Icons.currency_exchange],
-                  ['Bank Reconciliation', Icons.fact_check],
-                  ['Cash in Hand', Icons.wallet],
-                  ['Online Payments', Icons.online_prediction],
-                  ['Transaction Reference', Icons.tag],
-                ]),
-                _ledgerGroup('05. Sales & Itemized Transaction Details',
-                    Icons.receipt_long_outlined, const Color(0xFFDB2777), [
-                  ['Sales Transactions', Icons.receipt_long],
-                  ['Invoice Details', Icons.request_page],
-                  ['Order Details', Icons.inventory_2],
-                  ['Customer-wise Sales', Icons.groups],
-                  ['Product-wise Sales', Icons.category],
-                  ['Quantity & Rates', Icons.calculate],
-                  ['Discount Details', Icons.sell],
-                  ['Tax Details', Icons.percent],
-                  ['Paid & Remaining', Icons.donut_large],
-                  ['Total Purchases', Icons.shopping_bag],
-                  ['Returns & Refunds', Icons.keyboard_return],
-                  ['Purchase History', Icons.history_toggle_off],
-                ]),
-                _ledgerGroup('06. Reports & Analytics',
-                    Icons.analytics_outlined, const Color(0xFF0891B2), [
-                  ['Daily Ledger', Icons.today],
-                  ['Weekly Ledger', Icons.date_range],
-                  ['Monthly Ledger', Icons.calendar_month],
-                  ['Yearly Ledger', Icons.calendar_today],
-                  ['Day Book', Icons.book],
-                  ['Income Report', Icons.assessment],
-                  ['Expense Report', Icons.trending_down],
-                  ['Profit & Loss', Icons.show_chart],
-                  ['Outstanding Report', Icons.report_problem],
-                  ['Customer-wise Report', Icons.person_search],
-                  ['Supplier-wise Report', Icons.local_offer],
-                  ['Payment Method Report', Icons.credit_card],
-                  ['Transaction History', Icons.manage_history],
-                  ['Export Reports', Icons.file_download],
-                ]),
-                _ledgerGroup('07. Account Controls & Settings',
-                    Icons.settings_outlined, const Color(0xFF64748B), [
-                  ['Chart of Accounts', Icons.account_tree],
-                  ['Transaction Categories', Icons.grid_view],
-                  ['Payment Methods', Icons.price_change],
-                  ['Reference Numbers', Icons.confirmation_number],
-                  ['Attachments & Receipts', Icons.attach_file],
-                  ['Ledger Settings', Icons.tune],
-                ]),
-              ],
-            ),
-          ),
-        ],
-      );
-
-  Widget _ledgerGroup(
-    String title,
-    IconData icon,
-    Color color,
-    List<List<dynamic>> options,
-  ) {
-    const iconColors = [
-      Color(0xFF16A34A),
-      Color(0xFF0284C7),
-      Color(0xFF7C3AED),
-      Color(0xFFEA580C),
-      Color(0xFFDB2777),
-      Color(0xFF0891B2),
-      Color(0xFF0D9488),
-      Color(0xFFCA8A04),
-      Color(0xFFDC2626),
-    ];
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 10),
-          childrenPadding: const EdgeInsets.fromLTRB(7, 0, 7, 9),
-          leading: Icon(icon, color: color, size: 25),
-          title: Text(
-            title,
-            style: const TextStyle(
-              color: Color(0xFF173F73),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          children: [
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 7,
-              mainAxisSpacing: 7,
-              childAspectRatio: 1.12,
-              children: List.generate(options.length, (index) {
-                final option = options[index];
-                return _ledgerOptionTile(
-                  option[0] as String,
-                  option[1] as IconData,
-                  iconColors[index % iconColors.length],
-                );
-              }),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _ledgerOptionTile(String title, IconData icon, Color color) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 23),
-            const SizedBox(height: 5),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF334155),
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      );
 
   Widget section(String title, Widget child) => Container(
         padding: const EdgeInsets.all(12),

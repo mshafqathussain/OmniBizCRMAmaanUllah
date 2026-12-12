@@ -11,6 +11,8 @@ import 'screens/sales/new_sale_screen.dart';
 import 'screens/sales/return_approval_screen.dart';
 import 'screens/sales/sales_return_screen.dart';
 import 'screens/modules/module_entry_screen.dart';
+import 'screens/modules/cash_drawer_management_screen.dart';
+import 'screens/modules/ledger_accounts_screen.dart';
 import 'screens/modules/event_management_screen.dart';
 import 'screens/modules/purchase_entry_screen.dart';
 import 'screens/customers/customer_management_screen.dart';
@@ -423,6 +425,14 @@ class AppModule {
 }
 
 const modules = <AppModule>[
+  AppModule('Cash & Drawer Management', 'Accounts',
+      Icons.account_balance_wallet_rounded, [
+    'Cash Operator',
+    'Opening Cash',
+    'Cash Sale',
+    'Cash Received',
+    'Cash Expenses'
+  ]),
   AppModule('Dashboard', 'Home', Icons.dashboard,
       ['Business Overview', 'Today Summary', 'Quick Actions']),
   AppModule('New Sale', 'Sales', Icons.point_of_sale,
@@ -1170,6 +1180,9 @@ void openModule(BuildContext context, AppModule module,
   Widget screen;
 
   switch (module.name) {
+    case 'Cash & Drawer Management':
+      screen = const CashDrawerManagementScreen();
+      break;
     case 'Event Management':
       screen = const EventManagementScreen();
       break;
@@ -1218,6 +1231,14 @@ void openModule(BuildContext context, AppModule module,
 
 void openModuleByName(BuildContext context, String name,
     {Future<void> Function()? onLogout}) {
+  if (name == 'Ledger & Accounts') {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LedgerAccountsScreen()),
+    );
+    return;
+  }
+
   for (final module in modules) {
     if (module.name == name) {
       openModule(context, module, onLogout: onLogout);
