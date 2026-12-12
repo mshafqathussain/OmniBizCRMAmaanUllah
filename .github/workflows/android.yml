@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/udhaar-management
   workflow_dispatch:
     inputs:
       build_branch:
@@ -54,6 +55,11 @@ jobs:
 
       - name: Get Flutter dependencies
         run: flutter pub get
+
+      - name: Format and analyze Flutter code
+        run: |
+          dart format lib/database/app_database.dart lib/screens/modules/udhaar_management_screen.dart
+          flutter analyze
 
       - name: Fix image_cropper Android compile SDK
         run: |
