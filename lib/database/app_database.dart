@@ -2923,6 +2923,16 @@ class AppDatabase {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getAllCustomerPaymentHistory({int limit = 200}) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT p.*, c.name AS customer_name, c.mobile AS customer_mobile "
+      "FROM payments p LEFT JOIN customers c ON c.id=p.customer_id "
+      "WHERE p.customer_id IS NOT NULL ORDER BY p.payment_date DESC, p.id DESC LIMIT ?",
+      [limit],
+    );
+  }
+
   Future<List<Map<String, dynamic>>> getCustomerPaymentHistory(int customerId) async {
     final db = await database;
     return db.query('payments',
