@@ -2706,6 +2706,16 @@ class AppDatabase {
         'reference_number': referenceNumber.trim(),
         'notes': notes.trim(),
       });
+      if (paid > 0) {
+        await txn.insert('supplier_payments', {
+          'supplier_id': supplierId,
+          'amount': paid,
+          'payment_method': 'Not specified (Purchase Entry)',
+          'payment_date': _financialDateTime(),
+          'reference_number': referenceNumber.trim(),
+          'note': 'Initial payment recorded with purchase ' + number,
+        });
+      }
 
       for (final item in items) {
         final quantity = (item['quantity'] as num).toDouble();
