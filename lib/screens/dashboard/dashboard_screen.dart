@@ -107,7 +107,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
     } catch (e) {
       if (!mounted) return;
       setState(() => loading = false);
-      message('Dashboard data load nahi ho saka: $e');
+      message('Unable to load dashboard data: $e');
     }
   }
 
@@ -130,7 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
     } catch (e) {
       if (!mounted) return;
       setState(() => historyLoading = false);
-      message('Billing history load nahi hui: $e');
+      message('Unable to load billing history: $e');
     }
   }
 
