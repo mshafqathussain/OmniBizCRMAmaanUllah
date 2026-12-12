@@ -178,6 +178,27 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     }
   }
 
+  Future<void> showSupplierHistory(Map<String, dynamic> supplier) async {
+    final id = (supplier['id'] as num).toInt();
+    final history = await db.getSupplierPaymentHistory(id);
+    if (!mounted) return;
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text((supplier['name']?.toString() ?? 'Supplier') + ' — Payment History'),
+      content: SizedBox(width: 440, child: history.isEmpty
+        ? const Text('No supplier payments recorded yet.')
+        : ListView(shrinkWrap: true, children: history.map((p) => ListTile(
+            dense: true,
+            leading: const Icon(Icons.payments, color: Color(0xFF16A34A)),
+            title: Text(money(p['amount'])),
+            subtitle: Text((p['payment_date']?.toString() ?? '') + ' • ' +
+              (p['payment_method']?.toString() ?? '') + '\\nReference: ' +
+              (p['reference_number']?.toString() ?? '—')),
+          )).toList())),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx),
+        child: const Text('Close'))],
+    ));
+  }
+
   Future<void> showCustomerDetails(Map<String, dynamic> c) async {
     final id = (c['id'] as num).toInt();
     final purchases = await db.getCustomerPurchaseItems(id);
@@ -278,6 +299,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             subtitle: Text((s['mobile']?.toString() ?? 'No mobile') +
               '\nOutstanding: ' + money(balance)),
             isThreeLine: true,
+            onTap: () => showSupplierHistory(s),
             trailing: IconButton(icon: const Icon(Icons.payments, color: Color(0xFF16A34A)),
               onPressed: balance > 0 ? () => enterPayment(isCustomer: false,
                 id: (s['id'] as num).toInt(), name: s['name']?.toString() ?? 'Supplier',
