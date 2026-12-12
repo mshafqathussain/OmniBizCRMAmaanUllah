@@ -465,6 +465,13 @@ class AppDatabase {
               FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
             )
           ''');
+          await db.execute('''
+            INSERT INTO supplier_payments
+              (supplier_id, amount, payment_method, payment_date, reference_number, note)
+            SELECT supplier_id, paid, 'Historical Purchase Payment',
+              purchase_date, reference_number, 'Migrated from existing purchase record'
+            FROM purchases WHERE paid > 0
+          ''');
           final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
           final customerNames = customerColumns.map((c) => c['name']).toSet();
           if (!customerNames.contains('birthday')) {
