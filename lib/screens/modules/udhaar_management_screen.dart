@@ -190,6 +190,164 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     ));
   }
 
+  Future<String?> selectPaymentMethod() async {
+    const methods = <Map<String, dynamic>>[
+      {'name': 'Cash', 'group': 'Quick Payment', 'icon': Icons.payments, 'color': Color(0xFF16A34A)},
+      {'name': 'Bank Transfer', 'group': 'Pakistan', 'icon': Icons.account_balance, 'color': Color(0xFF2563EB)},
+      {'name': 'Raast', 'group': 'Pakistan', 'icon': Icons.bolt, 'color': Color(0xFF0D9488)},
+      {'name': 'JazzCash', 'group': 'Pakistan', 'icon': Icons.phone_android, 'color': Color(0xFFEA580C)},
+      {'name': 'Easypaisa', 'group': 'Pakistan', 'icon': Icons.wallet, 'color': Color(0xFF16A34A)},
+      {'name': 'SadaPay', 'group': 'Pakistan', 'icon': Icons.credit_card, 'color': Color(0xFF7C3AED)},
+      {'name': 'NayaPay', 'group': 'Pakistan', 'icon': Icons.account_balance_wallet, 'color': Color(0xFF0891B2)},
+      {'name': 'Cheque', 'group': 'Pakistan', 'icon': Icons.receipt_long, 'color': Color(0xFF64748B)},
+      {'name': 'UPI', 'group': 'India', 'icon': Icons.qr_code_2, 'color': Color(0xFF2563EB)},
+      {'name': 'Google Pay', 'group': 'India', 'icon': Icons.g_mobiledata, 'color': Color(0xFF16A34A)},
+      {'name': 'PhonePe', 'group': 'India', 'icon': Icons.phone_iphone, 'color': Color(0xFF7C3AED)},
+      {'name': 'Paytm', 'group': 'India', 'icon': Icons.account_balance_wallet, 'color': Color(0xFF0891B2)},
+      {'name': 'Zelle', 'group': 'United States', 'icon': Icons.send_to_mobile, 'color': Color(0xFF7C3AED)},
+      {'name': 'Venmo', 'group': 'United States', 'icon': Icons.wallet, 'color': Color(0xFF2563EB)},
+      {'name': 'Cash App', 'group': 'United States', 'icon': Icons.payments, 'color': Color(0xFF16A34A)},
+      {'name': 'PayPal', 'group': 'International', 'icon': Icons.public, 'color': Color(0xFF2563EB)},
+      {'name': 'Wise', 'group': 'International', 'icon': Icons.currency_exchange, 'color': Color(0xFF16A34A)},
+      {'name': 'Wire Transfer', 'group': 'International', 'icon': Icons.swap_horiz, 'color': Color(0xFF64748B)},
+      {'name': 'Debit Card', 'group': 'Cards', 'icon': Icons.credit_card, 'color': Color(0xFF2563EB)},
+      {'name': 'Credit Card', 'group': 'Cards', 'icon': Icons.credit_score, 'color': Color(0xFF7C3AED)},
+      {'name': 'Other', 'group': 'Other', 'icon': Icons.more_horiz, 'color': Color(0xFF64748B)},
+    ];
+    final searchController = TextEditingController();
+    try {
+      return await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final query = searchController.text.trim().toLowerCase();
+            final filtered = methods.where((m) =>
+              m['name'].toString().toLowerCase().contains(query) ||
+              m['group'].toString().toLowerCase().contains(query)).toList();
+            final groups = <String>[];
+            for (final item in filtered) {
+              final group = item['group'] as String;
+              if (!groups.contains(group)) groups.add(group);
+            }
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: .78,
+              minChildSize: .48,
+              maxChildSize: .94,
+              builder: (context, controller) => Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+                child: Column(children: [
+                  const SizedBox(height: 10),
+                  Container(width: 42, height: 5,
+                    decoration: BoxDecoration(color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(8))),
+                  Padding(padding: const EdgeInsets.fromLTRB(18, 16, 12, 10),
+                    child: Row(children: [
+                      const Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Select Payment Method', style: TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.bold,
+                            color: Color(0xFF173F73))),
+                          SizedBox(height: 3),
+                          Text('Choose how this payment was received or paid',
+                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                        ])),
+                      IconButton(onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close_rounded)),
+                    ])),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(controller: searchController,
+                      onChanged: (_) => setSheetState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Search payment methods',
+                        prefixIcon: const Icon(Icons.search),
+                        filled: true, fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)))))),
+                  const SizedBox(height: 10),
+                  Expanded(child: ListView(controller: controller,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    children: [
+                      if (query.isEmpty) ...[
+                        const Padding(padding: EdgeInsets.only(bottom: 8),
+                          child: Text('QUICK PAYMENT', style: TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.bold,
+                            color: Color(0xFF64748B), letterSpacing: 1))),
+                        Row(children: [
+                          Expanded(child: _paymentMethodTile(
+                            'Cash', Icons.payments, const Color(0xFF16A34A),
+                            () => Navigator.pop(sheetContext, 'Cash'))),
+                          const SizedBox(width: 8),
+                          Expanded(child: _paymentMethodTile(
+                            'Bank Transfer', Icons.account_balance, const Color(0xFF2563EB),
+                            () => Navigator.pop(sheetContext, 'Bank Transfer'))),
+                          const SizedBox(width: 8),
+                          Expanded(child: _paymentMethodTile(
+                            'Online', Icons.public, const Color(0xFF7C3AED),
+                            () => Navigator.pop(sheetContext, 'Online'))),
+                        ]),
+                        const SizedBox(height: 14),
+                      ],
+                      for (final group in groups) ...[
+                        Padding(padding: const EdgeInsets.only(top: 8, bottom: 7),
+                          child: Text(group.toUpperCase(), style: const TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.bold,
+                            color: Color(0xFF64748B), letterSpacing: 1))),
+                        GridView.count(
+                          crossAxisCount: 3, shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 8, mainAxisSpacing: 8,
+                          childAspectRatio: 1.35,
+                          children: filtered.where((m) => m['group'] == group).map((m) =>
+                            _paymentMethodTile(m['name'] as String,
+                              m['icon'] as IconData, m['color'] as Color,
+                              () => Navigator.pop(sheetContext, m['name'] as String))
+                          ).toList()),
+                      ],
+                    ])),
+                ]),
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      searchController.dispose();
+    }
+  }
+
+  Widget _paymentMethodTile(String name, IconData icon, Color color,
+      VoidCallback onTap) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(13),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(13),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(13)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 5),
+          Text(name, textAlign: TextAlign.center, maxLines: 2,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
+              color: Color(0xFF334155))),
+        ]),
+      ),
+    ),
+  );
+
   Future<void> enterPayment({
     required bool isCustomer,
     required int id,
@@ -224,11 +382,31 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                       return null;
                     }),
                   const SizedBox(height: 9),
-                  DropdownButtonFormField<String>(value: method,
-                    decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder()),
-                    items: const ['Cash','Bank Transfer','Raast','JazzCash','Easypaisa','Card','Cheque','Other']
-                      .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-                    onChanged: (v) { if (v != null) setDialog(() => method = v); }),
+                  InkWell(
+                    onTap: () async {
+                      final selected = await selectPaymentMethod();
+                      if (selected != null && ctx.mounted) {
+                        setDialog(() => method = selected);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Payment Method',
+                        border: OutlineInputBorder(),
+                        suffixIcon: Icon(Icons.keyboard_arrow_up_rounded)),
+                      child: Row(children: [
+                        const Icon(Icons.account_balance_wallet,
+                          color: Color(0xFF2563EB), size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(method,
+                          style: const TextStyle(fontWeight: FontWeight.w600))),
+                        const Text('Change', style: TextStyle(
+                          color: Color(0xFF2563EB), fontSize: 11,
+                          fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ),
                   const SizedBox(height: 9),
                   TextField(controller: reference,
                     decoration: const InputDecoration(labelText: 'Transaction ID / Reference', border: OutlineInputBorder())),
