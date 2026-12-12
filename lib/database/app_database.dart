@@ -2913,15 +2913,12 @@ class AppDatabase {
         'payment_date': _financialDateTime(),
         'reference_number': referenceNumber?.trim(),
         'note': note?.trim(),
-      });
-    });
-  }
-
-: paymentEmail?.trim(),
+        'payment_email': paymentEmail?.trim(),
         'bank_name': bankName?.trim(),
       });
     });
   }
+
 
   Future<List<Map<String, dynamic>>> getCustomerUdhaarAccounts({
     String query = '',
