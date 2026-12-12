@@ -446,6 +446,172 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     }
   }
 
+  Future<Map<String, dynamic>?> chooseCustomerAccount() async {
+    if (customers.isEmpty) { message('No customer records are available.'); return null; }
+    return showModalBottomSheet<Map<String, dynamic>>(
+      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false, initialChildSize: .72, maxChildSize: .92,
+        builder: (ctx, controller) => Container(
+          decoration: const BoxDecoration(color: Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          child: Column(children: [
+            const SizedBox(height: 12),
+            Container(width: 42, height: 5, decoration: BoxDecoration(
+              color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(8))),
+            const Padding(padding: EdgeInsets.all(16), child: Text('Select Customer Account',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF173F73)))),
+            Expanded(child: ListView.builder(controller: controller, itemCount: customers.length,
+              itemBuilder: (ctx, index) {
+                final c = customers[index];
+                final balance = (c['remaining_udhaar'] as num?)?.toDouble() ?? 0;
+                return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                    title: Text(c['name']?.toString() ?? 'Customer'),
+                    subtitle: Text(c['mobile']?.toString() ?? 'No mobile number'),
+                    trailing: Text(money(balance), style: const TextStyle(
+                      color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
+                    onTap: () => Navigator.pop(ctx, c)));
+              })),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> openCustomerDetailsPicker() async {
+    final c = await chooseCustomerAccount();
+    if (c != null && mounted) await showCustomerDetails(c);
+  }
+
+  Future<void> openCustomerLedgerPicker() async {
+    final c = await chooseCustomerAccount();
+    if (c == null || !mounted) return;
+    await Navigator.push(context, MaterialPageRoute(
+      builder: (_) => CustomerLedgerScreen(customer: c)));
+  }
+
+  Future<void> showSupplierDetails(Map<String, dynamic> supplier) async {
+    final id = (supplier['id'] as num).toInt();
+    final results = await Future.wait([db.getPurchases(), db.getSupplierPaymentHistory(id)]);
+    if (!mounted) return;
+    final purchases = (results[0] as List<Map<String, dynamic>>)
+      .where((p) => (p['supplier_id'] as num?)?.toInt() == id).toList();
+    final payments = results[1] as List<Map<String, dynamic>>;
+    final totalPurchases = purchases.fold<double>(0,
+      (sum, p) => sum + ((p['total'] as num?)?.toDouble() ?? 0));
+    final totalPaid = purchases.fold<double>(0,
+      (sum, p) => sum + ((p['paid'] as num?)?.toDouble() ?? 0));
+    showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(expand: false,
+        initialChildSize: .84, maxChildSize: .96,
+        builder: (ctx, controller) => Container(
+          decoration: const BoxDecoration(color: Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          child: ListView(controller: controller, padding: const EdgeInsets.all(16), children: [
+            Center(child: Container(width: 42, height: 5, decoration: BoxDecoration(
+              color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(8)))),
+            const SizedBox(height: 14),
+            Text(supplier['name']?.toString() ?? 'Supplier',
+              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(color: navy, fontWeight: FontWeight.bold)),
+            Text(supplier['mobile']?.toString() ?? 'No mobile number',
+              style: const TextStyle(color: Color(0xFF64748B))),
+            Text(supplier['address']?.toString() ?? 'No address saved',
+              style: const TextStyle(color: Color(0xFF64748B))),
+            const SizedBox(height: 12),
+            GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2, childAspectRatio: 2.2, crossAxisSpacing: 8, mainAxisSpacing: 8,
+              children: [
+                _supplierMetric('Purchase Total', money(totalPurchases), const Color(0xFF2563EB)),
+                _supplierMetric('Purchase Paid', money(totalPaid), const Color(0xFF16A34A)),
+                _supplierMetric('Outstanding', money(supplier['balance']), const Color(0xFFD97706)),
+                _supplierMetric('Payments Made', payments.length.toString(), const Color(0xFF7C3AED)),
+              ]),
+            const SizedBox(height: 12),
+            const Text('Purchase History', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF173F73))),
+            if (purchases.isEmpty) const ListTile(title: Text('No purchase records found.')),
+            ...purchases.map((p) => ListTile(dense: true,
+              leading: const Icon(Icons.inventory_2_outlined, color: Color(0xFF2563EB)),
+              title: Text(p['purchase_number']?.toString() ?? 'Purchase'),
+              subtitle: Text(p['purchase_date']?.toString() ?? ''),
+              trailing: Text(money(p['remaining'])))),
+            const Divider(),
+            const Text('Payment History', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF173F73))),
+            if (payments.isEmpty) const ListTile(title: Text('No supplier payments recorded.')),
+            ...payments.map((p) => ListTile(dense: true,
+              leading: const Icon(Icons.payments_outlined, color: Color(0xFF16A34A)),
+              title: Text(money(p['amount'])),
+              subtitle: Text((p['payment_date']?.toString() ?? '') + ' • ' +
+                (p['payment_method']?.toString() ?? '')))),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: (supplier['balance'] as num?)?.toDouble() == 0 ? null : () {
+                Navigator.pop(ctx);
+                enterPayment(isCustomer: false, id: id,
+                  name: supplier['name']?.toString() ?? 'Supplier',
+                  outstanding: (supplier['balance'] as num?)?.toDouble() ?? 0);
+              },
+              icon: const Icon(Icons.payments), label: const Text('Make Supplier Payment')),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _supplierMetric(String title, String value, Color color) =>
+    Container(padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(title, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
+        ]));
+
+  Future<void> showBirthdayEvents() async {
+    final list = customers.where((c) => (c['birthday']?.toString() ?? '').trim().isNotEmpty).toList();
+    if (!mounted) return;
+    showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      builder: (ctx) => SafeArea(child: SizedBox(height: 460,
+        child: Column(children: [
+          const ListTile(title: Text('Customer Birthdays & Events',
+            style: TextStyle(fontWeight: FontWeight.bold))),
+          Expanded(child: list.isEmpty
+            ? const Center(child: Text('No customer birthdays have been saved yet.'))
+            : ListView(children: list.map((c) => ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.cake_outlined)),
+                title: Text(c['name']?.toString() ?? 'Customer'),
+                subtitle: Text(c['birthday'].toString()),
+                trailing: const Icon(Icons.event_available))).toList())),
+        ]))),
+    );
+  }
+
+  Future<void> showUdhaarReport(String title) async {
+    await loadData();
+    if (!mounted) return;
+    final rows = <List<String>>[
+      ['Customer Credit Given', money(summary['customerGiven'])],
+      ['Customer Recoveries', money(summary['customerRecovered'])],
+      ['Customer Outstanding', money(summary['customerRemaining'])],
+      ['Supplier Payables', money(summary['supplierPayable'])],
+      ['Supplier Payments', money(summary['supplierPaid'])],
+      ['Customer Overdue', money(summary['customerOverdue'])],
+      ['Upcoming Customer Recovery', money(summary['customerUpcoming'])],
+      ['Supplier Overdue', money(summary['supplierOverdue'])],
+      ['Upcoming Supplier Payments', money(summary['supplierUpcoming'])],
+    ];
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: SizedBox(width: 420, child: ListView(shrinkWrap: true,
+        children: rows.map((r) => ListTile(dense: true, title: Text(r[0]),
+          trailing: Text(r[1], style: const TextStyle(fontWeight: FontWeight.bold)))).toList())),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+    ));
+  }
+
   Future<void> showSupplierHistory(Map<String, dynamic> supplier) async {
     final id = (supplier['id'] as num).toInt();
     final history = await db.getSupplierPaymentHistory(id);
@@ -616,7 +782,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               '\\nDue: ' + (s['udhaar_due_date']?.toString() ?? 'Not set') +
               '\\nOutstanding: ' + money(balance)),
             isThreeLine: true,
-            onTap: () => showSupplierHistory(s),
+            onTap: () => showSupplierDetails(s),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(icon: const Icon(Icons.calendar_month, color: Color(0xFF2563EB)),
                 tooltip: 'Set expected payment date',
@@ -671,10 +837,23 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             childAspectRatio: 1.3, children: [
               option('Customers List',Icons.people, const Color(0xFF2563EB), () => tabs.animateTo(0)),
               option('Receive Payment',Icons.add_card, const Color(0xFF16A34A), chooseCustomerForPayment),
-              option('Supplier Payments',Icons.local_shipping, const Color(0xFFEA580C), () => tabs.animateTo(1)),
               option('Recovery History',Icons.history, const Color(0xFF0891B2), showRecoveryHistory),
-              option('Overdue Accounts',Icons.warning_amber, const Color(0xFFDC2626), () { setState(() { customerFilter = 'Overdue'; supplierFilter = 'Overdue'; }); tabs.animateTo(0); }),
-              option('Upcoming Recovery',Icons.event_available, const Color(0xFF7C3AED), () { setState(() { customerFilter = 'Upcoming'; supplierFilter = 'Upcoming'; }); tabs.animateTo(0); }),
+              option('Customer Ledger',Icons.menu_book, const Color(0xFF2563EB), openCustomerLedgerPicker),
+              option('Overdue Accounts',Icons.warning_amber, const Color(0xFFDC2626), () { setState(() => customerFilter = 'Overdue'); tabs.animateTo(0); }),
+              option('Upcoming Recovery',Icons.event_available, const Color(0xFF7C3AED), () { setState(() => customerFilter = 'Upcoming'); tabs.animateTo(0); }),
+              option('Birthday & Events',Icons.cake, const Color(0xFFDB2777), showBirthdayEvents),
+              option('Purchase History',Icons.shopping_bag, const Color(0xFF0891B2), openCustomerDetailsPicker),
+              option('Not Purchased Items',Icons.inventory_2_outlined, const Color(0xFF7C3AED), openCustomerDetailsPicker),
+              option('Supplier List',Icons.local_shipping, const Color(0xFF9333EA), () => tabs.animateTo(1)),
+              option('Make Supplier Payment',Icons.payments, const Color(0xFF16A34A), () => tabs.animateTo(1)),
+              option('Supplier Ledger',Icons.account_balance, const Color(0xFF7C3AED), () => tabs.animateTo(1)),
+              option('Overdue Payments',Icons.warning, const Color(0xFFDC2626), () { setState(() => supplierFilter = 'Overdue'); tabs.animateTo(1); }),
+              option('Upcoming Payments',Icons.calendar_month, const Color(0xFFD97706), () { setState(() => supplierFilter = 'Upcoming'); tabs.animateTo(1); }),
+              option('Supplier Payment History',Icons.history, const Color(0xFF0891B2), () => tabs.animateTo(1)),
+              option('Customer Statement',Icons.description, const Color(0xFF2563EB), openCustomerLedgerPicker),
+              option('Supplier Statement',Icons.receipt_long, const Color(0xFF9333EA), () => tabs.animateTo(1)),
+              option('Udhaar Reports',Icons.analytics, const Color(0xFF0D9488), () => showUdhaarReport('Udhaar Reports')),
+              option('Account Summary',Icons.summarize, const Color(0xFF475569), () => showUdhaarReport('Account Summary')),
             ]),
           const SizedBox(height: 8),
           TextField(controller: search, onChanged: (_) {
