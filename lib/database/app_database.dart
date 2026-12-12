@@ -2700,6 +2700,50 @@ class AppDatabase {
     return db.query('purchases', orderBy: 'id DESC');
   }
 
+  Future<Map<String, double>> getLedgerFinancialOverview() async {
+    final db = await database;
+
+    final cashReceivedRows = await db.rawQuery(
+      "SELECT COALESCE(SUM(amount), 0) AS total FROM payments "
+      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash'",
+    );
+
+    final cashOutRows = await db.rawQuery(
+      "SELECT COALESCE(SUM(CASE "
+      "WHEN COALESCE(paid_amount, 0) > 0 THEN paid_amount "
+      "WHEN LOWER(TRIM(COALESCE(payment_status, ''))) = 'paid' THEN amount "
+      "ELSE 0 END), 0) AS total "
+      "FROM expenses "
+      "WHERE LOWER(TRIM(COALESCE(payment_method, ''))) = 'cash'",
+    );
+
+    final customerRows = await db.rawQuery(
+      "SELECT COALESCE(SUM(CASE WHEN customer_balance > 0 "
+      "THEN customer_balance ELSE 0 END), 0) AS total FROM ("
+      "SELECT c.id, COALESCE(c.opening_balance, 0) "
+      "+ COALESCE((SELECT SUM(s.total) FROM sales s "
+      "WHERE s.customer_id = c.id), 0) "
+      "- COALESCE((SELECT SUM(p.amount) FROM payments p "
+      "WHERE p.customer_id = c.id), 0) AS customer_balance "
+      "FROM customers c)",
+    );
+
+    final supplierRows = await db.rawQuery(
+      "SELECT COALESCE(SUM(CASE WHEN balance > 0 "
+      "THEN balance ELSE 0 END), 0) AS total FROM suppliers",
+    );
+
+    double value(List<Map<String, Object?>> rows) =>
+        (rows.first['total'] as num?)?.toDouble() ?? 0.0;
+
+    return {
+      'cashReceived': value(cashReceivedRows),
+      'cashOut': value(cashOutRows),
+      'customerReceivable': value(customerRows),
+      'supplierPayable': value(supplierRows),
+    };
+  }
+
   Future<Map<String, dynamic>> getDashboardSummary({
     String period = 'Today',
   }) async {

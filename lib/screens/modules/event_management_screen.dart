@@ -237,8 +237,6 @@ class EventManagementScreen extends StatefulWidget {
 }
 
 class _EventManagementScreenState extends State<EventManagementScreen> {
-  int _selectedIndex = 0;
-
   static const List<Color> _iconColors = [
     Color(0xFF0284C7),
     Color(0xFF7C3AED),
@@ -328,7 +326,6 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final entries = EventManagementScreen.sections.entries.toList();
-    final selectedEntry = entries[_selectedIndex];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F5F8),
@@ -369,135 +366,76 @@ class _EventManagementScreenState extends State<EventManagementScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text('EVENT MANAGEMENT OPTIONS',
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF173F73))),
-          const SizedBox(height: 8),
-          GridView.builder(
-            itemCount: entries.length,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 7,
-              mainAxisSpacing: 7,
-              childAspectRatio: 1.55,
-            ),
-            itemBuilder: (context, index) {
-              final entry = entries[index];
-              final selected = _selectedIndex == index;
-              final color = _iconColors[index % _iconColors.length];
+          ...List.generate(entries.length, (sectionIndex) {
+            final entry = entries[sectionIndex];
 
-              return Material(
-                color: selected ? const Color(0xFFE0F2FE) : Colors.white,
-                borderRadius: BorderRadius.circular(9),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(9),
-                  onTap: () => setState(() => _selectedIndex = index),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: selected
-                            ? const Color(0xFF38BDF8)
-                            : const Color(0xFFE5EAF0),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(EventManagementScreen.icons[index],
-                            color: color, size: 23),
-                        const SizedBox(height: 4),
-                        Text(
-                          entry.key,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.1,
-                            fontWeight:
-                                selected ? FontWeight.bold : FontWeight.w600,
-                            color: const Color(0xFF26384A),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  selectedEntry.key,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF173F73),
-                  ),
-                ),
-              ),
-              Text(
-                '${selectedEntry.value.length} options',
-                style: const TextStyle(fontSize: 10, color: Colors.black54),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          GridView.builder(
-            itemCount: selectedEntry.value.length,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 7,
-              mainAxisSpacing: 7,
-              childAspectRatio: 1.55,
-            ),
-            itemBuilder: (context, index) {
-              final option = selectedEntry.value[index];
-              final color =
-                  _iconColors[(index + _selectedIndex) % _iconColors.length];
-
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE5EAF0)),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(_subOptionIcon(option), color: color, size: 20),
-                    const SizedBox(height: 3),
-                    Text(
-                      option,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8, left: 2),
+                    child: Text(
+                      entry.key,
                       style: const TextStyle(
-                        fontSize: 9.5,
-                        height: 1.1,
-                        color: Color(0xFF334155),
-                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF173F73),
                       ),
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
+                  ),
+                  GridView.builder(
+                    itemCount: entry.value.length,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 7,
+                      mainAxisSpacing: 7,
+                      childAspectRatio: 1.55,
+                    ),
+                    itemBuilder: (context, index) {
+                      final option = entry.value[index];
+                      final color = _iconColors[
+                          (index + sectionIndex) % _iconColors.length];
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFE5EAF0)),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(_subOptionIcon(option),
+                                color: color, size: 20),
+                            const SizedBox(height: 3),
+                            Text(
+                              option,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                height: 1.1,
+                                color: Color(0xFF334155),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
