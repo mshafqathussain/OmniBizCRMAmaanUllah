@@ -49,7 +49,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
       final values = await Future.wait([
         db.getUdhaarOverview(),
         db.getCustomerUdhaarAccounts(
-          query: search.text, limit: pageSize, offset: customerPage * pageSize),
+          query: search.text, limit: 100000, offset: 0),
         db.getSuppliers(query: search.text),
       ]);
       if (!mounted) return;
@@ -349,14 +349,16 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     if (loading) return const Center(child: CircularProgressIndicator());
     final filtered = customers.where((c) => matchesDueFilter(c, customerFilter,
       (c['remaining_udhaar'] as num?)?.toDouble() ?? 0)).toList();
+    final start = customerPage * pageSize;
+    final visible = filtered.skip(start).take(pageSize).toList();
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
         child: filterChips(customerFilter, (v) => setState(() => customerFilter = v))),
-      Expanded(child: filtered.isEmpty
+      Expanded(child: visible.isEmpty
         ? const Center(child: Text('No customer accounts match this filter.'))
         : ListView.builder(padding: const EdgeInsets.all(10),
-        itemCount: filtered.length, itemBuilder: (ctx, i) {
-          final c = filtered[i];
+        itemCount: visible.length, itemBuilder: (ctx, i) {
+          final c = visible[i];
           final balance = (c['remaining_udhaar'] as num?)?.toDouble() ?? 0;
           return Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person, color: Color(0xFF2563EB))),
@@ -387,10 +389,10 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
           ));
         })),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton(onPressed: customerPage > 0 ? () { setState(() => customerPage--); loadData(); } : null,
+        IconButton(onPressed: customerPage > 0 ? () { setState(() => customerPage--); } : null,
           icon: const Icon(Icons.chevron_left)),
         Text('Page ' + (customerPage + 1).toString() + ' • 10 customers per page'),
-        IconButton(onPressed: customers.length == pageSize ? () { setState(() => customerPage++); loadData(); } : null,
+        IconButton(onPressed: start + pageSize < filtered.length ? () { setState(() => customerPage++); } : null,
           icon: const Icon(Icons.chevron_right)),
       ]),
     ]);
