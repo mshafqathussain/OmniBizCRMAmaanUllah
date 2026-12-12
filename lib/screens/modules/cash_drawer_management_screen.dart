@@ -104,7 +104,7 @@ class CashDrawerManagementScreen extends StatelessWidget {
                   mainAxisSpacing: 9,
                   childAspectRatio: 0.92,
                 ),
-                itemBuilder: (context, index) => _optionTile(section.options[index]),
+                itemBuilder: (context, index) => _optionTile(context, section.options[index]),
               ),
               const SizedBox(height: 14),
             ],
@@ -180,40 +180,148 @@ class CashDrawerManagementScreen extends StatelessWidget {
     );
   }
 
-  Widget _optionTile(_CashDrawerOption option) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8EDF4)),
+  Widget _optionTile(BuildContext context, _CashDrawerOption option) {
+    return GestureDetector(
+      onTap: option.title == 'Cash Operator'
+          ? () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CashOperatorScreen(),
+                ),
+              );
+            }
+          : null,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE8EDF4)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: option.color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(option.icon, color: option.color, size: 23),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              option.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.5,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF263244),
+              ),
+            ),
+          ],
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
+    );
+  }
+}
+
+class CashOperatorScreen extends StatelessWidget {
+  const CashOperatorScreen({super.key});
+
+  static const List<_CashDrawerOption> _options = [
+    _CashDrawerOption(
+        'Cash Operator List', Icons.people_alt_rounded, Color(0xFF0EA5E9)),
+    _CashDrawerOption(
+        'Assign Cash Drawer', Icons.wallet_rounded, Color(0xFFD18A20)),
+    _CashDrawerOption('Switch Cash Operator', Icons.switch_account_rounded,
+        Color(0xFFD34D72)),
+    _CashDrawerOption(
+        'Cash Handover', Icons.handshake_rounded, Color(0xFF169B91)),
+    _CashDrawerOption(
+        'Cash Handover History', Icons.history_rounded, Color(0xFF6666C9)),
+    _CashDrawerOption('Opening Cash History', Icons.calendar_month_rounded,
+        Color(0xFF397FC1)),
+    _CashDrawerOption('Closing Cash History', Icons.calendar_today_rounded,
+        Color(0xFF31945A)),
+    _CashDrawerOption('Cash Count', Icons.calculate_rounded, Color(0xFFD18B28)),
+    _CashDrawerOption('Cash Difference / Short & Excess', Icons.balance_rounded,
+        Color(0xFFD66A42)),
+    _CashDrawerOption('Cash Operator Activity History',
+        Icons.assignment_rounded, Color(0xFF8956C7)),
+    _CashDrawerOption(
+        'Cash Operator Reports', Icons.bar_chart_rounded, Color(0xFF169B91)),
+    _CashDrawerOption(
+        'Active Drawer Status', Icons.monitor_rounded, Color(0xFF497DC7)),
+    _CashDrawerOption('Cash Session History', Icons.manage_history_rounded,
+        Color(0xFFC34D87)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: const Text(
+          'Cash Operator',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF172033),
+        elevation: 0,
+      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: _options.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 9,
+          mainAxisSpacing: 9,
+          childAspectRatio: 0.92,
+        ),
+        itemBuilder: (context, index) {
+          final option = _options[index];
+          return Container(
             decoration: BoxDecoration(
-              color: option.color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE8EDF4)),
             ),
-            child: Icon(option.icon, color: option.color, size: 23),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            option.title,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10.5,
-              height: 1.15,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF263244),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: option.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(option.icon, color: option.color, size: 23),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  option.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF263244),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
