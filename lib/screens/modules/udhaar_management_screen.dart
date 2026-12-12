@@ -223,6 +223,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
       {'name': 'Other', 'group': 'Other', 'icon': Icons.more_horiz, 'color': Color(0xFF64748B)},
     ];
     final searchController = TextEditingController();
+    String selectedCountry = 'All';
     try {
       return await showModalBottomSheet<String>(
         context: context,
@@ -230,7 +231,6 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
         backgroundColor: Colors.transparent,
         builder: (sheetContext) => StatefulBuilder(
           builder: (sheetContext, setSheetState) {
-            String selectedCountry = 'All';
             final query = searchController.text.trim().toLowerCase();
             final countryGroups = <String, List<String>>{
               'Pakistan': ['Pakistan', 'Quick Payment'],
