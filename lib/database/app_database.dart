@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 29,
+      version: 30,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -227,6 +227,8 @@ class AppDatabase {
             payment_date TEXT NOT NULL,
             reference_number TEXT,
             note TEXT,
+            payment_email TEXT,
+            bank_name TEXT,
             FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
           )
         ''');
@@ -439,6 +441,17 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 30) {
+          final supplierPaymentColumns = await db.rawQuery('PRAGMA table_info(supplier_payments)');
+          final supplierPaymentNames = supplierPaymentColumns.map((c) => c['name']).toSet();
+          if (!supplierPaymentNames.contains('payment_email')) {
+            await db.execute('ALTER TABLE supplier_payments ADD COLUMN payment_email TEXT');
+          }
+          if (!supplierPaymentNames.contains('bank_name')) {
+            await db.execute('ALTER TABLE supplier_payments ADD COLUMN bank_name TEXT');
+          }
+        }
+
         if (oldVersion < 29) {
           final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
           final customerNames = customerColumns.map((c) => c['name']).toSet();
@@ -2779,6 +2792,8 @@ class AppDatabase {
     required String paymentMethod,
     String? referenceNumber,
     String? note,
+    String? paymentEmail,
+    String? bankName,
   }) async {
     if (customerId <= 0 || !amount.isFinite || amount <= 0 ||
         paymentMethod.trim().isEmpty) {
@@ -2815,6 +2830,8 @@ class AppDatabase {
           'payment_date': _financialDateTime(),
           'note': note?.trim(),
           'payment_reference': referenceNumber?.trim(),
+          'payment_email': paymentEmail?.trim(),
+          'bank_name': bankName?.trim(),
         });
         if (firstPaymentId == 0) firstPaymentId = id;
         left -= paidNow;
@@ -2829,6 +2846,8 @@ class AppDatabase {
           'payment_date': _financialDateTime(),
           'note': note?.trim(),
           'payment_reference': referenceNumber?.trim(),
+          'payment_email': paymentEmail?.trim(),
+          'bank_name': bankName?.trim(),
         });
         if (firstPaymentId == 0) firstPaymentId = id;
       }
@@ -2842,6 +2861,8 @@ class AppDatabase {
     required String paymentMethod,
     String? referenceNumber,
     String? note,
+    String? paymentEmail,
+    String? bankName,
   }) async {
     if (supplierId <= 0 || !amount.isFinite || amount <= 0 ||
         paymentMethod.trim().isEmpty) {
@@ -2880,6 +2901,12 @@ class AppDatabase {
         'payment_date': _financialDateTime(),
         'reference_number': referenceNumber?.trim(),
         'note': note?.trim(),
+      });
+    });
+  }
+
+: paymentEmail?.trim(),
+        'bank_name': bankName?.trim(),
       });
     });
   }
