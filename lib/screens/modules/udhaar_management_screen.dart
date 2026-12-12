@@ -309,6 +309,9 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             Text(c['name']?.toString() ?? 'Customer',
               style: Theme.of(ctx).textTheme.titleLarge),
             Text('Mobile: ' + (c['mobile']?.toString() ?? '—')),
+            Text('Address: ' + (c['address']?.toString() ?? '—')),
+            Text('Email: ' + (c['email']?.toString() ?? '—')),
+            Text('Business: ' + (c['business_name']?.toString() ?? '—')),
             Text('Birthday: ' + (c['birthday']?.toString() ?? 'Not added')),
             Text('Expected Recovery Date: ' + (c['udhaar_due_date']?.toString() ?? 'Not set')),
             TextButton.icon(onPressed: () => chooseDueDate(isCustomer: true, id: id, current: c['udhaar_due_date']?.toString()), icon: const Icon(Icons.calendar_month), label: const Text('Set Expected Recovery Date')),
@@ -325,9 +328,11 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               title: Text(p['product_name']?.toString() ?? 'Product'),
               subtitle: Text((p['bill_number']?.toString() ?? '') + ' • ' +
                 (p['sale_date']?.toString() ?? '')),
-              trailing: Text(p['quantity'].toString() + ' ' +
-                (p['unit']?.toString() ?? '') + '\n' + money(p['total']),
-                textAlign: TextAlign.end))),
+              trailing: Text(
+                p['quantity'].toString() + ' ' + (p['unit']?.toString() ?? '') +
+                ' × ' + money(p['price']) + '\\nTotal: ' + money(p['total']),
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 10))),
             const Divider(),
             const Text('Products Not Yet Purchased',
               style: TextStyle(fontWeight: FontWeight.bold)),
@@ -353,7 +358,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     final visible = filtered.skip(start).take(pageSize).toList();
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-        child: filterChips(customerFilter, (v) => setState(() => customerFilter = v))),
+        child: filterChips(customerFilter, (v) => setState(() { customerFilter = v; customerPage = 0; }))),
       Expanded(child: visible.isEmpty
         ? const Center(child: Text('No customer accounts match this filter.'))
         : ListView.builder(padding: const EdgeInsets.all(10),
@@ -406,7 +411,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     final visible = filtered.skip(start).take(pageSize).toList();
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-        child: filterChips(supplierFilter, (v) => setState(() => supplierFilter = v))),
+        child: filterChips(supplierFilter, (v) => setState(() { supplierFilter = v; supplierPage = 0; }))),
       Expanded(child: visible.isEmpty
         ? const Center(child: Text('No supplier accounts match this filter.'))
         : ListView.builder(padding: const EdgeInsets.all(10),
@@ -417,7 +422,8 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             leading: const CircleAvatar(child: Icon(Icons.local_shipping, color: Color(0xFF9333EA))),
             title: Text(s['name']?.toString() ?? 'Supplier'),
             subtitle: Text((s['mobile']?.toString() ?? 'No mobile') +
-              '\nOutstanding: ' + money(balance)),
+              '\\nDue: ' + (s['udhaar_due_date']?.toString() ?? 'Not set') +
+              '\\nOutstanding: ' + money(balance)),
             isThreeLine: true,
             onTap: () => showSupplierHistory(s),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
