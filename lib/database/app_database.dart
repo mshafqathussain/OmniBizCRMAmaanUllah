@@ -2862,8 +2862,9 @@ class AppDatabase {
     return db.rawQuery(
       "SELECT c.*, "
       "COALESCE(c.opening_balance,0) + "
-      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) AS total_udhaar, "
-      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0) AS total_recovered, "
+      "COALESCE((SELECT SUM(s.remaining) FROM sales s WHERE s.customer_id=c.id),0) + "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id AND p.payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')),0) AS total_udhaar, "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id AND p.payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')),0) AS total_recovered, "
       "MAX(0, COALESCE(c.opening_balance,0) + "
       "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
       "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0)) AS remaining_udhaar "
@@ -2912,9 +2913,14 @@ class AppDatabase {
       "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
       "FROM customers c");
     final given = await db.rawQuery(
-      "SELECT COALESCE(SUM(total),0) AS total FROM sales WHERE customer_id IS NOT NULL");
+      "SELECT COALESCE(SUM(COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.remaining) FROM sales s WHERE s.customer_id=c.id),0) + "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id "
+      "AND p.payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')),0)),0) AS total "
+      "FROM customers c");
     final recovered = await db.rawQuery(
-      "SELECT COALESCE(SUM(amount),0) AS total FROM payments WHERE customer_id IS NOT NULL");
+      "SELECT COALESCE(SUM(amount),0) AS total FROM payments "
+      "WHERE payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')");
     final supplier = await db.rawQuery(
       "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers WHERE balance > 0");
     final supplierPaid = await db.rawQuery(
