@@ -442,6 +442,18 @@ class AppDatabase {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 30) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS supplier_payments (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              supplier_id INTEGER NOT NULL,
+              amount REAL NOT NULL,
+              payment_method TEXT NOT NULL,
+              payment_date TEXT NOT NULL,
+              reference_number TEXT,
+              note TEXT,
+              FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+            )
+          ''');
           final supplierPaymentColumns = await db.rawQuery('PRAGMA table_info(supplier_payments)');
           final supplierPaymentNames = supplierPaymentColumns.map((c) => c['name']).toSet();
           if (!supplierPaymentNames.contains('payment_email')) {
