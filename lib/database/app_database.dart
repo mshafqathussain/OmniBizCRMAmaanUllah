@@ -71,8 +71,9 @@ class AppDatabase {
             additional_contact TEXT,
             opening_balance REAL NOT NULL DEFAULT 0,
             notes TEXT,
-            created_at TEXT NOT NULL
-        )
+            created_at TEXT NOT NULL,
+            birthday TEXT
+          )
         ''');
 
         batch.execute('''
@@ -1025,6 +1026,7 @@ class AppDatabase {
     String? additionalContact,
     double openingBalance = 0,
     String? notes,
+    String? birthday,
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
@@ -1045,6 +1047,7 @@ class AppDatabase {
       'additional_contact': additionalContact?.trim(),
       'opening_balance': openingBalance,
       'notes': notes?.trim(),
+      'birthday': birthday?.trim(),
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -1074,6 +1077,7 @@ class AppDatabase {
     String? additionalContact,
     double openingBalance = 0,
     String? notes,
+    String? birthday,
   }) async {
     final cleanName = name.trim();
     if (id <= 0 || cleanName.isEmpty) {
@@ -1097,6 +1101,7 @@ class AppDatabase {
         'additional_contact': additionalContact?.trim(),
         'opening_balance': openingBalance,
         'notes': notes?.trim(),
+        'birthday': birthday?.trim(),
       },
       where: 'id = ?',
       whereArgs: [id],
@@ -2761,7 +2766,7 @@ class AppDatabase {
       for (final sale in sales) {
         if (left <= 0) break;
         final remaining = (sale['remaining'] as num?)?.toDouble() ?? 0;
-        final paidNow = math.min(left, remaining);
+        final paidNow = math.min(left, remaining).toDouble();
         final newPaid = ((sale['paid'] as num?)?.toDouble() ?? 0) + paidNow;
         final newRemaining = remaining - paidNow;
         await txn.update('sales', {
