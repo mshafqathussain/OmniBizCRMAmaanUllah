@@ -525,11 +525,6 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     );
   }
 
-  Future<void> openCustomerDetailsPicker() async {
-    final c = await chooseCustomerAccount();
-    if (c != null && mounted) await showCustomerDetails(c);
-  }
-
   Future<void> openCustomerLedgerPicker() async {
     final c = await chooseCustomerAccount();
     if (c == null || !mounted) return;
