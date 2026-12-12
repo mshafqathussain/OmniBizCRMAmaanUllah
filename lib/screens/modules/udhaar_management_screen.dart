@@ -193,6 +193,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
   Future<String?> selectPaymentMethod() async {
     const methods = <Map<String, dynamic>>[
       {'name': 'Cash', 'group': 'Quick Payment', 'icon': Icons.payments, 'color': Color(0xFF16A34A)},
+      {'name': 'Online', 'group': 'Quick Payment', 'icon': Icons.public, 'color': Color(0xFF7C3AED)},
       {'name': 'Bank Transfer', 'group': 'Pakistan', 'icon': Icons.account_balance, 'color': Color(0xFF2563EB)},
       {'name': 'Raast', 'group': 'Pakistan', 'icon': Icons.bolt, 'color': Color(0xFF0D9488)},
       {'name': 'JazzCash', 'group': 'Pakistan', 'icon': Icons.phone_android, 'color': Color(0xFFEA580C)},
@@ -204,12 +205,19 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
       {'name': 'Google Pay', 'group': 'India', 'icon': Icons.g_mobiledata, 'color': Color(0xFF16A34A)},
       {'name': 'PhonePe', 'group': 'India', 'icon': Icons.phone_iphone, 'color': Color(0xFF7C3AED)},
       {'name': 'Paytm', 'group': 'India', 'icon': Icons.account_balance_wallet, 'color': Color(0xFF0891B2)},
+      {'name': 'Faster Payments', 'group': 'United Kingdom', 'icon': Icons.account_balance, 'color': Color(0xFF2563EB)},
+      {'name': 'BACS', 'group': 'United Kingdom', 'icon': Icons.swap_horiz, 'color': Color(0xFF0891B2)},
+      {'name': 'CHAPS', 'group': 'United Kingdom', 'icon': Icons.account_balance, 'color': Color(0xFF64748B)},
+      {'name': 'mada', 'group': 'Saudi Arabia', 'icon': Icons.credit_card, 'color': Color(0xFF16A34A)},
+      {'name': 'STC Pay', 'group': 'Saudi Arabia', 'icon': Icons.phone_android, 'color': Color(0xFF7C3AED)},
       {'name': 'Zelle', 'group': 'United States', 'icon': Icons.send_to_mobile, 'color': Color(0xFF7C3AED)},
       {'name': 'Venmo', 'group': 'United States', 'icon': Icons.wallet, 'color': Color(0xFF2563EB)},
       {'name': 'Cash App', 'group': 'United States', 'icon': Icons.payments, 'color': Color(0xFF16A34A)},
       {'name': 'PayPal', 'group': 'International', 'icon': Icons.public, 'color': Color(0xFF2563EB)},
       {'name': 'Wise', 'group': 'International', 'icon': Icons.currency_exchange, 'color': Color(0xFF16A34A)},
       {'name': 'Wire Transfer', 'group': 'International', 'icon': Icons.swap_horiz, 'color': Color(0xFF64748B)},
+      {'name': 'SWIFT', 'group': 'International', 'icon': Icons.language, 'color': Color(0xFF2563EB)},
+      {'name': 'Payoneer', 'group': 'International', 'icon': Icons.account_balance_wallet, 'color': Color(0xFF0D9488)},
       {'name': 'Debit Card', 'group': 'Cards', 'icon': Icons.credit_card, 'color': Color(0xFF2563EB)},
       {'name': 'Credit Card', 'group': 'Cards', 'icon': Icons.credit_score, 'color': Color(0xFF7C3AED)},
       {'name': 'Other', 'group': 'Other', 'icon': Icons.more_horiz, 'color': Color(0xFF64748B)},
@@ -222,10 +230,23 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
         backgroundColor: Colors.transparent,
         builder: (sheetContext) => StatefulBuilder(
           builder: (sheetContext, setSheetState) {
+            String selectedCountry = 'All';
             final query = searchController.text.trim().toLowerCase();
-            final filtered = methods.where((m) =>
-              m['name'].toString().toLowerCase().contains(query) ||
-              m['group'].toString().toLowerCase().contains(query)).toList();
+            final countryGroups = <String, List<String>>{
+              'Pakistan': ['Pakistan', 'Quick Payment'],
+              'India': ['India', 'Quick Payment'],
+              'United States': ['United States', 'Quick Payment'],
+              'United Kingdom': ['United Kingdom', 'Quick Payment'],
+              'Saudi Arabia': ['Saudi Arabia', 'Quick Payment'],
+              'International': ['International', 'Cards', 'Other', 'Quick Payment'],
+            };
+            final filtered = methods.where((m) {
+              final matchesQuery = m['name'].toString().toLowerCase().contains(query) ||
+                m['group'].toString().toLowerCase().contains(query);
+              final matchesCountry = selectedCountry == 'All' ||
+                (countryGroups[selectedCountry]?.contains(m['group']) ?? false);
+              return matchesQuery && matchesCountry;
+            }).toList();
             final groups = <String>[];
             for (final item in filtered) {
               final group = item['group'] as String;
@@ -259,6 +280,24 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                       IconButton(onPressed: () => Navigator.pop(sheetContext),
                         icon: const Icon(Icons.close_rounded)),
                     ])),
+                  SizedBox(height: 48, child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: ['All','Pakistan','India','United States',
+                      'United Kingdom','Saudi Arabia','International'].map((country) =>
+                      Padding(padding: const EdgeInsets.only(right: 7),
+                        child: ChoiceChip(
+                          label: Text(country),
+                          selected: selectedCountry == country,
+                          onSelected: (_) => setSheetState(() => selectedCountry = country),
+                          selectedColor: const Color(0xFFDBEAFE),
+                          labelStyle: TextStyle(fontSize: 11,
+                            color: selectedCountry == country
+                              ? const Color(0xFF1D4ED8) : const Color(0xFF475569)),
+                          side: BorderSide(color: selectedCountry == country
+                            ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+                        ))).toList(),
+                  )),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(controller: searchController,
                       onChanged: (_) => setSheetState(() {}),
