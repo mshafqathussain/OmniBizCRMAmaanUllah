@@ -395,6 +395,8 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
   }) async {
     final amount = TextEditingController();
     final reference = TextEditingController();
+    final paymentEmail = TextEditingController();
+    final bankName = TextEditingController();
     final note = TextEditingController();
     final formKey = GlobalKey<FormState>();
     String method = 'Cash';
@@ -456,6 +458,17 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                       }
                       return null;
                     }),
+                  if (method != 'Cash') ...[
+                    const SizedBox(height: 9),
+                    TextFormField(controller: paymentEmail,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(labelText: 'Payment Email (Optional)', border: OutlineInputBorder())),
+                    if (method.toLowerCase().contains('bank') || method == 'Wire Transfer' || method == 'SWIFT') ...[
+                      const SizedBox(height: 9),
+                      TextFormField(controller: bankName,
+                        decoration: const InputDecoration(labelText: 'Bank Name (Optional)', border: OutlineInputBorder())),
+                    ],
+                  ],
                   const SizedBox(height: 9),
                   TextField(controller: note, maxLines: 2,
                     decoration: const InputDecoration(labelText: 'Notes / Remarks', border: OutlineInputBorder())),
@@ -472,10 +485,12 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                     final value = double.parse(amount.text.trim());
                     if (isCustomer) {
                       await db.recordCustomerUdhaarPayment(customerId: id, amount: value,
-                        paymentMethod: method, referenceNumber: reference.text, note: note.text);
+                        paymentMethod: method, referenceNumber: reference.text, note: note.text,
+                        paymentEmail: paymentEmail.text, bankName: bankName.text);
                     } else {
                       await db.recordSupplierUdhaarPayment(supplierId: id, amount: value,
-                        paymentMethod: method, referenceNumber: reference.text, note: note.text);
+                        paymentMethod: method, referenceNumber: reference.text, note: note.text,
+                        paymentEmail: paymentEmail.text, bankName: bankName.text);
                     }
                     if (ctx.mounted) Navigator.pop(ctx);
                     await loadData();
@@ -488,6 +503,8 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     } finally {
       amount.dispose();
       reference.dispose();
+      paymentEmail.dispose();
+      bankName.dispose();
       note.dispose();
     }
   }
