@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../database/app_database.dart';
@@ -750,7 +751,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF173F73)))),
             Expanded(child: ListView(children: [
               const ListTile(title: Text('Customer Receivables',
-                titleTextStyle: TextStyle(fontWeight: FontWeight.bold))),
+                style: TextStyle(fontWeight: FontWeight.bold))),
               ...customerRows.map((c) => ListTile(
                 title: Text(c['name']?.toString() ?? 'Customer'),
                 subtitle: Text(c['mobile']?.toString() ?? ''),
@@ -758,7 +759,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                   style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.bold)))),
               const Divider(),
               const ListTile(title: Text('Supplier Payables',
-                titleTextStyle: TextStyle(fontWeight: FontWeight.bold))),
+                style: TextStyle(fontWeight: FontWeight.bold))),
               ...supplierRows.map((supplier) => ListTile(
                 title: Text(supplier['name']?.toString() ?? 'Supplier'),
                 subtitle: Text(supplier['mobile']?.toString() ?? ''),
@@ -951,7 +952,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
           pw.Text('Generated: ${DateTime.now().toUtc().add(const Duration(hours: 5)).toString()} (Pakistan Time)'),
           pw.SizedBox(height: 12),
           pw.Table(
-            border: pw.TableBorder.all(color: pw.PdfColor.fromInt(0xFFCBD5E1)),
+            border: pw.TableBorder.all(color: pdf.PdfColor.fromInt(0xFFCBD5E1)),
             columnWidths: {
               0: const pw.FlexColumnWidth(1.2),
               1: const pw.FlexColumnWidth(1.4),
@@ -961,7 +962,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             },
             children: rows.map((row) => pw.TableRow(
               decoration: rows.indexOf(row) == 0
-                ? pw.BoxDecoration(color: pw.PdfColor.fromInt(0xFFE2E8F0))
+                ? pw.BoxDecoration(color: pdf.PdfColor.fromInt(0xFFE2E8F0))
                 : null,
               children: row.map((cell) => pw.Padding(
                 padding: const pw.EdgeInsets.all(5),
