@@ -84,6 +84,8 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
     );
     final notes =
         TextEditingController(text: customer?['notes']?.toString() ?? '');
+    final birthday = TextEditingController(
+        text: customer?['birthday']?.toString() ?? '');
 
     await showDialog(
       context: context,
@@ -107,6 +109,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                   _field(business, 'Business Name'),
                   _field(address, 'Address', lines: 2),
                   _field(contact, 'Additional Contact'),
+                  _field(birthday, 'Birthday (YYYY-MM-DD)'),
                   _field(
                     balance,
                     'Opening Balance',
@@ -151,6 +154,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                     additionalContact: contact.text,
                     openingBalance: openingBalance,
                     notes: notes.text,
+                    birthday: birthday.text,
                   );
                 } else {
                   await db.addCustomer(
@@ -164,6 +168,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
                     additionalContact: contact.text,
                     openingBalance: openingBalance,
                     notes: notes.text,
+                    birthday: birthday.text,
                   );
                 }
 
@@ -194,6 +199,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
     contact.dispose();
     balance.dispose();
     notes.dispose();
+    birthday.dispose();
   }
 
   Widget _field(
@@ -232,6 +238,7 @@ class _CustomerManagementScreenState extends State<CustomerManagementScreen> {
       'Business Name': '${customer['business_name'] ?? '-'}',
       'Address': '${customer['address'] ?? '-'}',
       'Additional Contact': '${customer['additional_contact'] ?? '-'}',
+      'Birthday': '${customer['birthday'] ?? '-'}',
       'Opening Balance': 'Rs. ${customer['opening_balance'] ?? 0}',
       'Notes': '${customer['notes'] ?? '-'}',
     };
