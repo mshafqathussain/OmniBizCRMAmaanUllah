@@ -579,6 +579,11 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
       outstanding: balance);
   }
 
+  Future<void> chooseSupplierForHistory() async {
+    final supplier = await chooseSupplierAccount();
+    if (supplier != null && mounted) await showSupplierHistory(supplier);
+  }
+
   Future<void> chooseSupplierForLedger() async {
     final supplier = await chooseSupplierAccount();
     if (supplier != null && mounted) await showSupplierDetails(supplier);
@@ -942,7 +947,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               option('Supplier Ledger',Icons.account_balance, const Color(0xFF7C3AED), chooseSupplierForLedger),
               option('Overdue Payments',Icons.warning, const Color(0xFFDC2626), () { setState(() => supplierFilter = 'Overdue'); tabs.animateTo(1); }),
               option('Upcoming Payments',Icons.calendar_month, const Color(0xFFD97706), () { setState(() => supplierFilter = 'Upcoming'); tabs.animateTo(1); }),
-              option('Supplier Payment History',Icons.history, const Color(0xFF0891B2), () => tabs.animateTo(1)),
+              option('Supplier Payment History',Icons.history, const Color(0xFF0891B2), chooseSupplierForHistory),
               option('Customer Statement',Icons.description, const Color(0xFF2563EB), openCustomerLedgerPicker),
               option('Supplier Statement',Icons.receipt_long, const Color(0xFF9333EA), chooseSupplierForLedger),
               option('Udhaar Reports',Icons.analytics, const Color(0xFF0D9488), () => showUdhaarReport('Udhaar Reports')),
