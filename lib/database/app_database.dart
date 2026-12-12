@@ -2857,7 +2857,7 @@ class AppDatabase {
       for (final purchase in purchases) {
         if (left <= 0) break;
         final remaining = (purchase['remaining'] as num?)?.toDouble() ?? 0;
-        final paidNow = math.min(left, remaining);
+        final paidNow = math.min(left, remaining).toDouble();
         await txn.update('purchases', {
           'paid': ((purchase['paid'] as num?)?.toDouble() ?? 0) + paidNow,
           'remaining': remaining - paidNow,
@@ -2923,6 +2923,13 @@ class AppDatabase {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getCustomerPaymentHistory(int customerId) async {
+    final db = await database;
+    return db.query('payments',
+      where: 'customer_id = ?', whereArgs: [customerId],
+      orderBy: 'payment_date DESC, id DESC');
+  }
+
   Future<List<Map<String, dynamic>>> getSupplierPaymentHistory(int supplierId) async {
     final db = await database;
     return db.query('supplier_payments',
@@ -2951,13 +2958,11 @@ class AppDatabase {
       "FROM customers c");
     final given = await db.rawQuery(
       "SELECT COALESCE(SUM(COALESCE(c.opening_balance,0) + "
-      "COALESCE((SELECT SUM(s.remaining) FROM sales s WHERE s.customer_id=c.id),0) + "
-      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id "
-      "AND p.payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')),0)),0) AS total "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0)),0) AS total "
       "FROM customers c");
     final recovered = await db.rawQuery(
       "SELECT COALESCE(SUM(amount),0) AS total FROM payments "
-      "WHERE payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')");
+      "WHERE customer_id IS NOT NULL");
     final supplier = await db.rawQuery(
       "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers WHERE balance > 0");
     final supplierPaid = await db.rawQuery(
