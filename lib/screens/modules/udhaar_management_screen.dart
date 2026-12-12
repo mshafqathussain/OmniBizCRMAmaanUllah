@@ -299,6 +299,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
   Future<void> showCustomerDetails(Map<String, dynamic> c) async {
     final id = (c['id'] as num).toInt();
     final purchases = await db.getCustomerPurchaseItems(id);
+    final purchaseSummary = await db.getCustomerPurchaseSummary(id);
     final missing = await db.getCustomerNotPurchasedProducts(id);
     if (!mounted) return;
     showModalBottomSheet<void>(context: context, isScrollControlled: true,
@@ -320,6 +321,18 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             Text('Recovered: ' + money(c['total_recovered'])),
             Text('Remaining: ' + money(c['remaining_udhaar']),
               style: const TextStyle(fontWeight: FontWeight.bold)),
+            const Divider(),
+            const Text('Product-wise Purchase Summary',
+              style: TextStyle(fontWeight: FontWeight.bold)),
+            if (purchaseSummary.isEmpty) const Text('No purchased products found.'),
+            ...purchaseSummary.map((p) => ListTile(dense: true,
+              title: Text(p['product_name']?.toString() ?? 'Product'),
+              subtitle: Text('Last purchase: ' + (p['last_purchase_date']?.toString() ?? '—')),
+              trailing: Text(
+                p['total_quantity'].toString() + ' ' + (p['unit']?.toString() ?? '') +
+                '\\nSpent: ' + money(p['total_spent']),
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 10)))),
             const Divider(),
             const Text('Purchased Products — Quantity, Rate & Date',
               style: TextStyle(fontWeight: FontWeight.bold)),
