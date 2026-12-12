@@ -743,7 +743,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                 p['quantity'].toString() + ' ' + (p['unit']?.toString() ?? '') +
                 ' × ' + money(p['price']) + '\\nTotal: ' + money(p['total']),
                 textAlign: TextAlign.end,
-                style: const TextStyle(fontSize: 10))),
+                style: const TextStyle(fontSize: 10)))),
             const Divider(),
             const Text('Products Not Yet Purchased',
               style: TextStyle(fontWeight: FontWeight.bold)),
