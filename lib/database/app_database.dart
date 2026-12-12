@@ -2869,6 +2869,29 @@ class AppDatabase {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getCustomerPurchaseItems(int customerId) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT s.sale_date, s.bill_number, si.product_name, si.quantity, "
+      "si.unit, si.price, si.total FROM sales s "
+      "JOIN sale_items si ON si.sale_id=s.id "
+      "WHERE s.customer_id=? ORDER BY s.sale_date DESC, s.id DESC, si.id ASC",
+      [customerId],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerNotPurchasedProducts(int customerId) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT p.id, p.name, p.category, p.sale_price FROM products p "
+      "WHERE p.status='Active' AND NOT EXISTS ("
+      "SELECT 1 FROM sales s JOIN sale_items si ON si.sale_id=s.id "
+      "WHERE s.customer_id=? AND si.product_id=p.id) "
+      "ORDER BY p.name COLLATE NOCASE ASC",
+      [customerId],
+    );
+  }
+
   Future<List<Map<String, dynamic>>> getSupplierPaymentHistory(int supplierId) async {
     final db = await database;
     return db.query('supplier_payments',
