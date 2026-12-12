@@ -729,7 +729,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                 title: Text(c['name']?.toString() ?? 'Customer'),
                 subtitle: Text(c['mobile']?.toString() ?? ''),
                 trailing: Text(money(c['remaining_udhaar']),
-                  style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.bold))),
+                  style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.bold)))),
               const Divider(),
               const ListTile(title: Text('Supplier Payables',
                 titleTextStyle: TextStyle(fontWeight: FontWeight.bold))),
@@ -737,7 +737,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                 title: Text(supplier['name']?.toString() ?? 'Supplier'),
                 subtitle: Text(supplier['mobile']?.toString() ?? ''),
                 trailing: Text(money(supplier['balance']),
-                  style: const TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.bold))),
+                  style: const TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.bold)))),
             ])),
           ]))),
       );
