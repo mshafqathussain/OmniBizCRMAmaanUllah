@@ -408,8 +408,15 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                     ),
                   ),
                   const SizedBox(height: 9),
-                  TextField(controller: reference,
-                    decoration: const InputDecoration(labelText: 'Transaction ID / Reference', border: OutlineInputBorder())),
+                  TextFormField(controller: reference,
+                    decoration: const InputDecoration(labelText: 'Transaction ID / Reference', border: OutlineInputBorder()),
+                    validator: (v) {
+                      final needsReference = method != 'Cash';
+                      if (needsReference && (v == null || v.trim().isEmpty)) {
+                        return 'Enter the transaction reference for this payment method';
+                      }
+                      return null;
+                    }),
                   const SizedBox(height: 9),
                   TextField(controller: note, maxLines: 2,
                     decoration: const InputDecoration(labelText: 'Notes / Remarks', border: OutlineInputBorder())),
@@ -489,6 +496,53 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
     if (c == null || !mounted) return;
     await Navigator.push(context, MaterialPageRoute(
       builder: (_) => CustomerLedgerScreen(customer: c)));
+  }
+
+  Future<Map<String, dynamic>?> chooseSupplierAccount() async {
+    if (suppliers.isEmpty) { message('No supplier records are available.'); return null; }
+    return showModalBottomSheet<Map<String, dynamic>>(
+      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(expand: false,
+        initialChildSize: .68, maxChildSize: .9,
+        builder: (ctx, controller) => Container(
+          decoration: const BoxDecoration(color: Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          child: Column(children: [
+            const Padding(padding: EdgeInsets.all(16),
+              child: Text('Select Supplier Account', style: TextStyle(
+                fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF173F73)))),
+            Expanded(child: ListView.builder(controller: controller,
+              itemCount: suppliers.length, itemBuilder: (ctx, index) {
+                final supplier = suppliers[index];
+                return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: ListTile(leading: const CircleAvatar(
+                    child: Icon(Icons.local_shipping_outlined)),
+                    title: Text(supplier['name']?.toString() ?? 'Supplier'),
+                    subtitle: Text(supplier['mobile']?.toString() ?? 'No mobile number'),
+                    trailing: Text(money(supplier['balance']), style: const TextStyle(
+                      color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
+                    onTap: () => Navigator.pop(ctx, supplier)));
+              })),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> chooseSupplierForPayment() async {
+    final supplier = await chooseSupplierAccount();
+    if (supplier == null || !mounted) return;
+    final balance = (supplier['balance'] as num?)?.toDouble() ?? 0;
+    if (balance <= 0) { message('This supplier has no outstanding payable.'); return; }
+    await enterPayment(isCustomer: false,
+      id: (supplier['id'] as num).toInt(),
+      name: supplier['name']?.toString() ?? 'Supplier',
+      outstanding: balance);
+  }
+
+  Future<void> chooseSupplierForLedger() async {
+    final supplier = await chooseSupplierAccount();
+    if (supplier != null && mounted) await showSupplierDetails(supplier);
   }
 
   Future<void> showSupplierDetails(Map<String, dynamic> supplier) async {
@@ -845,13 +899,13 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               option('Purchase History',Icons.shopping_bag, const Color(0xFF0891B2), openCustomerDetailsPicker),
               option('Not Purchased Items',Icons.inventory_2_outlined, const Color(0xFF7C3AED), openCustomerDetailsPicker),
               option('Supplier List',Icons.local_shipping, const Color(0xFF9333EA), () => tabs.animateTo(1)),
-              option('Make Supplier Payment',Icons.payments, const Color(0xFF16A34A), () => tabs.animateTo(1)),
-              option('Supplier Ledger',Icons.account_balance, const Color(0xFF7C3AED), () => tabs.animateTo(1)),
+              option('Make Supplier Payment',Icons.payments, const Color(0xFF16A34A), chooseSupplierForPayment),
+              option('Supplier Ledger',Icons.account_balance, const Color(0xFF7C3AED), chooseSupplierForLedger),
               option('Overdue Payments',Icons.warning, const Color(0xFFDC2626), () { setState(() => supplierFilter = 'Overdue'); tabs.animateTo(1); }),
               option('Upcoming Payments',Icons.calendar_month, const Color(0xFFD97706), () { setState(() => supplierFilter = 'Upcoming'); tabs.animateTo(1); }),
               option('Supplier Payment History',Icons.history, const Color(0xFF0891B2), () => tabs.animateTo(1)),
               option('Customer Statement',Icons.description, const Color(0xFF2563EB), openCustomerLedgerPicker),
-              option('Supplier Statement',Icons.receipt_long, const Color(0xFF9333EA), () => tabs.animateTo(1)),
+              option('Supplier Statement',Icons.receipt_long, const Color(0xFF9333EA), chooseSupplierForLedger),
               option('Udhaar Reports',Icons.analytics, const Color(0xFF0D9488), () => showUdhaarReport('Udhaar Reports')),
               option('Account Summary',Icons.summarize, const Color(0xFF475569), () => showUdhaarReport('Account Summary')),
             ]),
