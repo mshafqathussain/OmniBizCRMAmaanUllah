@@ -2895,7 +2895,7 @@ class AppDatabase {
       "SELECT c.*, "
       "COALESCE(c.opening_balance,0) + "
       "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) AS total_udhaar, "
-      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id AND p.payment_type IN ('Udhaar Recovery','Opening Balance Recovery / Advance')),0) AS total_recovered, "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0) AS total_recovered, "
       "MAX(0, COALESCE(c.opening_balance,0) + "
       "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
       "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0)) AS remaining_udhaar "
