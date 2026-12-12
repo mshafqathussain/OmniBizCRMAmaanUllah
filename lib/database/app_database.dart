@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 28,
+      version: 29,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -72,7 +72,8 @@ class AppDatabase {
             opening_balance REAL NOT NULL DEFAULT 0,
             notes TEXT,
             created_at TEXT NOT NULL,
-            birthday TEXT
+            birthday TEXT,
+            udhaar_due_date TEXT
           )
         ''');
 
@@ -155,7 +156,8 @@ class AppDatabase {
             status TEXT NOT NULL DEFAULT 'Active',
             notes TEXT,
             photo_path TEXT,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            udhaar_due_date TEXT
           )
         ''');
 
@@ -437,6 +439,19 @@ class AppDatabase {
         await batch.commit(noResult: true);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 29) {
+          final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
+          final customerNames = customerColumns.map((c) => c['name']).toSet();
+          if (!customerNames.contains('udhaar_due_date')) {
+            await db.execute('ALTER TABLE customers ADD COLUMN udhaar_due_date TEXT');
+          }
+          final supplierColumns = await db.rawQuery('PRAGMA table_info(suppliers)');
+          final supplierNames = supplierColumns.map((c) => c['name']).toSet();
+          if (!supplierNames.contains('udhaar_due_date')) {
+            await db.execute('ALTER TABLE suppliers ADD COLUMN udhaar_due_date TEXT');
+          }
+        }
+
         if (oldVersion < 28) {
           await db.execute('''
             CREATE TABLE IF NOT EXISTS supplier_payments (
@@ -2905,6 +2920,18 @@ class AppDatabase {
         orderBy: 'payment_date DESC, id DESC');
   }
 
+  Future<void> setCustomerUdhaarDueDate(int customerId, String? dueDate) async {
+    final db = await database;
+    await db.update('customers', {'udhaar_due_date': dueDate},
+        where: 'id = ?', whereArgs: [customerId]);
+  }
+
+  Future<void> setSupplierUdhaarDueDate(int supplierId, String? dueDate) async {
+    final db = await database;
+    await db.update('suppliers', {'udhaar_due_date': dueDate},
+        where: 'id = ?', whereArgs: [supplierId]);
+  }
+
   Future<Map<String, double>> getUdhaarOverview() async {
     final db = await database;
     final customer = await db.rawQuery(
@@ -2925,6 +2952,24 @@ class AppDatabase {
       "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers WHERE balance > 0");
     final supplierPaid = await db.rawQuery(
       "SELECT COALESCE(SUM(amount),0) AS total FROM supplier_payments");
+    final today = DateTime.now().toUtc().add(const Duration(hours: 5))
+        .toIso8601String().substring(0, 10);
+    final customerOverdue = await db.rawQuery(
+      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+      "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date < ?", [today]);
+    final customerUpcoming = await db.rawQuery(
+      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+      "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date >= ?", [today]);
+    final supplierOverdue = await db.rawQuery(
+      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
+      "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date < ?", [today]);
+    final supplierUpcoming = await db.rawQuery(
+      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
+      "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date >= ?", [today]);
     double v(List<Map<String, Object?>> rows) =>
         (rows.first['total'] as num?)?.toDouble() ?? 0;
     return {
@@ -2933,6 +2978,10 @@ class AppDatabase {
       'customerRemaining': v(customer),
       'supplierPayable': v(supplier),
       'supplierPaid': v(supplierPaid),
+      'customerOverdue': v(customerOverdue),
+      'customerUpcoming': v(customerUpcoming),
+      'supplierOverdue': v(supplierOverdue),
+      'supplierUpcoming': v(supplierUpcoming),
     };
   }
 
