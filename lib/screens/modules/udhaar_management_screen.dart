@@ -100,7 +100,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               Text(title, textAlign: TextAlign.center, maxLines: 2,
                 style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600,
                   color: Color(0xFF263238))),
-            ])));
+            ]))));
 
   Future<void> chooseDueDate({required bool isCustomer, required int id, String? current}) async {
     final parsed = DateTime.tryParse(current ?? '');
