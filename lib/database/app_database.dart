@@ -2847,6 +2847,28 @@ class AppDatabase {
     });
   }
 
+  Future<List<Map<String, dynamic>>> getCustomerUdhaarAccounts({
+    String query = '',
+    int limit = 10,
+    int offset = 0,
+  }) async {
+    final db = await database;
+    final q = query.trim();
+    return db.rawQuery(
+      "SELECT c.*, "
+      "COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) AS total_udhaar, "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0) AS total_recovered, "
+      "MAX(0, COALESCE(c.opening_balance,0) + "
+      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0)) AS remaining_udhaar "
+      "FROM customers c "
+      "WHERE (? = '' OR c.name LIKE ? OR c.mobile LIKE ?) "
+      "ORDER BY remaining_udhaar DESC, c.name COLLATE NOCASE ASC LIMIT ? OFFSET ?",
+      [q, '%$q%', '%$q%', limit, offset],
+    );
+  }
+
   Future<List<Map<String, dynamic>>> getSupplierPaymentHistory(int supplierId) async {
     final db = await database;
     return db.query('supplier_payments',
