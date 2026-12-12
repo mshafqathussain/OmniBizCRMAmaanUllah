@@ -951,7 +951,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
           pw.Text('Generated: ${DateTime.now().toUtc().add(const Duration(hours: 5)).toString()} (Pakistan Time)'),
           pw.SizedBox(height: 12),
           pw.Table(
-            border: pw.TableBorder.all(color: PdfColor.fromInt(0xFFCBD5E1)),
+            border: pw.TableBorder.all(color: pw.PdfColor.fromInt(0xFFCBD5E1)),
             columnWidths: {
               0: const pw.FlexColumnWidth(1.2),
               1: const pw.FlexColumnWidth(1.4),
@@ -961,7 +961,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             },
             children: rows.map((row) => pw.TableRow(
               decoration: rows.indexOf(row) == 0
-                ? const pw.BoxDecoration(color: PdfColor.fromInt(0xFFE2E8F0))
+                ? pw.BoxDecoration(color: pw.PdfColor.fromInt(0xFFE2E8F0))
                 : null,
               children: row.map((cell) => pw.Padding(
                 padding: const pw.EdgeInsets.all(5),
