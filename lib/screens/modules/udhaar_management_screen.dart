@@ -600,7 +600,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                 (p['payment_method']?.toString() ?? '')))),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: (supplier['balance'] as num?)?.toDouble() == 0 ? null : () {
+              onPressed: ((supplier['balance'] as num?)?.toDouble() ?? 0) <= 0 ? null : () {
                 Navigator.pop(ctx);
                 enterPayment(isCustomer: false, id: id,
                   name: supplier['name']?.toString() ?? 'Supplier',
