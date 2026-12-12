@@ -100,6 +100,30 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
                   color: Color(0xFF263238))),
             ])));
 
+  Future<void> chooseDueDate({required bool isCustomer, required int id, String? current}) async {
+    final parsed = DateTime.tryParse(current ?? '');
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: parsed ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      helpText: 'Select expected payment date',
+    );
+    if (picked == null) return;
+    final value = picked.toIso8601String().substring(0, 10);
+    try {
+      if (isCustomer) {
+        await db.setCustomerUdhaarDueDate(id, value);
+      } else {
+        await db.setSupplierUdhaarDueDate(id, value);
+      }
+      await loadData();
+      message('Expected payment date updated.');
+    } catch (e) {
+      message('Could not update due date: ' + e.toString());
+    }
+  }
+
   Future<void> enterPayment({
     required bool isCustomer,
     required int id,
@@ -213,6 +237,8 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               style: Theme.of(ctx).textTheme.titleLarge),
             Text('Mobile: ' + (c['mobile']?.toString() ?? '—')),
             Text('Birthday: ' + (c['birthday']?.toString() ?? 'Not added')),
+            Text('Expected Recovery Date: ' + (c['udhaar_due_date']?.toString() ?? 'Not set')),
+            TextButton.icon(onPressed: () => chooseDueDate(isCustomer: true, id: id, current: c['udhaar_due_date']?.toString()), icon: const Icon(Icons.calendar_month), label: const Text('Set Expected Recovery Date')),
             const SizedBox(height: 8),
             Text('Total Udhaar: ' + money(c['total_udhaar'])),
             Text('Recovered: ' + money(c['total_recovered'])),
@@ -259,6 +285,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
             title: Text(c['name']?.toString() ?? 'Customer'),
             subtitle: Text((c['mobile']?.toString() ?? 'No mobile') +
               ' • Birthday: ' + (c['birthday']?.toString() ?? '—') +
+              '\\nExpected recovery: ' + (c['udhaar_due_date']?.toString() ?? 'Not set') +
               '\nTotal: ' + money(c['total_udhaar']) + ' | Recovered: ' + money(c['total_recovered'])),
             isThreeLine: true,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -308,10 +335,16 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               '\nOutstanding: ' + money(balance)),
             isThreeLine: true,
             onTap: () => showSupplierHistory(s),
-            trailing: IconButton(icon: const Icon(Icons.payments, color: Color(0xFF16A34A)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(icon: const Icon(Icons.calendar_month, color: Color(0xFF2563EB)),
+                tooltip: 'Set expected payment date',
+                onPressed: () => chooseDueDate(isCustomer: false,
+                  id: (s['id'] as num).toInt(), current: s['udhaar_due_date']?.toString())),
+              IconButton(icon: const Icon(Icons.payments, color: Color(0xFF16A34A)),
               onPressed: balance > 0 ? () => enterPayment(isCustomer: false,
                 id: (s['id'] as num).toInt(), name: s['name']?.toString() ?? 'Supplier',
                 outstanding: balance) : null),
+            ]),
           ));
         })),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -345,7 +378,10 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               summaryCard('Remaining Udhaar','customerRemaining',Icons.hourglass_bottom, const Color(0xFFD97706)),
               summaryCard('Supplier Payable','supplierPayable',Icons.local_shipping, const Color(0xFF9333EA)),
               summaryCard('Supplier Payments','supplierPaid',Icons.account_balance_wallet, const Color(0xFF0891B2)),
-              summaryCard('Outstanding Payable','supplierPayable',Icons.schedule, const Color(0xFFDC2626)),
+              summaryCard('Customer Overdue','customerOverdue',Icons.warning_amber, const Color(0xFFDC2626)),
+              summaryCard('Upcoming Recovery','customerUpcoming',Icons.event_available, const Color(0xFF7C3AED)),
+              summaryCard('Supplier Overdue','supplierOverdue',Icons.schedule, const Color(0xFFDC2626)),
+              summaryCard('Upcoming Supplier Payment','supplierUpcoming',Icons.calendar_month, const Color(0xFF0891B2)),
             ]),
           const SizedBox(height: 9),
           GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
@@ -361,8 +397,8 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               }),
               option('Supplier Payments',Icons.local_shipping, const Color(0xFFEA580C), () => tabs.animateTo(1)),
               option('Recovery History',Icons.history, const Color(0xFF0891B2), () => message('Payment history is available in the customer ledger.')),
-              option('Overdue Accounts',Icons.warning_amber, const Color(0xFFDC2626), () => message('Due-date tracking will be added when account due dates are configured.')),
-              option('Upcoming Recovery',Icons.event_available, const Color(0xFF7C3AED), () => message('Upcoming schedules require recorded due dates.')),
+              option('Set Recovery Date',Icons.calendar_month, const Color(0xFFDC2626), () => tabs.animateTo(0)),
+              option('Set Supplier Due Date',Icons.event_available, const Color(0xFF7C3AED), () => tabs.animateTo(1)),
             ]),
           const SizedBox(height: 8),
           TextField(controller: search, onChanged: (_) {
