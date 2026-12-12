@@ -98,7 +98,7 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               Text(title, textAlign: TextAlign.center, maxLines: 2,
                 style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600,
                   color: Color(0xFF263238))),
-            ]))));
+            ])));
 
   Future<void> enterPayment({
     required bool isCustomer,
@@ -261,12 +261,20 @@ class _UdhaarManagementScreenState extends State<UdhaarManagementScreen>
               ' • Birthday: ' + (c['birthday']?.toString() ?? '—') +
               '\nTotal: ' + money(c['total_udhaar']) + ' | Recovered: ' + money(c['total_recovered'])),
             isThreeLine: true,
-            trailing: Column(mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(money(balance), style: const TextStyle(fontSize: 11,
-                  fontWeight: FontWeight.bold, color: Color(0xFFD97706))),
-                const Text('BALANCE', style: TextStyle(fontSize: 9)),
-              ]),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Column(mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(money(balance), style: const TextStyle(fontSize: 11,
+                    fontWeight: FontWeight.bold, color: Color(0xFFD97706))),
+                  const Text('BALANCE', style: TextStyle(fontSize: 9)),
+                ]),
+              IconButton(icon: const Icon(Icons.add_card, color: Color(0xFF16A34A)),
+                tooltip: 'Receive payment',
+                onPressed: balance > 0 ? () => enterPayment(isCustomer: true,
+                  id: (c['id'] as num).toInt(),
+                  name: c['name']?.toString() ?? 'Customer',
+                  outstanding: balance) : null),
+            ]),
             onTap: () => showCustomerDetails(c),
             onLongPress: balance > 0 ? () => enterPayment(isCustomer: true,
               id: (c['id'] as num).toInt(), name: c['name']?.toString() ?? 'Customer',
