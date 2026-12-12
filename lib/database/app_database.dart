@@ -2917,6 +2917,20 @@ class AppDatabase {
     );
   }
 
+  Future<List<Map<String, dynamic>>> getCustomerPurchaseSummary(int customerId) async {
+    final db = await database;
+    return db.rawQuery(
+      "SELECT si.product_id, si.product_name, si.unit, "
+      "SUM(si.quantity) AS total_quantity, SUM(si.total) AS total_spent, "
+      "MAX(s.sale_date) AS last_purchase_date "
+      "FROM sales s JOIN sale_items si ON si.sale_id=s.id "
+      "WHERE s.customer_id=? "
+      "GROUP BY si.product_id, si.product_name, si.unit "
+      "ORDER BY total_quantity DESC, si.product_name COLLATE NOCASE ASC",
+      [customerId],
+    );
+  }
+
   Future<List<Map<String, dynamic>>> getCustomerNotPurchasedProducts(int customerId) async {
     final db = await database;
     return db.rawQuery(
