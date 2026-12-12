@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'udhaar_management_screen.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -51,7 +52,17 @@ class LedgerAccountsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(11),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(11),
-                          onTap: () {},
+                          onTap: () {
+                            if (folder.title == 'Customer Ledger & Udhaar') {
+                              Navigator.push(context, MaterialPageRoute(
+                                builder: (_) => const UdhaarManagementScreen(),
+                              ));
+                            } else if (folder.title == 'Supplier & Wholesaler Accounts') {
+                              Navigator.push(context, MaterialPageRoute(
+                                builder: (_) => const UdhaarManagementScreen(initialTab: 1),
+                              ));
+                            }
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 5, vertical: 9),
