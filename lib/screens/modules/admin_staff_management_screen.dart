@@ -4,7 +4,6 @@ class AdminStaffManagementScreen extends StatelessWidget {
   const AdminStaffManagementScreen({super.key});
 
   static const List<_StaffOption> _options = [
-    _StaffOption('Admin Dashboard', Icons.dashboard_rounded, Color(0xFF2563EB)),
     _StaffOption(
         'Add New Staff', Icons.person_add_alt_1_rounded, Color(0xFF0D9488)),
     _StaffOption(
