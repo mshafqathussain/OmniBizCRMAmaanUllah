@@ -10,6 +10,7 @@ import 'screens/products/product_management_screen.dart';
 import 'screens/sales/new_sale_screen.dart';
 import 'screens/sales/return_approval_screen.dart';
 import 'screens/sales/sales_return_screen.dart';
+import 'screens/sales/sale_return_refund_dashboard_screen.dart';
 import 'screens/modules/module_entry_screen.dart';
 import 'screens/modules/cash_drawer_management_screen.dart';
 import 'screens/modules/ledger_accounts_screen.dart';
@@ -440,6 +441,12 @@ const modules = <AppModule>[
       ['Create New Sale', 'Sale History', 'Sale Details', 'Payment Received']),
   AppModule('Sales Return', 'Sales', Icons.assignment_return,
       ['New Sales Return', 'Return History', 'Refund Details']),
+  AppModule('Sale Return & Refund', 'Sales', Icons.assignment_return_rounded, [
+    'Return Management',
+    'Customer Refunds',
+    'Product Exchanges',
+    'Reports'
+  ]),
   AppModule('Orders & Quotations', 'Sales', Icons.request_quote,
       ['New Order', 'Order List', 'Create Quotation', 'Quotation History']),
   AppModule('Products', 'Stock', Icons.inventory_2, [
@@ -1211,6 +1218,10 @@ void openModule(BuildContext context, AppModule module,
 
     case 'Sales Return':
       screen = const SalesReturnScreen();
+      break;
+
+    case 'Sale Return & Refund':
+      screen = const SaleReturnRefundDashboardScreen();
       break;
 
     case 'Expenses':
