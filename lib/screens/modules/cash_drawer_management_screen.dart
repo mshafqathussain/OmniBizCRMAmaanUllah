@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../database/app_database.dart';
 
 class CashDrawerManagementScreen extends StatelessWidget {
   const CashDrawerManagementScreen({super.key});
@@ -346,39 +348,51 @@ class _OpenDrawerScreen extends StatelessWidget {
   ];
 
   Widget _tile(_OpenDrawerItem item) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8EDF4)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: item.color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+    return Builder(
+      builder: (context) => GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => _OpenDrawerDetailScreen(item: item),
             ),
-            child: Icon(item.icon, color: item.color, size: 23),
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
           ),
-          const SizedBox(height: 7),
-          Text(
-            item.title,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10.5,
-              height: 1.15,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF263244),
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: item.color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(item.icon, color: item.color, size: 23),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                item.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF263244),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -467,7 +481,7 @@ class _OpenDrawerScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: const Color(0xFFBBF7D0)),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -505,7 +519,7 @@ class _OpenDrawerScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFE8EDF4)),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -515,6 +529,8 @@ class _OpenDrawerScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   TextField(
+                    onChanged: (value) =>
+                        _CashDrawerDraft.openingAmount = value,
                     keyboardType:
                         TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
@@ -529,36 +545,7 @@ class _OpenDrawerScreen extends StatelessWidget {
             const SizedBox(height: 14),
             _section('03 Cash Handover & Additional Details', _handoverItems),
             _section('04 Verification & Approval', _approvalItems),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              decoration: BoxDecoration(
-                color: const Color(0xFF16A34A),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.lock_open_rounded,
-                          color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'OPEN DRAWER',
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 3),
-                  Text(
-                    'Confirm & Start Cash Session',
-                    style: TextStyle(color: Colors.white, fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
+            const _OpenDrawerActionButton(),
           ],
         ),
       ),
@@ -572,6 +559,386 @@ class _OpenDrawerItem {
   final Color color;
 
   const _OpenDrawerItem(this.title, this.icon, this.color);
+}
+
+class _OpenDrawerDetailScreen extends StatelessWidget {
+  final _OpenDrawerItem item;
+
+  const _OpenDrawerDetailScreen({required this.item});
+
+  List<String> get fields {
+    switch (item.title) {
+      case 'Select Cash Drawer':
+        return [
+          'Search Drawer',
+          'Select Cash Drawer',
+          'Drawer Location',
+          'Drawer Type',
+          'Drawer Status',
+          'Current Operator'
+        ];
+      case 'Cash Drawer Number':
+        return [
+          'Drawer Number',
+          'Drawer Code',
+          'Drawer Name',
+          'Branch / Location',
+          'Drawer Type',
+          'Drawer Status'
+        ];
+      case 'Cash Operator Name':
+        return [
+          'Search Operator',
+          'Cash Operator Name',
+          'Operator ID',
+          'Contact Number',
+          'Role / Designation',
+          'Operator Status'
+        ];
+      case 'Cashier / Staff ID':
+        return [
+          'Search Staff ID',
+          'Cashier / Staff ID',
+          'Staff Name',
+          'Contact Number',
+          'Role / Designation',
+          'Staff Status'
+        ];
+      case 'Assign Cash Operator':
+        return [
+          'Select Cash Drawer',
+          'Select Cash Operator',
+          'Cashier / Staff ID',
+          'Assignment Reference',
+          'Assigned By',
+          'Assignment Status'
+        ];
+      case 'Previous Drawer Session Status':
+        return [
+          'Previous Session Reference',
+          'Previous Operator',
+          'Previous Session Status',
+          'Previous Closing Date & Time',
+          'Previous Closing Cash',
+          'Handover Status'
+        ];
+      case 'Opening Cash Amount (Rs.)':
+        return [
+          'Opening Cash Amount (Rs.)',
+          'Cash Received From',
+          'Opening Cash Reference',
+          'Opening Cash Remarks',
+          'Selected Drawer',
+          'Assigned Operator'
+        ];
+      case 'Previous Closing Balance':
+        return [
+          'Previous Session ID',
+          'Previous Operator',
+          'Previous Closing Date & Time',
+          'Verified Closing Amount',
+          'Cash Difference',
+          'Previous Session Status'
+        ];
+      case 'Cash Received from Previous Operator':
+        return [
+          'Previous Operator Name',
+          'Receiving Operator Name',
+          'Cash Received Amount (Rs.)',
+          'Handover Reference',
+          'Received By',
+          'Receiving Confirmation Status'
+        ];
+      case 'Cash Handover Reference':
+        return [
+          'Handover Reference Number',
+          'Previous Session Reference',
+          'Handover Record ID',
+          'From Operator',
+          'To Operator',
+          'Handover Status'
+        ];
+      case 'Additional Opening Cash':
+        return [
+          'Additional Amount (Rs.)',
+          'Received From',
+          'Cash Source',
+          'Additional Cash Reason',
+          'Reference Number',
+          'Added By'
+        ];
+      case 'Opening Cash Remarks':
+        return [
+          'Remark Category',
+          'Opening Cash Remarks',
+          'Additional Explanation',
+          'Added By',
+          'Remark Reference'
+        ];
+      case 'Attach Opening Evidence':
+        return [
+          'Evidence File',
+          'Evidence Type',
+          'Evidence Description',
+          'Evidence Reference',
+          'Uploaded By',
+          'Attachment Status'
+        ];
+      case 'Opening Cash Verification':
+        return [
+          'Drawer Selection Verification',
+          'Operator Identity Verification',
+          'Opening Cash Amount Verification',
+          'Handover Amount Verification',
+          'Evidence Review Status',
+          'Verified By'
+        ];
+      case 'Supervisor Approval':
+        return [
+          'Supervisor Name',
+          'Supervisor / Staff ID',
+          'Approval Role',
+          'Opening Cash Amount',
+          'Approval Status',
+          'Approval Remarks',
+          'Approval Reference'
+        ];
+      case 'Opening Cash Receipt':
+        return [
+          'Receipt Number',
+          'Business Name',
+          'Cash Drawer',
+          'Cash Operator',
+          'Opening Cash Amount',
+          'Additional Opening Cash',
+          'Total Opening Cash'
+        ];
+      case 'Open Drawer Confirmation':
+        return [
+          'Selected Cash Drawer',
+          'Assigned Cash Operator',
+          'Opening Cash Amount',
+          'Verification Status',
+          'Supervisor Approval Status',
+          'Required Evidence Status',
+          'Session Confirmation Status'
+        ];
+      default:
+        return ['Details'];
+    }
+  }
+
+  String get sectionTitle {
+    switch (item.title) {
+      case 'Select Cash Drawer':
+      case 'Cash Drawer Number':
+        return 'Drawer Information';
+      case 'Cash Operator Name':
+      case 'Cashier / Staff ID':
+      case 'Assign Cash Operator':
+        return 'Operator & Staff Information';
+      case 'Previous Drawer Session Status':
+      case 'Previous Closing Balance':
+        return 'Previous Session Information';
+      case 'Opening Cash Amount (Rs.)':
+      case 'Additional Opening Cash':
+        return 'Opening Cash Details';
+      case 'Cash Received from Previous Operator':
+      case 'Cash Handover Reference':
+        return 'Cash Handover Information';
+      case 'Opening Cash Remarks':
+        return 'Remarks Information';
+      case 'Attach Opening Evidence':
+        return 'Evidence Information';
+      case 'Opening Cash Verification':
+      case 'Supervisor Approval':
+        return 'Verification & Approval';
+      case 'Opening Cash Receipt':
+        return 'Receipt Details';
+      case 'Open Drawer Confirmation':
+        return 'Final Session Confirmation';
+      default:
+        return 'Information';
+    }
+  }
+
+  String get actionLabel {
+    switch (item.title) {
+      case 'Select Cash Drawer':
+        return 'CONFIRM DRAWER';
+      case 'Cash Drawer Number':
+        return 'CONFIRM DRAWER NUMBER';
+      case 'Cash Operator Name':
+        return 'SELECT OPERATOR';
+      case 'Cashier / Staff ID':
+        return 'VERIFY STAFF ID';
+      case 'Assign Cash Operator':
+        return 'ASSIGN OPERATOR';
+      case 'Previous Drawer Session Status':
+        return 'VIEW SESSION HISTORY';
+      case 'Opening Cash Amount (Rs.)':
+        return 'SAVE OPENING AMOUNT';
+      case 'Previous Closing Balance':
+        return 'VIEW PREVIOUS CLOSING';
+      case 'Cash Received from Previous Operator':
+        return 'CONFIRM CASH RECEIVED';
+      case 'Cash Handover Reference':
+        return 'VIEW HANDOVER RECORD';
+      case 'Additional Opening Cash':
+        return 'ADD OPENING CASH';
+      case 'Opening Cash Remarks':
+        return 'SAVE REMARKS';
+      case 'Attach Opening Evidence':
+        return 'ATTACH EVIDENCE';
+      case 'Opening Cash Verification':
+        return 'VERIFY OPENING CASH';
+      case 'Supervisor Approval':
+        return 'SUBMIT FOR APPROVAL';
+      case 'Opening Cash Receipt':
+        return 'PREVIEW RECEIPT';
+      case 'Open Drawer Confirmation':
+        return 'CONFIRM & OPEN DRAWER';
+      default:
+        return 'CONTINUE';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFF172033);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: Text(item.title,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        backgroundColor: Colors.white,
+        foregroundColor: ink,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: const Color(0xFFE8EDF4)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: item.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(item.icon, color: item.color, size: 26),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.title,
+                            style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: ink)),
+                        const SizedBox(height: 4),
+                        const Text('Open Drawer • Cash & Drawer Management',
+                            style: TextStyle(
+                                fontSize: 10, color: Color(0xFF64748B))),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 17),
+            Text(sectionTitle,
+                style: const TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w800, color: ink)),
+            const SizedBox(height: 9),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE8EDF4)),
+              ),
+              child: Column(
+                children: [
+                  for (final field in fields) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(field,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF344256))),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      readOnly: true,
+                      decoration: InputDecoration(
+                        hintText: 'Will appear here',
+                        hintStyle: const TextStyle(
+                            fontSize: 11, color: Color(0xFF94A3B8)),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 12),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(9)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Text(
+                'Display stage: database records, saving and approvals will be connected in the functionality phase.',
+                style: TextStyle(fontSize: 10, color: Color(0xFF1D4ED8)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton(
+                onPressed: null,
+                style: ElevatedButton.styleFrom(
+                  disabledBackgroundColor: item.color.withValues(alpha: 0.45),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(actionLabel,
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _CloseDrawerScreen extends StatelessWidget {
@@ -793,7 +1160,7 @@ class _CloseDrawerScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFE8EDF4)),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -803,6 +1170,8 @@ class _CloseDrawerScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   TextField(
+                    onChanged: (value) =>
+                        _CashDrawerDraft.closingAmount = value,
                     keyboardType:
                         TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
@@ -819,35 +1188,7 @@ class _CloseDrawerScreen extends StatelessWidget {
                 '03 Cash Reconciliation & Difference', _reconciliationItems),
             _section('04 Handover & Verification', _handoverItems),
             _section('05 Closing Confirmation', _confirmationItems),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDC2626),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.lock_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'CLOSE DRAWER',
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 3),
-                  Text(
-                    'Confirm Closing & End Cash Session',
-                    style: TextStyle(color: Colors.white, fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
+            const _CloseDrawerActionButton(),
           ],
         ),
       ),
@@ -861,6 +1202,247 @@ class _CloseDrawerItem {
   final Color color;
 
   const _CloseDrawerItem(this.title, this.icon, this.color);
+}
+
+class _CashDrawerDraft {
+  static String openingAmount = '';
+  static String closingAmount = '';
+}
+
+Future<int?> _cashDrawerOwnerId() async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getInt('owner_session_id');
+}
+
+class _OpenDrawerActionButton extends StatefulWidget {
+  const _OpenDrawerActionButton();
+
+  @override
+  State<_OpenDrawerActionButton> createState() =>
+      _OpenDrawerActionButtonState();
+}
+
+class _OpenDrawerActionButtonState extends State<_OpenDrawerActionButton> {
+  bool loading = false;
+
+  Future<void> openDrawer() async {
+    if (loading) return;
+    final amount = double.tryParse(_CashDrawerDraft.openingAmount.trim());
+    if (amount == null || amount < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Valid opening cash amount enter karein.')),
+      );
+      return;
+    }
+
+    setState(() => loading = true);
+    try {
+      final ownerId = await _cashDrawerOwnerId();
+      if (ownerId == null) throw Exception('Owner session nahi mili.');
+
+      final db = AppDatabase.instance;
+      final drawer = await db.getOrCreateCashDrawer(ownerId);
+      final drawerId = (drawer['id'] as num).toInt();
+      final active = await db.getActiveCashDrawerSession(
+        ownerId,
+        drawerId: drawerId,
+      );
+      if (active != null) throw Exception('Drawer session pehle se open hai.');
+
+      await db.openCashDrawerSession(
+        ownerId: ownerId,
+        drawerId: drawerId,
+        openingAmount: amount,
+        operatorName: 'Owner',
+      );
+
+      _CashDrawerDraft.openingAmount = '';
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cash drawer session open ho gaya.')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Drawer open nahi hua: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: loading ? null : openDrawer,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          decoration: BoxDecoration(
+            color: const Color(0xFF16A34A),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (loading)
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  else
+                    const Icon(Icons.lock_open_rounded,
+                        color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
+                  const Text('OPEN DRAWER',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 3),
+              const Text('Confirm & Start Cash Session',
+                  style: TextStyle(color: Colors.white, fontSize: 10)),
+            ],
+          ),
+        ),
+      );
+}
+
+class _CloseDrawerActionButton extends StatefulWidget {
+  const _CloseDrawerActionButton();
+
+  @override
+  State<_CloseDrawerActionButton> createState() =>
+      _CloseDrawerActionButtonState();
+}
+
+class _CloseDrawerActionButtonState extends State<_CloseDrawerActionButton> {
+  bool loading = false;
+
+  Future<void> closeDrawer() async {
+    if (loading) return;
+    final actual = double.tryParse(_CashDrawerDraft.closingAmount.trim());
+    if (actual == null || actual < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Valid actual closing cash amount enter karein.')),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Close Cash Drawer?'),
+        content: const Text(
+          'Expected amount opening cash baseline se calculate hoga. '
+          'Sales, payments aur expenses ki full reconciliation abhi connected nahi. '
+          'Kya aap session close karna chahte hain?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('CONFIRM CLOSE'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => loading = true);
+    try {
+      final ownerId = await _cashDrawerOwnerId();
+      if (ownerId == null) throw Exception('Owner session nahi mili.');
+
+      final db = AppDatabase.instance;
+      final session = await db.getActiveCashDrawerSession(ownerId);
+      if (session == null) throw Exception('Koi active drawer session nahi.');
+
+      final opening = (session['opening_amount'] as num?)?.toDouble() ?? 0;
+      final received = (session['cash_received_from_previous_operator'] as num?)
+              ?.toDouble() ??
+          0;
+      final additional =
+          (session['additional_opening_cash'] as num?)?.toDouble() ?? 0;
+
+      await db.closeCashDrawerSession(
+        ownerId: ownerId,
+        sessionId: (session['id'] as num).toInt(),
+        actualClosingAmount: actual,
+        expectedClosingAmount: opening + received + additional,
+      );
+
+      _CashDrawerDraft.closingAmount = '';
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cash drawer session close ho gaya.')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Drawer close nahi hua: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: loading ? null : closeDrawer,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          decoration: BoxDecoration(
+            color: const Color(0xFFDC2626),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (loading)
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  else
+                    const Icon(Icons.lock_rounded,
+                        color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
+                  const Text('CLOSE DRAWER',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 3),
+              const Text('Confirm Closing & End Cash Session',
+                  style: TextStyle(color: Colors.white, fontSize: 10)),
+            ],
+          ),
+        ),
+      );
 }
 
 class CashOperatorScreen extends StatelessWidget {

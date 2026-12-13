@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 29,
+      version: 30,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -230,7 +230,7 @@ class AppDatabase {
             FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
           )
         ''');
-        
+
         batch.execute('''
           CREATE TABLE expenses (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -437,18 +437,26 @@ class AppDatabase {
         ''');
 
         await batch.commit(noResult: true);
+        await _createCashDrawerTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 30) {
+          await _createCashDrawerTables(db);
+        }
         if (oldVersion < 29) {
-          final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
+          final customerColumns =
+              await db.rawQuery('PRAGMA table_info(customers)');
           final customerNames = customerColumns.map((c) => c['name']).toSet();
           if (!customerNames.contains('udhaar_due_date')) {
-            await db.execute('ALTER TABLE customers ADD COLUMN udhaar_due_date TEXT');
+            await db.execute(
+                'ALTER TABLE customers ADD COLUMN udhaar_due_date TEXT');
           }
-          final supplierColumns = await db.rawQuery('PRAGMA table_info(suppliers)');
+          final supplierColumns =
+              await db.rawQuery('PRAGMA table_info(suppliers)');
           final supplierNames = supplierColumns.map((c) => c['name']).toSet();
           if (!supplierNames.contains('udhaar_due_date')) {
-            await db.execute('ALTER TABLE suppliers ADD COLUMN udhaar_due_date TEXT');
+            await db.execute(
+                'ALTER TABLE suppliers ADD COLUMN udhaar_due_date TEXT');
           }
         }
 
@@ -472,7 +480,8 @@ class AppDatabase {
               purchase_date, reference_number, 'Migrated from existing purchase record'
             FROM purchases WHERE paid > 0
           ''');
-          final customerColumns = await db.rawQuery('PRAGMA table_info(customers)');
+          final customerColumns =
+              await db.rawQuery('PRAGMA table_info(customers)');
           final customerNames = customerColumns.map((c) => c['name']).toSet();
           if (!customerNames.contains('birthday')) {
             await db.execute('ALTER TABLE customers ADD COLUMN birthday TEXT');
@@ -2780,9 +2789,12 @@ class AppDatabase {
     String? referenceNumber,
     String? note,
   }) async {
-    if (customerId <= 0 || !amount.isFinite || amount <= 0 ||
+    if (customerId <= 0 ||
+        !amount.isFinite ||
+        amount <= 0 ||
         paymentMethod.trim().isEmpty) {
-      throw ArgumentError('Valid customer, amount and payment method required.');
+      throw ArgumentError(
+          'Valid customer, amount and payment method required.');
     }
     final db = await database;
     return db.transaction((txn) async {
@@ -2792,7 +2804,8 @@ class AppDatabase {
       final sales = await txn.query('sales',
           columns: ['id', 'total', 'paid', 'remaining'],
           where: 'customer_id = ? AND remaining > 0',
-          whereArgs: [customerId], orderBy: 'sale_date ASC, id ASC');
+          whereArgs: [customerId],
+          orderBy: 'sale_date ASC, id ASC');
       var left = amount;
       var firstPaymentId = 0;
       for (final sale in sales) {
@@ -2801,11 +2814,15 @@ class AppDatabase {
         final paidNow = math.min(left, remaining).toDouble();
         final newPaid = ((sale['paid'] as num?)?.toDouble() ?? 0) + paidNow;
         final newRemaining = remaining - paidNow;
-        await txn.update('sales', {
-          'paid': newPaid,
-          'remaining': newRemaining,
-          'payment_status': newRemaining <= 0 ? 'Paid' : 'Partial',
-        }, where: 'id = ?', whereArgs: [sale['id']]);
+        await txn.update(
+            'sales',
+            {
+              'paid': newPaid,
+              'remaining': newRemaining,
+              'payment_status': newRemaining <= 0 ? 'Paid' : 'Partial',
+            },
+            where: 'id = ?',
+            whereArgs: [sale['id']]);
         final id = await txn.insert('payments', {
           'customer_id': customerId,
           'sale_id': sale['id'],
@@ -2843,9 +2860,12 @@ class AppDatabase {
     String? referenceNumber,
     String? note,
   }) async {
-    if (supplierId <= 0 || !amount.isFinite || amount <= 0 ||
+    if (supplierId <= 0 ||
+        !amount.isFinite ||
+        amount <= 0 ||
         paymentMethod.trim().isEmpty) {
-      throw ArgumentError('Valid supplier, amount and payment method required.');
+      throw ArgumentError(
+          'Valid supplier, amount and payment method required.');
     }
     final db = await database;
     return db.transaction((txn) async {
@@ -2854,21 +2874,27 @@ class AppDatabase {
       if (suppliers.isEmpty) throw StateError('Supplier not found.');
       final balance = (suppliers.first['balance'] as num?)?.toDouble() ?? 0;
       if (amount > balance + 0.000001) {
-        throw ArgumentError('Payment cannot exceed the supplier outstanding balance.');
+        throw ArgumentError(
+            'Payment cannot exceed the supplier outstanding balance.');
       }
       var left = amount;
       final purchases = await txn.query('purchases',
           columns: ['id', 'paid', 'remaining'],
           where: 'supplier_id = ? AND remaining > 0',
-          whereArgs: [supplierId], orderBy: 'purchase_date ASC, id ASC');
+          whereArgs: [supplierId],
+          orderBy: 'purchase_date ASC, id ASC');
       for (final purchase in purchases) {
         if (left <= 0) break;
         final remaining = (purchase['remaining'] as num?)?.toDouble() ?? 0;
         final paidNow = math.min(left, remaining).toDouble();
-        await txn.update('purchases', {
-          'paid': ((purchase['paid'] as num?)?.toDouble() ?? 0) + paidNow,
-          'remaining': remaining - paidNow,
-        }, where: 'id = ?', whereArgs: [purchase['id']]);
+        await txn.update(
+            'purchases',
+            {
+              'paid': ((purchase['paid'] as num?)?.toDouble() ?? 0) + paidNow,
+              'remaining': remaining - paidNow,
+            },
+            where: 'id = ?',
+            whereArgs: [purchase['id']]);
         left -= paidNow;
       }
       await txn.update('suppliers', {'balance': math.max(0, balance - amount)},
@@ -2906,7 +2932,8 @@ class AppDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getCustomerPurchaseItems(int customerId) async {
+  Future<List<Map<String, dynamic>>> getCustomerPurchaseItems(
+      int customerId) async {
     final db = await database;
     return db.rawQuery(
       "SELECT s.sale_date, s.bill_number, si.product_name, si.quantity, "
@@ -2917,7 +2944,8 @@ class AppDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getCustomerPurchaseSummary(int customerId) async {
+  Future<List<Map<String, dynamic>>> getCustomerPurchaseSummary(
+      int customerId) async {
     final db = await database;
     return db.rawQuery(
       "SELECT si.product_id, si.product_name, si.unit, "
@@ -2931,7 +2959,8 @@ class AppDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getCustomerNotPurchasedProducts(int customerId) async {
+  Future<List<Map<String, dynamic>>> getCustomerNotPurchasedProducts(
+      int customerId) async {
     final db = await database;
     return db.rawQuery(
       "SELECT p.id, p.name, p.category, p.sale_price FROM products p "
@@ -2943,7 +2972,8 @@ class AppDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getAllCustomerPaymentHistory({int limit = 200}) async {
+  Future<List<Map<String, dynamic>>> getAllCustomerPaymentHistory(
+      {int limit = 200}) async {
     final db = await database;
     return db.rawQuery(
       "SELECT p.*, c.name AS customer_name, c.mobile AS customer_mobile "
@@ -2953,17 +2983,21 @@ class AppDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getCustomerPaymentHistory(int customerId) async {
+  Future<List<Map<String, dynamic>>> getCustomerPaymentHistory(
+      int customerId) async {
     final db = await database;
     return db.query('payments',
-      where: 'customer_id = ?', whereArgs: [customerId],
-      orderBy: 'payment_date DESC, id DESC');
+        where: 'customer_id = ?',
+        whereArgs: [customerId],
+        orderBy: 'payment_date DESC, id DESC');
   }
 
-  Future<List<Map<String, dynamic>>> getSupplierPaymentHistory(int supplierId) async {
+  Future<List<Map<String, dynamic>>> getSupplierPaymentHistory(
+      int supplierId) async {
     final db = await database;
     return db.query('supplier_payments',
-        where: 'supplier_id = ?', whereArgs: [supplierId],
+        where: 'supplier_id = ?',
+        whereArgs: [supplierId],
         orderBy: 'payment_date DESC, id DESC');
   }
 
@@ -2982,39 +3016,46 @@ class AppDatabase {
   Future<Map<String, double>> getUdhaarOverview() async {
     final db = await database;
     final customer = await db.rawQuery(
-      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
-      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
-      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
-      "FROM customers c");
+        "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+        "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+        "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+        "FROM customers c");
     final given = await db.rawQuery(
-      "SELECT COALESCE(SUM(COALESCE(c.opening_balance,0) + "
-      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0)),0) AS total "
-      "FROM customers c");
-    final recovered = await db.rawQuery(
-      "SELECT COALESCE(SUM(amount),0) AS total FROM payments "
-      "WHERE customer_id IS NOT NULL");
+        "SELECT COALESCE(SUM(COALESCE(c.opening_balance,0) + "
+        "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0)),0) AS total "
+        "FROM customers c");
+    final recovered = await db
+        .rawQuery("SELECT COALESCE(SUM(amount),0) AS total FROM payments "
+            "WHERE customer_id IS NOT NULL");
     final supplier = await db.rawQuery(
-      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers WHERE balance > 0");
+        "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers WHERE balance > 0");
     final supplierPaid = await db.rawQuery(
-      "SELECT COALESCE(SUM(amount),0) AS total FROM supplier_payments");
-    final today = DateTime.now().toUtc().add(const Duration(hours: 5))
-        .toIso8601String().substring(0, 10);
+        "SELECT COALESCE(SUM(amount),0) AS total FROM supplier_payments");
+    final today = DateTime.now()
+        .toUtc()
+        .add(const Duration(hours: 5))
+        .toIso8601String()
+        .substring(0, 10);
     final customerOverdue = await db.rawQuery(
-      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
-      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
-      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
-      "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date < ?", [today]);
+        "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+        "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+        "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+        "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date < ?",
+        [today]);
     final customerUpcoming = await db.rawQuery(
-      "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
-      "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
-      "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
-      "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date >= ?", [today]);
+        "SELECT COALESCE(SUM(MAX(0, COALESCE(c.opening_balance,0) + "
+        "COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0) - "
+        "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.customer_id=c.id),0))),0) AS total "
+        "FROM customers c WHERE c.udhaar_due_date IS NOT NULL AND c.udhaar_due_date >= ?",
+        [today]);
     final supplierOverdue = await db.rawQuery(
-      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
-      "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date < ?", [today]);
+        "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
+        "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date < ?",
+        [today]);
     final supplierUpcoming = await db.rawQuery(
-      "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
-      "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date >= ?", [today]);
+        "SELECT COALESCE(SUM(balance),0) AS total FROM suppliers "
+        "WHERE balance > 0 AND udhaar_due_date IS NOT NULL AND udhaar_due_date >= ?",
+        [today]);
     double v(List<Map<String, Object?>> rows) =>
         (rows.first['total'] as num?)?.toDouble() ?? 0;
     return {
@@ -3928,5 +3969,339 @@ class AppDatabase {
       whereArgs: [account['id'], savedSalt, savedHash],
     );
     return updated == 1;
+  }
+
+  Future<void> _createCashDrawerTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cash_drawers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        drawer_code TEXT NOT NULL,
+        drawer_name TEXT NOT NULL DEFAULT 'Main Cash Drawer',
+        location TEXT,
+        status TEXT NOT NULL DEFAULT 'Active',
+        created_at TEXT NOT NULL,
+        updated_at TEXT,
+        FOREIGN KEY (owner_id) REFERENCES owner_accounts(id)
+          ON DELETE CASCADE,
+        UNIQUE(owner_id, drawer_code)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cash_drawer_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        drawer_id INTEGER NOT NULL,
+        operator_owner_id INTEGER,
+        operator_name TEXT,
+        opening_amount REAL NOT NULL DEFAULT 0,
+        opened_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Open',
+        previous_session_id INTEGER,
+        previous_closing_balance REAL NOT NULL DEFAULT 0,
+        cash_received_from_previous_operator REAL NOT NULL DEFAULT 0,
+        handover_reference TEXT,
+        additional_opening_cash REAL NOT NULL DEFAULT 0,
+        opening_remarks TEXT,
+        opening_evidence_path TEXT,
+        opening_verified INTEGER NOT NULL DEFAULT 0,
+        supervisor_approval TEXT,
+        actual_closing_amount REAL,
+        expected_closing_amount REAL,
+        cash_difference REAL,
+        closing_remarks TEXT,
+        closing_evidence_path TEXT,
+        next_operator TEXT,
+        closing_verified INTEGER NOT NULL DEFAULT 0,
+        closed_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT,
+        FOREIGN KEY (owner_id) REFERENCES owner_accounts(id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (drawer_id) REFERENCES cash_drawers(id),
+        FOREIGN KEY (operator_owner_id) REFERENCES owner_accounts(id),
+        FOREIGN KEY (previous_session_id) REFERENCES cash_drawer_sessions(id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cash_drawer_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        session_id INTEGER NOT NULL,
+        action TEXT NOT NULL,
+        details TEXT NOT NULL DEFAULT '{}',
+        performed_by_owner_id INTEGER,
+        performed_by_name TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (owner_id) REFERENCES owner_accounts(id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (session_id) REFERENCES cash_drawer_sessions(id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (performed_by_owner_id) REFERENCES owner_accounts(id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_cash_drawers_owner
+      ON cash_drawers(owner_id, status)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_cash_sessions_owner_status
+      ON cash_drawer_sessions(owner_id, status)
+    ''');
+
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_cash_one_open_session_per_drawer
+      ON cash_drawer_sessions(owner_id, drawer_id)
+      WHERE status = 'Open'
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_cash_audit_session_date
+      ON cash_drawer_audit(session_id, created_at)
+    ''');
+  }
+
+  String _cashDrawerNow() =>
+      DateTime.now().toUtc().add(const Duration(hours: 5)).toIso8601String();
+
+  Future<Map<String, dynamic>> getOrCreateCashDrawer(int ownerId) async {
+    final db = await database;
+    final rows = await db.query(
+      'cash_drawers',
+      where: 'owner_id = ? AND status = ?',
+      whereArgs: [ownerId, 'Active'],
+      orderBy: 'id ASC',
+      limit: 1,
+    );
+    if (rows.isNotEmpty) return Map<String, dynamic>.from(rows.first);
+
+    final now = _cashDrawerNow();
+    final id = await db.insert('cash_drawers', {
+      'owner_id': ownerId,
+      'drawer_code': 'MAIN',
+      'drawer_name': 'Main Cash Drawer',
+      'status': 'Active',
+      'created_at': now,
+    });
+    final created = await db.query(
+      'cash_drawers',
+      where: 'id = ? AND owner_id = ?',
+      whereArgs: [id, ownerId],
+      limit: 1,
+    );
+    if (created.isEmpty) throw StateError('Cash drawer could not be created.');
+    return Map<String, dynamic>.from(created.first);
+  }
+
+  Future<Map<String, dynamic>?> getActiveCashDrawerSession(
+    int ownerId, {
+    int? drawerId,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'cash_drawer_sessions',
+      where: drawerId == null
+          ? 'owner_id = ? AND status = ?'
+          : 'owner_id = ? AND drawer_id = ? AND status = ?',
+      whereArgs:
+          drawerId == null ? [ownerId, 'Open'] : [ownerId, drawerId, 'Open'],
+      orderBy: 'opened_at DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
+  }
+
+  Future<Map<String, dynamic>?> getPreviousCashDrawerSession(
+    int ownerId,
+    int drawerId,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      'cash_drawer_sessions',
+      where: 'owner_id = ? AND drawer_id = ? AND status = ?',
+      whereArgs: [ownerId, drawerId, 'Closed'],
+      orderBy: 'closed_at DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
+  }
+
+  Future<int> openCashDrawerSession({
+    required int ownerId,
+    required int drawerId,
+    required double openingAmount,
+    String? operatorName,
+    double cashReceivedFromPreviousOperator = 0,
+    double additionalOpeningCash = 0,
+    String? handoverReference,
+    String? openingRemarks,
+    String? openingEvidencePath,
+  }) async {
+    if (openingAmount < 0 ||
+        cashReceivedFromPreviousOperator < 0 ||
+        additionalOpeningCash < 0) {
+      throw ArgumentError('Cash amounts cannot be negative.');
+    }
+
+    final db = await database;
+    return db.transaction((txn) async {
+      final drawer = await txn.query(
+        'cash_drawers',
+        where: 'id = ? AND owner_id = ? AND status = ?',
+        whereArgs: [drawerId, ownerId, 'Active'],
+        limit: 1,
+      );
+      if (drawer.isEmpty)
+        throw StateError('Selected cash drawer is unavailable.');
+
+      final active = await txn.query(
+        'cash_drawer_sessions',
+        where: 'owner_id = ? AND drawer_id = ? AND status = ?',
+        whereArgs: [ownerId, drawerId, 'Open'],
+        limit: 1,
+      );
+      if (active.isNotEmpty) {
+        throw StateError('This cash drawer already has an open session.');
+      }
+
+      final previous = await txn.query(
+        'cash_drawer_sessions',
+        where: 'owner_id = ? AND drawer_id = ? AND status = ?',
+        whereArgs: [ownerId, drawerId, 'Closed'],
+        orderBy: 'closed_at DESC',
+        limit: 1,
+      );
+      final previousSession =
+          previous.isEmpty ? null : Map<String, dynamic>.from(previous.first);
+      final now = _cashDrawerNow();
+
+      final sessionId = await txn.insert('cash_drawer_sessions', {
+        'owner_id': ownerId,
+        'drawer_id': drawerId,
+        'operator_owner_id': ownerId,
+        'operator_name': operatorName,
+        'opening_amount': openingAmount,
+        'opened_at': now,
+        'status': 'Open',
+        'previous_session_id': previousSession?['id'],
+        'previous_closing_balance':
+            (previousSession?['actual_closing_amount'] as num?)?.toDouble() ??
+                0,
+        'cash_received_from_previous_operator':
+            cashReceivedFromPreviousOperator,
+        'handover_reference': handoverReference,
+        'additional_opening_cash': additionalOpeningCash,
+        'opening_remarks': openingRemarks,
+        'opening_evidence_path': openingEvidencePath,
+        'created_at': now,
+      });
+
+      await txn.insert('cash_drawer_audit', {
+        'owner_id': ownerId,
+        'session_id': sessionId,
+        'action': 'OPEN_DRAWER',
+        'details': jsonEncode({
+          'opening_amount': openingAmount,
+          'cash_received_from_previous_operator':
+              cashReceivedFromPreviousOperator,
+          'additional_opening_cash': additionalOpeningCash,
+          'drawer_id': drawerId,
+        }),
+        'performed_by_owner_id': ownerId,
+        'performed_by_name': operatorName,
+        'created_at': now,
+      });
+      return sessionId;
+    });
+  }
+
+  Future<void> closeCashDrawerSession({
+    required int ownerId,
+    required int sessionId,
+    required double actualClosingAmount,
+    required double expectedClosingAmount,
+    String? closingRemarks,
+    String? closingEvidencePath,
+    String? nextOperator,
+  }) async {
+    if (actualClosingAmount < 0 || expectedClosingAmount < 0) {
+      throw ArgumentError('Cash amounts cannot be negative.');
+    }
+
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'cash_drawer_sessions',
+        where: 'id = ? AND owner_id = ? AND status = ?',
+        whereArgs: [sessionId, ownerId, 'Open'],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('No active cash session found.');
+
+      final now = _cashDrawerNow();
+      final difference = actualClosingAmount - expectedClosingAmount;
+      await txn.update(
+        'cash_drawer_sessions',
+        {
+          'actual_closing_amount': actualClosingAmount,
+          'expected_closing_amount': expectedClosingAmount,
+          'cash_difference': difference,
+          'closing_remarks': closingRemarks,
+          'closing_evidence_path': closingEvidencePath,
+          'next_operator': nextOperator,
+          'status': 'Closed',
+          'closed_at': now,
+          'updated_at': now,
+        },
+        where: 'id = ? AND owner_id = ? AND status = ?',
+        whereArgs: [sessionId, ownerId, 'Open'],
+      );
+
+      await txn.insert('cash_drawer_audit', {
+        'owner_id': ownerId,
+        'session_id': sessionId,
+        'action': 'CLOSE_DRAWER',
+        'details': jsonEncode({
+          'actual_closing_amount': actualClosingAmount,
+          'expected_closing_amount': expectedClosingAmount,
+          'cash_difference': difference,
+        }),
+        'performed_by_owner_id': ownerId,
+        'created_at': now,
+      });
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getCashDrawerSessionHistory(
+    int ownerId, {
+    int? drawerId,
+    int limit = 100,
+  }) async {
+    final db = await database;
+    return db.query(
+      'cash_drawer_sessions',
+      where:
+          drawerId == null ? 'owner_id = ?' : 'owner_id = ? AND drawer_id = ?',
+      whereArgs: drawerId == null ? [ownerId] : [ownerId, drawerId],
+      orderBy: 'opened_at DESC',
+      limit: limit,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCashDrawerAuditHistory(
+    int ownerId,
+    int sessionId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'cash_drawer_audit',
+      where: 'owner_id = ? AND session_id = ?',
+      whereArgs: [ownerId, sessionId],
+      orderBy: 'created_at DESC',
+    );
   }
 }

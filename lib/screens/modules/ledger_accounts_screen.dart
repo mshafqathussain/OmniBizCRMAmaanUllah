@@ -198,7 +198,7 @@ class LedgerAccountsScreen extends StatelessWidget {
           _heading('CUSTOMER KHATA & UDHAAR OVERVIEW'),
           _overviewGrid(customerOverview),
           const SizedBox(height: 18),
-          _heading('LEDGER MAIN FOLDERS'),
+          _heading('ALL LEDGER OPTIONS'),
           for (final section in sections) ...[
             _sectionCard(section),
             const SizedBox(height: 12),
@@ -229,7 +229,7 @@ class LedgerAccountsScreen extends StatelessWidget {
         crossAxisCount: 3,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        childAspectRatio: 0.92,
+        childAspectRatio: 0.98,
       ),
       itemBuilder: (context, index) {
         final item = cards[index];
@@ -316,7 +316,7 @@ class LedgerAccountsScreen extends StatelessWidget {
               crossAxisCount: 3,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
-              childAspectRatio: 0.92,
+              childAspectRatio: 0.98,
             ),
             itemBuilder: (context, index) {
               final colorIndex = index % optionBgs.length;
@@ -324,8 +324,10 @@ class LedgerAccountsScreen extends StatelessWidget {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(11),
+                  border:
+                      Border.all(color: const Color(0xFFE9EEF5), width: 0.7),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
