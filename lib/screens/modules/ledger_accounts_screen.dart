@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'cash_received_customer_recovery_screen.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -233,35 +234,47 @@ class LedgerAccountsScreen extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final item = cards[index];
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: item.background,
-                  borderRadius: BorderRadius.circular(13),
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: item.title == 'Cash Received'
+              ? () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const CashReceivedCustomerRecoveryScreen(),
+                    ),
+                  )
+              : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: item.background,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(item.icon, color: item.color, size: 27),
                 ),
-                child: Icon(item.icon, color: item.color, size: 27),
-              ),
-              const SizedBox(height: 7),
-              Text(item.title,
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF334155),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  )),
-            ],
+                const SizedBox(height: 7),
+                Text(item.title,
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF334155),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    )),
+              ],
+            ),
           ),
         );
       },
