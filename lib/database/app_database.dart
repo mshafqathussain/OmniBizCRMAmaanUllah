@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 30,
+      version: 33,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -438,8 +438,10 @@ class AppDatabase {
 
         await batch.commit(noResult: true);
         await _createCashDrawerTables(db);
+        await _createStaffTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        await _createStaffTables(db);
         if (oldVersion < 30) {
           await _createCashDrawerTables(db);
         }
@@ -3637,6 +3639,414 @@ class AppDatabase {
     return ledger;
   }
 
+  Future<void> _createStaffTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_accounts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        staff_id TEXT NOT NULL,
+        staff_name TEXT NOT NULL,
+        cnic TEXT,
+        email TEXT,
+        mobile TEXT,
+        username TEXT,
+        designation TEXT NOT NULL,
+        system_role TEXT NOT NULL,
+        pin_salt TEXT NOT NULL,
+        pin_hash TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Active',
+        status_reason TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (owner_id) REFERENCES owner_accounts(id)
+          ON DELETE CASCADE,
+        UNIQUE(owner_id, staff_id)
+      )
+    ''');
+
+    final staffColumns = await db.rawQuery('PRAGMA table_info(staff_accounts)');
+    final staffColumnNames = staffColumns.map((c) => c['name']).toSet();
+    if (!staffColumnNames.contains('username')) {
+      await db.execute('ALTER TABLE staff_accounts ADD COLUMN username TEXT');
+    }
+
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_username_owner
+      ON staff_accounts(owner_id, username COLLATE NOCASE)
+      WHERE username IS NOT NULL AND TRIM(username) <> ''
+    ''');
+
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_email_owner
+      ON staff_accounts(owner_id, email COLLATE NOCASE)
+      WHERE email IS NOT NULL AND TRIM(email) <> ''
+    ''');
+
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_mobile_owner
+      ON staff_accounts(owner_id, mobile)
+      WHERE mobile IS NOT NULL AND TRIM(mobile) <> ''
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_search
+      ON staff_accounts(owner_id, staff_name, cnic, staff_id)
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_account_permissions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        staff_account_id INTEGER NOT NULL,
+        module_key TEXT NOT NULL,
+        allowed INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (staff_account_id) REFERENCES staff_accounts(id)
+          ON DELETE CASCADE,
+        UNIQUE(staff_account_id, module_key)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_account_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        staff_account_id INTEGER NOT NULL,
+        actor_owner_id INTEGER NOT NULL,
+        action TEXT NOT NULL,
+        old_status TEXT,
+        new_status TEXT,
+        reason TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (staff_account_id) REFERENCES staff_accounts(id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (actor_owner_id) REFERENCES owner_accounts(id)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_security_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        staff_account_id INTEGER,
+        staff_id_snapshot TEXT,
+        staff_name_snapshot TEXT,
+        event_type TEXT NOT NULL,
+        details TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_security_audit_owner_date
+      ON staff_security_audit(owner_id, created_at)
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_attendance (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        staff_account_id INTEGER NOT NULL,
+        staff_id_snapshot TEXT NOT NULL,
+        staff_name_snapshot TEXT NOT NULL,
+        attendance_date TEXT NOT NULL,
+        check_in_at TEXT NOT NULL,
+        check_out_at TEXT,
+        session_count INTEGER NOT NULL DEFAULT 1,
+        UNIQUE(owner_id, staff_account_id, attendance_date)
+      )
+    ''');
+
+    for (final table in ['staff_security_audit', 'staff_account_audit']) {
+      for (final operation in ['UPDATE', 'DELETE']) {
+        final suffix = operation.toLowerCase();
+        await db.execute('''
+          CREATE TRIGGER IF NOT EXISTS protect_${table}_$suffix
+          BEFORE $operation ON $table
+          BEGIN
+            SELECT RAISE(ABORT, 'Staff audit records are immutable');
+          END
+        ''');
+      }
+    }
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_login_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        staff_account_id INTEGER NOT NULL,
+        staff_id_snapshot TEXT NOT NULL,
+        staff_name_snapshot TEXT NOT NULL,
+        attendance_id INTEGER NOT NULL,
+        login_at TEXT NOT NULL,
+        logout_at TEXT,
+        session_status TEXT NOT NULL DEFAULT 'ACTIVE'
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_shift_schedules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        staff_account_id INTEGER NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(owner_id, staff_account_id)
+      )
+    ''');
+  }
+
+  static final Pbkdf2 _staffPinAlgorithm = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 120000,
+    bits: 256,
+  );
+
+  Future<String> _hashStaffPin(String pin, List<int> salt) async {
+    final key = await _staffPinAlgorithm.deriveKey(
+      secretKey: SecretKey(utf8.encode(pin)),
+      nonce: salt,
+    );
+    return base64Encode(await key.extractBytes());
+  }
+
+  Future<String> _generateStaffId(DatabaseExecutor db, int ownerId) async {
+    final random = math.Random.secure();
+    for (var attempt = 0; attempt < 20; attempt++) {
+      final code = List.generate(6, (_) => random.nextInt(10)).join();
+      final staffId = 'ST$code';
+      final rows = await db.query(
+        'staff_accounts',
+        columns: ['id'],
+        where: 'owner_id = ? AND staff_id = ?',
+        whereArgs: [ownerId, staffId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return staffId;
+    }
+    throw StateError('Could not generate unique Staff ID.');
+  }
+
+  Future<int> createStaffAccount({
+    required int ownerId,
+    required String staffName,
+    String? cnic,
+    String? email,
+    String? mobile,
+    String? username,
+    required String designation,
+    required String systemRole,
+    required String pin,
+    Map<String, bool> permissions = const {},
+  }) async {
+    final name = staffName.trim();
+    final cleanEmail = email?.trim();
+    final cleanMobile = mobile?.trim();
+    final cleanUsername = username?.trim();
+    final cleanCnic = cnic?.trim();
+
+    if (name.isEmpty) throw ArgumentError('Staff name is required.');
+    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
+      throw ArgumentError('PIN must contain exactly 4 digits.');
+    }
+    if (designation.trim().isEmpty || systemRole.trim().isEmpty) {
+      throw ArgumentError('Designation and system role are required.');
+    }
+
+    final db = await database;
+    final random = math.Random.secure();
+    final salt = List<int>.generate(16, (_) => random.nextInt(256));
+    final hash = await _hashStaffPin(pin, salt);
+    final now = DateTime.now().toIso8601String();
+
+    return db.transaction((txn) async {
+      final owner = await txn.query(
+        'owner_accounts',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [ownerId],
+        limit: 1,
+      );
+      if (owner.isEmpty) throw StateError('Owner account not found.');
+
+      final staffId = await _generateStaffId(txn, ownerId);
+      final id = await txn.insert('staff_accounts', {
+        'owner_id': ownerId,
+        'staff_id': staffId,
+        'staff_name': name,
+        'cnic': cleanCnic?.isEmpty == true ? null : cleanCnic,
+        'email': cleanEmail?.isEmpty == true ? null : cleanEmail,
+        'mobile': cleanMobile?.isEmpty == true ? null : cleanMobile,
+        'username': cleanUsername?.isEmpty == true ? null : cleanUsername,
+        'designation': designation.trim(),
+        'system_role': systemRole.trim(),
+        'pin_salt': base64Encode(salt),
+        'pin_hash': hash,
+        'status': 'Active',
+        'created_at': now,
+        'updated_at': now,
+      });
+
+      for (final entry in permissions.entries) {
+        await txn.insert('staff_account_permissions', {
+          'staff_account_id': id,
+          'module_key': entry.key,
+          'allowed': entry.value ? 1 : 0,
+          'updated_at': now,
+        });
+      }
+
+      await txn.insert('staff_account_audit', {
+        'staff_account_id': id,
+        'actor_owner_id': ownerId,
+        'action': 'ACCOUNT_CREATED',
+        'new_status': 'Active',
+        'created_at': now,
+      });
+
+      return id;
+    });
+  }
+
+  Future<void> updateStaffAccountStatus({
+    required int ownerId,
+    required int staffAccountId,
+    required String newStatus,
+    required String reason,
+  }) async {
+    const allowedStatuses = {
+      'Active',
+      'Suspended',
+      'Blocked',
+      'Deactivated',
+      'Terminated',
+    };
+    final cleanReason = reason.trim();
+    if (!allowedStatuses.contains(newStatus)) {
+      throw ArgumentError('Invalid staff account status.');
+    }
+    if (cleanReason.isEmpty) {
+      throw ArgumentError('Status change reason is required.');
+    }
+
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'staff_accounts',
+        columns: ['status'],
+        where: 'id = ? AND owner_id = ?',
+        whereArgs: [staffAccountId, ownerId],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Staff account not found.');
+
+      final oldStatus = rows.first['status']?.toString() ?? 'Active';
+      if (oldStatus == newStatus) {
+        throw StateError('Staff account already has this status.');
+      }
+
+      final now = DateTime.now().toIso8601String();
+      await txn.update(
+        'staff_accounts',
+        {
+          'status': newStatus,
+          'status_reason': cleanReason,
+          'updated_at': now,
+        },
+        where: 'id = ? AND owner_id = ?',
+        whereArgs: [staffAccountId, ownerId],
+      );
+
+      await txn.insert('staff_account_audit', {
+        'staff_account_id': staffAccountId,
+        'actor_owner_id': ownerId,
+        'action': 'ACCOUNT_STATUS_CHANGED',
+        'old_status': oldStatus,
+        'new_status': newStatus,
+        'reason': cleanReason,
+        'created_at': now,
+      });
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getStaffSecurityAudit(int ownerId) async {
+    final db = await database;
+    return db.query(
+      'staff_security_audit',
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+      orderBy: 'created_at DESC, id DESC',
+    );
+  }
+
+  Future<Map<String, int>> getStaffAuditProtectionSummary() async {
+    final db = await database;
+    final a = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM staff_account_audit',
+    );
+    final b = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM staff_security_audit',
+    );
+    final t = await db.rawQuery("""
+      SELECT COUNT(*) AS total FROM sqlite_master
+      WHERE type = 'trigger' AND name IN (
+        'protect_staff_security_audit_update',
+        'protect_staff_security_audit_delete',
+        'protect_staff_account_audit_update',
+        'protect_staff_account_audit_delete'
+      )
+    """);
+    return {
+      'account_records': (a.first['total'] as num).toInt(),
+      'security_records': (b.first['total'] as num).toInt(),
+      'protection_triggers': (t.first['total'] as num).toInt(),
+    };
+  }
+
+  Future<List<Map<String, Object?>>> getStaffActivityLog(
+    int ownerId,
+  ) async {
+    final db = await database;
+    return db.rawQuery('''
+      SELECT a.id, a.staff_account_id, a.actor_owner_id, a.action,
+             a.old_status, a.new_status, a.reason, a.created_at,
+             s.staff_id, s.staff_name
+      FROM staff_account_audit a
+      INNER JOIN staff_accounts s ON s.id = a.staff_account_id
+      WHERE s.owner_id = ?
+      ORDER BY a.created_at DESC, a.id DESC
+    ''', [ownerId]);
+  }
+
+  Future<List<Map<String, Object?>>> searchStaffEmployees(
+    int ownerId,
+    String searchText,
+  ) async {
+    final query = searchText.trim();
+    if (query.isEmpty) return [];
+
+    final db = await database;
+    return db.query(
+      'staff_accounts',
+      where: '''
+        owner_id = ? AND (
+          staff_name LIKE ? COLLATE NOCASE OR
+          staff_id LIKE ? COLLATE NOCASE OR
+          cnic LIKE ? OR
+          email LIKE ? COLLATE NOCASE OR
+          username LIKE ? COLLATE NOCASE
+        )
+      ''',
+      whereArgs: [
+        ownerId,
+        '%$query%',
+        '%$query%',
+        '%$query%',
+        '%$query%',
+        '%$query%'
+      ],
+      orderBy: 'staff_name COLLATE NOCASE ASC',
+    );
+  }
+
   static final Pbkdf2 _ownerPasswordAlgorithm = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: 120000,
@@ -3730,6 +4140,293 @@ class AppDatabase {
       }
       rethrow;
     }
+  }
+
+  Future<Map<String, dynamic>?> getActiveStaffAccountById(
+    int staffAccountId,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      'staff_accounts',
+      where: 'id = ? AND status = ?',
+      whereArgs: [staffAccountId, 'Active'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final account = Map<String, dynamic>.from(rows.first);
+    account.remove('pin_salt');
+    account.remove('pin_hash');
+    return account;
+  }
+
+  Future<Map<String, dynamic>?> getActiveStaffAccountForSession({
+    required int staffAccountId,
+    required int sessionId,
+  }) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT a.* FROM staff_accounts a '
+      'INNER JOIN staff_login_sessions s '
+      'ON s.staff_account_id = a.id '
+      'WHERE a.id = ? AND a.status = ? '
+      'AND s.id = ? AND s.session_status = ? LIMIT 1',
+      [staffAccountId, 'Active', sessionId, 'ACTIVE'],
+    );
+    if (rows.isEmpty) return null;
+    final account = Map<String, dynamic>.from(rows.first);
+    account.remove('pin_salt');
+    account.remove('pin_hash');
+    return account;
+  }
+
+  Future<void> _recordFailedStaffLogin(String identifier) async {
+    final login = identifier.trim();
+    if (login.isEmpty) return;
+
+    final db = await database;
+    final rows = await db.query(
+      'staff_accounts',
+      where:
+          "UPPER(TRIM(staff_id)) = UPPER(?) OR LOWER(TRIM(email)) = LOWER(?) OR TRIM(mobile) = ? OR LOWER(TRIM(username)) = LOWER(?) OR REPLACE(cnic, ' ', '') = REPLACE(?, ' ', '')",
+      whereArgs: [login, login, login, login, login],
+    );
+
+    for (final row in rows) {
+      await db.insert('staff_security_audit', {
+        'owner_id': row['owner_id'],
+        'staff_account_id': row['id'],
+        'staff_id_snapshot': row['staff_id'],
+        'staff_name_snapshot': row['staff_name'],
+        'event_type': 'FAILED_LOGIN',
+        'details': 'Incorrect login details or inactive account.',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    }
+  }
+
+  Future<Map<String, dynamic>?> verifyStaffLogin({
+    required String identifier,
+    required String pin,
+  }) async {
+    final login = identifier.trim();
+    if (login.isEmpty) return null;
+    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
+      await _recordFailedStaffLogin(login);
+      return null;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'staff_accounts',
+      where:
+          "status = ? AND (UPPER(TRIM(staff_id)) = UPPER(?) OR LOWER(TRIM(email)) = LOWER(?) OR TRIM(mobile) = ? OR LOWER(TRIM(username)) = LOWER(?) OR REPLACE(cnic, ' ', '') = REPLACE(?, ' ', ''))",
+      whereArgs: ['Active', login, login, login, login, login],
+    );
+    Map<String, dynamic>? matchedAccount;
+    for (final row in rows) {
+      final account = Map<String, dynamic>.from(row);
+      final salt = base64Decode(account['pin_salt'] as String);
+      final enteredHash = await _hashStaffPin(pin, salt);
+      if (_constantTimeStringEquals(
+          enteredHash, account['pin_hash'] as String)) {
+        if (matchedAccount != null) {
+          await _recordFailedStaffLogin(login);
+          return null;
+        }
+        matchedAccount = account;
+      }
+    }
+    if (matchedAccount == null) {
+      await _recordFailedStaffLogin(login);
+      return null;
+    }
+    matchedAccount.remove('pin_salt');
+    matchedAccount.remove('pin_hash');
+    return matchedAccount;
+  }
+
+  Future<int> createStaffLoginSession({
+    required int staffAccountId,
+  }) async {
+    final db = await database;
+    final now = DateTime.now();
+    final timestamp = now.toIso8601String();
+    final date = '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+
+    return db.transaction((txn) async {
+      final accounts = await txn.query(
+        'staff_accounts',
+        where: 'id = ? AND status = ?',
+        whereArgs: [staffAccountId, 'Active'],
+        limit: 1,
+      );
+      if (accounts.isEmpty) {
+        throw StateError('Staff account is not active.');
+      }
+
+      final account = accounts.first;
+
+      final activeSessions = await txn.query(
+        'staff_login_sessions',
+        columns: ['id'],
+        where: 'staff_account_id = ? AND session_status = ?',
+        whereArgs: [staffAccountId, 'ACTIVE'],
+        limit: 1,
+      );
+
+      if (activeSessions.isNotEmpty) {
+        throw StateError(
+          'Staff already has an active login session. Please logout first.',
+        );
+      }
+
+      final ownerId = (account['owner_id'] as num).toInt();
+      final staffId = account['staff_id'] as String;
+      final staffName = account['staff_name'] as String;
+
+      final attendanceRows = await txn.query(
+        'staff_attendance',
+        where: 'owner_id = ? AND staff_account_id = ? AND attendance_date = ?',
+        whereArgs: [ownerId, staffAccountId, date],
+        limit: 1,
+      );
+
+      late int attendanceId;
+      if (attendanceRows.isEmpty) {
+        attendanceId = await txn.insert('staff_attendance', {
+          'owner_id': ownerId,
+          'staff_account_id': staffAccountId,
+          'staff_id_snapshot': staffId,
+          'staff_name_snapshot': staffName,
+          'attendance_date': date,
+          'check_in_at': timestamp,
+          'session_count': 1,
+        });
+      } else {
+        attendanceId = (attendanceRows.first['id'] as num).toInt();
+        await txn.rawUpdate(
+          'UPDATE staff_attendance '
+          'SET session_count = session_count + 1, check_out_at = NULL '
+          'WHERE id = ?',
+          [attendanceId],
+        );
+      }
+
+      return txn.insert('staff_login_sessions', {
+        'owner_id': ownerId,
+        'staff_account_id': staffAccountId,
+        'staff_id_snapshot': staffId,
+        'staff_name_snapshot': staffName,
+        'attendance_id': attendanceId,
+        'login_at': timestamp,
+        'session_status': 'ACTIVE',
+      });
+    });
+  }
+
+  Future<void> closeStaffLoginSession({
+    required int sessionId,
+  }) async {
+    final db = await database;
+    final timestamp = DateTime.now().toIso8601String();
+
+    await db.transaction((txn) async {
+      final sessions = await txn.query(
+        'staff_login_sessions',
+        where: 'id = ? AND session_status = ?',
+        whereArgs: [sessionId, 'ACTIVE'],
+        limit: 1,
+      );
+      if (sessions.isEmpty) return;
+
+      final session = sessions.first;
+      await txn.update(
+        'staff_login_sessions',
+        {
+          'logout_at': timestamp,
+          'session_status': 'CLOSED',
+        },
+        where: 'id = ?',
+        whereArgs: [sessionId],
+      );
+
+      final otherActive = await txn.query(
+        'staff_login_sessions',
+        columns: ['id'],
+        where: 'staff_account_id = ? AND session_status = ?',
+        whereArgs: [session['staff_account_id'], 'ACTIVE'],
+        limit: 1,
+      );
+
+      if (otherActive.isEmpty) {
+        await txn.update(
+          'staff_attendance',
+          {'check_out_at': timestamp},
+          where: 'id = ?',
+          whereArgs: [session['attendance_id']],
+        );
+      }
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getStaffLoginSessions(
+    int ownerId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'staff_login_sessions',
+      columns: [
+        'id',
+        'staff_account_id',
+        'staff_id_snapshot',
+        'staff_name_snapshot',
+        'login_at',
+        'logout_at',
+        'session_status',
+      ],
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+      orderBy: 'login_at DESC, id DESC',
+    );
+  }
+
+  Future<List<Map<String, Object?>>> getStaffAttendanceTimeline(
+    int ownerId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'staff_attendance',
+      columns: [
+        'id',
+        'staff_account_id',
+        'staff_id_snapshot',
+        'staff_name_snapshot',
+        'attendance_date',
+        'check_in_at',
+        'check_out_at',
+        'session_count',
+      ],
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+      orderBy: 'attendance_date DESC, id DESC',
+    );
+  }
+
+  Future<Map<String, bool>> getStaffAccountPermissions({
+    required int staffAccountId,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'staff_account_permissions',
+      where: 'staff_account_id = ?',
+      whereArgs: [staffAccountId],
+    );
+
+    return {
+      for (final row in rows)
+        row['module_key'] as String: (row['allowed'] as num).toInt() == 1,
+    };
   }
 
   Future<Map<String, dynamic>?> verifyOwnerLogin({

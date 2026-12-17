@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'staff_create_account_screen.dart';
+import 'staff_activity_log_screen.dart';
+import 'staff_attendance_management_screen.dart';
 
 class AdminStaffManagementScreen extends StatelessWidget {
   const AdminStaffManagementScreen({super.key});
@@ -14,6 +17,8 @@ class AdminStaffManagementScreen extends StatelessWidget {
     _StaffOption('Rules & Permissions', Icons.rule_rounded, Color(0xFF0891B2)),
     _StaffOption(
         'Staff Attendance', Icons.fact_check_rounded, Color(0xFF16A34A)),
+    _StaffOption('Attendance & Shift Reports', Icons.calendar_month_rounded,
+        Color(0xFF0EA5E9)),
     _StaffOption('Staff Salary', Icons.payments_rounded, Color(0xFFCA8A04)),
     _StaffOption(
         'Staff Activity Log', Icons.history_rounded, Color(0xFF6366F1)),
@@ -26,6 +31,34 @@ class AdminStaffManagementScreen extends StatelessWidget {
   ];
 
   void _openOption(BuildContext context, String title) {
+    if (title == 'Attendance & Shift Reports') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const StaffAttendanceManagementScreen(),
+        ),
+      );
+      return;
+    }
+
+    if (title == 'Staff Create Account') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const StaffCreateAccountScreen(),
+        ),
+      );
+      return;
+    }
+    if (title == 'Staff Activity Log') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const StaffActivityLogScreen(),
+        ),
+      );
+      return;
+    }
     if (title == 'Admin Dashboard') {
       Navigator.push(
         context,

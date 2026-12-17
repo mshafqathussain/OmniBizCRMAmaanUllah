@@ -6,6 +6,7 @@ import 'staff_login_screen.dart';
 
 class AuthFlowScreen extends StatelessWidget {
   final Future<void> Function(String email, String password) onLogin;
+  final Future<void> Function(String identifier, String pin) onStaffLogin;
   final Future<String> Function({
     required String businessName,
     required String businessKind,
@@ -20,6 +21,7 @@ class AuthFlowScreen extends StatelessWidget {
   const AuthFlowScreen({
     super.key,
     required this.onLogin,
+    required this.onStaffLogin,
     required this.onRegister,
   });
 
@@ -145,6 +147,7 @@ class AuthFlowScreen extends StatelessWidget {
       MaterialPageRoute(
         settings: const RouteSettings(name: '/auth/staff-login'),
         builder: (_) => StaffLoginScreen(
+          onLogin: onStaffLogin,
           onBackToCustomerLogin: () => Navigator.pop(context),
         ),
       ),
