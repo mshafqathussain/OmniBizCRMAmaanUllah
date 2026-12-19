@@ -3641,6 +3641,26 @@ class AppDatabase {
 
   Future<void> _createStaffTables(DatabaseExecutor db) async {
     await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_employee_profiles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        full_name TEXT NOT NULL,
+        mobile TEXT,
+        email TEXT,
+        photo_path TEXT,
+        documents_json TEXT,
+        profile_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Active',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_employee_profiles_owner
+      ON staff_employee_profiles(owner_id, full_name)
+    ''');
+
+    await db.execute('''
       CREATE TABLE IF NOT EXISTS staff_accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         owner_id INTEGER NOT NULL,
@@ -3792,6 +3812,34 @@ class AppDatabase {
         UNIQUE(owner_id, staff_account_id)
       )
     ''');
+  }
+
+  Future<int> createStaffEmployeeProfile({
+    required int ownerId,
+    required Map<String, dynamic> profile,
+  }) async {
+    final name = (profile['Full Name'] ?? '').toString().trim();
+    if (name.isEmpty) {
+      throw ArgumentError('Staff name is required.');
+    }
+
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    final documents = profile['documents'] ?? {};
+    final photoPath = profile['photo_path']?.toString();
+
+    return db.insert('staff_employee_profiles', {
+      'owner_id': ownerId,
+      'full_name': name,
+      'mobile': profile['Mobile Number']?.toString(),
+      'email': profile['Email Address']?.toString(),
+      'photo_path': photoPath,
+      'documents_json': jsonEncode(documents),
+      'profile_json': jsonEncode(profile),
+      'status': (profile['Employee Status'] ?? 'Active').toString(),
+      'created_at': now,
+      'updated_at': now,
+    });
   }
 
   static final Pbkdf2 _staffPinAlgorithm = Pbkdf2(
@@ -5002,51 +5050,3 @@ class AppDatabase {
     );
   }
 }
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS staff_employee_profiles (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        owner_id INTEGER NOT NULL,
-        full_name TEXT NOT NULL,
-        mobile TEXT,
-        email TEXT,
-        photo_path TEXT,
-        documents_json TEXT,
-        profile_json TEXT NOT NULL,
-        status TEXT NOT NULL DEFAULT 'Active',
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    ''');
-    await db.execute('''
-      CREATE INDEX IF NOT EXISTS idx_staff_employee_profiles_owner
-      ON staff_employee_profiles(owner_id, full_name)
-    ''');
-
-  Future<int> createStaffEmployeeProfile({
-    required int ownerId,
-    required Map<String, dynamic> profile,
-  }) async {
-    final name = (profile['Full Name'] ?? '').toString().trim();
-    if (name.isEmpty) {
-      throw ArgumentError('Staff name is required.');
-    }
-
-    final db = await database;
-    final now = DateTime.now().toIso8601String();
-    final documents = profile['documents'] ?? {};
-    final photoPath = profile['photo_path']?.toString();
-
-    return db.insert('staff_employee_profiles', {
-      'owner_id': ownerId,
-      'full_name': name,
-      'mobile': profile['Mobile Number']?.toString(),
-      'email': profile['Email Address']?.toString(),
-      'photo_path': photoPath,
-      'documents_json': jsonEncode(documents),
-      'profile_json': jsonEncode(profile),
-      'status': (profile['Employee Status'] ?? 'Active').toString(),
-      'created_at': now,
-      'updated_at': now,
-    });
-  }
-
