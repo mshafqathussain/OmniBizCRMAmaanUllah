@@ -3726,6 +3726,7 @@ class AppDatabase {
         new_status TEXT NOT NULL,
         effective_date TEXT,
         reason TEXT,
+        is_baseline INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         FOREIGN KEY (employee_id) REFERENCES staff_employee_profiles(id)
           ON DELETE CASCADE
@@ -3776,8 +3777,8 @@ class AppDatabase {
         'effective_date':
             profile['Employee Effective Date']?.toString(),
         'reason': profile['Employee Status Remarks']?.toString(),
-        'created_at': (employee['created_at'] ?? DateTime.now().toIso8601String())
-            .toString(),
+        'is_baseline': 1,
+        'created_at': DateTime.now().toIso8601String(),
       });
     }
 
