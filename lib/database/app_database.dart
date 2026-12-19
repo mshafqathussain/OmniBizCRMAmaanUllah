@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 35,
+      version: 36,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
