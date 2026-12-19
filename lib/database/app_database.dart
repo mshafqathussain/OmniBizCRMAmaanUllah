@@ -3736,6 +3736,51 @@ class AppDatabase {
       ON staff_employee_status_history(owner_id, employee_id, created_at DESC)
     ''');
 
+    // Existing employee records receive a baseline entry. Earlier transitions
+    // cannot be reconstructed because they were not stored by older versions.
+    final existingEmployeeProfiles = await db.query(
+      'staff_employee_profiles',
+      columns: [
+        'id',
+        'owner_id',
+        'status',
+        'profile_json',
+        'created_at',
+      ],
+    );
+    for (final employee in existingEmployeeProfiles) {
+      final employeeId = employee['id'] as int;
+      final ownerId = employee['owner_id'] as int;
+      final existingHistory = await db.query(
+        'staff_employee_status_history',
+        columns: ['id'],
+        where: 'owner_id = ? AND employee_id = ?',
+        whereArgs: [ownerId, employeeId],
+        limit: 1,
+      );
+      if (existingHistory.isNotEmpty) continue;
+
+      Map<String, dynamic> profile = {};
+      try {
+        profile = Map<String, dynamic>.from(
+          jsonDecode(employee['profile_json'] as String) as Map,
+        );
+      } catch (_) {
+        // Preserve the known database status even if old profile JSON is bad.
+      }
+      await db.insert('staff_employee_status_history', {
+        'owner_id': ownerId,
+        'employee_id': employeeId,
+        'old_status': null,
+        'new_status': (employee['status'] ?? 'Active').toString(),
+        'effective_date':
+            profile['Employee Effective Date']?.toString(),
+        'reason': profile['Employee Status Remarks']?.toString(),
+        'created_at': (employee['created_at'] ?? DateTime.now().toIso8601String())
+            .toString(),
+      });
+    }
+
     await db.execute('''
       CREATE TABLE IF NOT EXISTS staff_accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
