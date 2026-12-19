@@ -584,9 +584,11 @@ class _StaffListScreenState extends State<StaffListScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  entry['old_status'] == null
-                                      ? 'Initial Status'
-                                      : '${entry['old_status']}  →  ${entry['new_status']}',
+                                  (entry['is_baseline'] as num?)?.toInt() == 1
+                                      ? 'Existing Status Snapshot'
+                                      : entry['old_status'] == null
+                                          ? 'Initial Status'
+                                          : '${entry['old_status']}  →  ${entry['new_status']}',
                                   style: const TextStyle(
                                     color: ink,
                                     fontSize: 12,
