@@ -4022,21 +4022,46 @@ class AppDatabase {
     final name = (profile['Full Name'] ?? '').toString().trim();
     if (name.isEmpty) throw ArgumentError('Staff name is required.');
     final db = await database;
-    return db.update(
-      'staff_employee_profiles',
-      {
-        'full_name': name,
-        'mobile': profile['Mobile Number']?.toString(),
-        'email': profile['Email Address']?.toString(),
-        'photo_path': profile['photo_path']?.toString(),
-        'documents_json': jsonEncode(profile['documents'] ?? {}),
-        'profile_json': jsonEncode(profile),
-        'status': (profile['Employee Status'] ?? 'Active').toString(),
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-      where: 'owner_id = ? AND id = ?',
-      whereArgs: [ownerId, employeeId],
-    );
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'staff_employee_profiles',
+        where: 'owner_id = ? AND id = ?',
+        whereArgs: [ownerId, employeeId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return 0;
+
+      final oldStatus = (rows.first['status'] ?? 'Active').toString();
+      final newStatus = (profile['Employee Status'] ?? 'Active').toString();
+      final now = DateTime.now().toIso8601String();
+      final updated = await txn.update(
+        'staff_employee_profiles',
+        {
+          'full_name': name,
+          'mobile': profile['Mobile Number']?.toString(),
+          'email': profile['Email Address']?.toString(),
+          'photo_path': profile['photo_path']?.toString(),
+          'documents_json': jsonEncode(profile['documents'] ?? {}),
+          'profile_json': jsonEncode(profile),
+          'status': newStatus,
+          'updated_at': now,
+        },
+        where: 'owner_id = ? AND id = ?',
+        whereArgs: [ownerId, employeeId],
+      );
+      if (updated == 1 && oldStatus != newStatus) {
+        await txn.insert('staff_employee_status_history', {
+          'owner_id': ownerId,
+          'employee_id': employeeId,
+          'old_status': oldStatus,
+          'new_status': newStatus,
+          'effective_date': profile['Employee Effective Date']?.toString(),
+          'reason': profile['Employee Status Remarks']?.toString(),
+          'created_at': now,
+        });
+      }
+      return updated;
+    });
   }
 
   Future<int> updateStaffEmployeeStatus({
