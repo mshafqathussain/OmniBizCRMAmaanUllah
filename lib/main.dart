@@ -707,10 +707,8 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
           }
 
           final permissions = snapshot.data ?? <String, bool>{};
-          final allowedModules = modules
-              .where((module) =>
-                  module.name != 'Dashboard' &&
-                  _staffCanOpenModule(module.name, permissions))
+          final allowedModules = staffPermissionModules
+              .where((module) => _staffCanOpenModule(module.name, permissions))
               .toList();
 
           return SingleChildScrollView(
@@ -2222,6 +2220,7 @@ class _GooglePlayLogoPainter extends CustomPainter {
 const _staffOwnerOnlyModules = <String>{
   'Admin & Staff Management',
   'Ledger & Accounts',
+  'Khata',
   'Settings',
   'Owner Profile & Security',
   'Security & Permissions',
@@ -2236,15 +2235,7 @@ bool _staffCanOpenModule(String name, Map<String, bool> permissions) {
   if (_staffOwnerOnlyModules.contains(name)) return false;
   if (permissions[name] != true) return false;
 
-  for (final module in modules) {
-    if (module.name == name) {
-      return module.options.any(
-        (option) => permissions['$name::$option'] == true,
-      );
-    }
-  }
-
-  return false;
+  return staffPermissionModules.any((module) => module.name == name);
 }
 
 void openModule(BuildContext context, AppModule module,
@@ -2257,20 +2248,6 @@ void openModule(BuildContext context, AppModule module,
     return;
   }
   if (module.name == 'Dashboard') return;
-
-  // Staff must pass the parent and sub-option permission checks.
-  if (staffPermissions != null) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ModuleScreen(
-          module: module,
-          staffPermissions: staffPermissions,
-        ),
-      ),
-    );
-    return;
-  }
 
   Widget screen;
 
@@ -2354,6 +2331,12 @@ void openModuleByName(
     return;
   }
 
+  if (name == 'Khata') {
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => const LedgerAccountsScreen()));
+    return;
+  }
+
   if (name == 'Ledger & Accounts') {
     Navigator.push(
       context,
@@ -2379,147 +2362,6 @@ void openModuleByName(
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text('$name module nahi mila')),
   );
-}
-
-class ModuleScreen extends StatelessWidget {
-  final AppModule module;
-  final Map<String, bool>? staffPermissions;
-
-  const ModuleScreen({
-    super.key,
-    required this.module,
-    this.staffPermissions,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final visibleOptions = module.options.where((option) {
-      if (staffPermissions == null) return true;
-      return staffPermissions![module.name] == true &&
-          staffPermissions!['${module.name}::$option'] == true;
-    }).toList();
-
-    return Scaffold(
-      appBar: AppBar(title: Text(module.displayName)),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Card(
-            child: ListTile(
-              leading: Icon(module.icon, size: 32),
-              title: Text(
-                module.displayName,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(module.category),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(8, 18, 8, 8),
-            child: Text(
-              'Sub Options',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          if (staffPermissions != null && visibleOptions.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'Is module ke liye koi sub-option permission nahi di gayi.',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ...visibleOptions.map(
-            (option) => Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.arrow_forward_ios,
-                  size: 18,
-                ),
-                title: Text(module.displayOption(option)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  if (staffPermissions != null &&
-                      (staffPermissions![module.name] != true ||
-                          staffPermissions!['${module.name}::$option'] !=
-                              true)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Access denied: sub-option permission not granted.',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) {
-                        if (module.name == 'Products') {
-                          if (option == 'Add Product') {
-                            return const ProductFormScreen();
-                          }
-                          if (option == 'Product List' ||
-                              option == 'Edit Product') {
-                            return const ProductManagementScreen();
-                          }
-                          if (option == 'Product Categories') {
-                            return const ProductCategoryManagementScreen();
-                          }
-                        }
-
-                        if (module.name == 'New Sale' &&
-                            option == 'Create New Sale') {
-                          return const NewSaleScreen();
-                        }
-
-                        if (module.name == 'Purchase & Purchase Return') {
-                          if (option == 'New Purchase') {
-                            return const PurchaseEntryScreen();
-                          }
-                          if (option == 'Purchase History') {
-                            return const PurchaseEntryScreen(
-                              historyOnly: true,
-                            );
-                          }
-                        }
-
-                        if (module.name == 'Suppliers' &&
-                            option != 'Supplier Ledger') {
-                          return const SupplierManagementScreen();
-                        }
-
-                        if (module.name == 'Sales Return') {
-                          if (option == 'New Sales Return') {
-                            return const SalesReturnScreen();
-                          }
-                          if (option == 'Return History') {
-                            return const ReturnApprovalScreen();
-                          }
-                          if (option == 'Refund Details') {
-                            return const ReturnApprovalScreen(
-                              readOnly: true,
-                            );
-                          }
-                        }
-
-                        return OptionScreen(title: option);
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class OptionScreen extends StatelessWidget {

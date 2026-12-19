@@ -5,12 +5,14 @@ class AppModule {
   final String category;
   final IconData icon;
   final List<String> options;
+  final bool staffEnabled;
 
-  const AppModule(this.name, this.category, this.icon, this.options);
+  const AppModule(this.name, this.category, this.icon, this.options,
+      {this.staffEnabled = false});
 
   String get displayName =>
       const {
-        'Khata': 'Ledger',
+        'Khata': 'Ledger & Account',
         'Baqaya Udhaar': 'Outstanding Credit',
         'Jama Raqam & Udhar Dein': 'Payment Collection & Credit',
       }[name] ??
@@ -31,50 +33,66 @@ class AppModule {
       option;
 }
 
+List<AppModule> get staffPermissionModules =>
+    modules.where((module) => module.staffEnabled).toList(growable: false);
+
 const modules = <AppModule>[
-  AppModule('Cash & Drawer Management', 'Accounts',
-      Icons.account_balance_wallet_rounded, [
-    'Cash Operator',
-    'Opening Cash',
-    'Cash Sale',
-    'Cash Received',
-    'Cash Expenses'
-  ]),
+  AppModule(
+      'Cash & Drawer Management',
+      'Accounts',
+      Icons.account_balance_wallet_rounded,
+      [
+        'Cash Operator',
+        'Opening Cash',
+        'Cash Sale',
+        'Cash Received',
+        'Cash Expenses'
+      ],
+      staffEnabled: true),
   AppModule('Dashboard', 'Home', Icons.dashboard,
       ['Business Overview', 'Today Summary', 'Quick Actions']),
   AppModule('New Sale', 'Sales', Icons.point_of_sale,
-      ['Create New Sale', 'Sale History', 'Sale Details', 'Payment Received']),
+      ['Create New Sale', 'Sale History', 'Sale Details', 'Payment Received'],
+      staffEnabled: true),
   AppModule('Sales Return', 'Sales', Icons.assignment_return,
       ['New Sales Return', 'Return History', 'Refund Details']),
-  AppModule('Sale Return & Refund', 'Sales', Icons.assignment_return_rounded, [
-    'Return Management',
-    'Customer Refunds',
-    'Product Exchanges',
-    'Reports'
-  ]),
+  AppModule('Sale Return & Refund', 'Sales', Icons.assignment_return_rounded,
+      ['Return Management', 'Customer Refunds', 'Product Exchanges', 'Reports'],
+      staffEnabled: true),
   AppModule('Orders & Quotations', 'Sales', Icons.request_quote,
       ['New Order', 'Order List', 'Create Quotation', 'Quotation History']),
-  AppModule('Products', 'Stock', Icons.inventory_2, [
-    'Add Product',
-    'Product List',
-    'Edit Product',
-    'Product Categories',
-    'Product Barcode'
-  ]),
+  AppModule(
+      'Products',
+      'Stock',
+      Icons.inventory_2,
+      [
+        'Add Product',
+        'Product List',
+        'Edit Product',
+        'Product Categories',
+        'Product Barcode'
+      ],
+      staffEnabled: true),
   AppModule('Customers', 'People', Icons.people,
       ['Add Customer', 'Customer List', 'Customer Details', 'Customer Ledger']),
   AppModule('Khata', 'Accounts', Icons.menu_book,
-      ['Naya Khata', 'Khata List', 'Customer Khata', 'Supplier Khata']),
+      ['Naya Khata', 'Khata List', 'Customer Khata', 'Supplier Khata'],
+      staffEnabled: true),
   AppModule('Baqaya Udhaar', 'Accounts', Icons.account_balance_wallet,
       ['Total Remaining Amount', 'Customer Wise Balance', 'Receive Payment']),
   AppModule('Jama Raqam & Udhar Dein', 'Accounts', Icons.currency_exchange,
       ['Jama Raqam', 'Udhar Dein', 'Payment History']),
-  AppModule('Expenses', 'Accounts', Icons.wallet, [
-    'Add Expense',
-    'Expense Categories',
-    'Expense History',
-    'Expense Reports'
-  ]),
+  AppModule(
+      'Expenses',
+      'Accounts',
+      Icons.wallet,
+      [
+        'Add Expense',
+        'Expense Categories',
+        'Expense History',
+        'Expense Reports'
+      ],
+      staffEnabled: true),
   AppModule('Inventory & In Stock', 'Stock', Icons.warehouse,
       ['In Stock', 'Low Stock', 'Out of Stock', 'Stock History']),
   AppModule('Warehouse', 'Stock', Icons.store,
@@ -118,7 +136,8 @@ const modules = <AppModule>[
   AppModule('Event Management', 'Management', Icons.event_available,
       ['Event Dashboard', 'Events List', 'Add New Event']),
   AppModule('Admin & Staff Management', 'Management', Icons.groups,
-      ['Add Staff', 'Staff List', 'Roles & Permissions', 'Staff Attendance']),
+      ['Add Staff', 'Staff List', 'Roles & Permissions', 'Staff Attendance'],
+      staffEnabled: true),
   AppModule('Discounts & Taxes', 'Management', Icons.percent,
       ['Create Discount', 'Discount List', 'Tax Settings']),
   AppModule('Appointments & Reminders', 'Management', Icons.event,
@@ -131,12 +150,17 @@ const modules = <AppModule>[
       ['Add Bank Account', 'Cash Account', 'Account History']),
   AppModule('Online Store / Website', 'Online', Icons.language,
       ['Store Settings', 'Online Products', 'Online Orders']),
-  AppModule('Settings', 'System', Icons.settings, [
-    'Business Settings',
-    'App Settings',
-    'Invoice Settings',
-    'Notification Settings'
-  ]),
+  AppModule(
+      'Settings',
+      'System',
+      Icons.settings,
+      [
+        'Business Settings',
+        'App Settings',
+        'Invoice Settings',
+        'Notification Settings'
+      ],
+      staffEnabled: true),
   AppModule('Security & Permissions', 'System', Icons.security,
       ['App Lock', 'Change PIN', 'User Permissions', 'Login Security']),
   AppModule('Languages', 'System', Icons.translate,

@@ -57,11 +57,7 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
   bool _saving = false;
   List<Map<String, Object?>> _matches = [];
   final Map<String, bool> _permissions = {
-    for (final module in modules) module.name: false,
-    for (final module in modules)
-      for (final option in module.options) '${module.name}::$option': false,
-    'cash_drawer_view': false,
-    'close_drawer_view': false,
+    for (final module in staffPermissionModules) module.name: false,
   };
 
   @override
@@ -534,42 +530,7 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
                       child: const Text('CLEAR ALL'),
                     ),
                   ]),
-                  Card(
-                    color: Colors.white,
-                    child: Column(
-                      children: [
-                        CheckboxListTile(
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: const Text('Cash Drawer',
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600)),
-                          subtitle: const Text('Display only',
-                              style: TextStyle(fontSize: 10)),
-                          value: _permissions['cash_drawer_view'] == true,
-                          activeColor: sky,
-                          onChanged: (value) => setState(() {
-                            _permissions['cash_drawer_view'] = value ?? false;
-                          }),
-                        ),
-                        CheckboxListTile(
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: const Text('Close Drawer',
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600)),
-                          subtitle: const Text('Display only',
-                              style: TextStyle(fontSize: 10)),
-                          value: _permissions['close_drawer_view'] == true,
-                          activeColor: sky,
-                          onChanged: (value) => setState(() {
-                            _permissions['close_drawer_view'] = value ?? false;
-                          }),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ...modules.map((module) {
+                  ...staffPermissionModules.map((module) {
                     final moduleName = module.name;
                     final enabled = _permissions[moduleName] == true;
                     return Card(
@@ -592,44 +553,7 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
                             onChanged: (value) => setState(() {
                               final allow = value ?? false;
                               _permissions[moduleName] = allow;
-                              if (!allow) {
-                                for (final option in module.options) {
-                                  _permissions['$moduleName::$option'] = false;
-                                }
-                              }
                             }),
-                          ),
-                          ExpansionTile(
-                            dense: true,
-                            tilePadding:
-                                const EdgeInsets.only(left: 48, right: 12),
-                            title: Text(
-                              'Sub-options (${module.options.length})',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            children: module.options.map((option) {
-                              final optionKey = '$moduleName::$option';
-                              return CheckboxListTile(
-                                dense: true,
-                                contentPadding:
-                                    const EdgeInsets.only(left: 52, right: 12),
-                                controlAffinity:
-                                    ListTileControlAffinity.leading,
-                                title: Text(
-                                  module.displayOption(option),
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                value:
-                                    enabled && _permissions[optionKey] == true,
-                                activeColor: sky,
-                                onChanged: enabled
-                                    ? (value) => setState(() {
-                                          _permissions[optionKey] =
-                                              value ?? false;
-                                        })
-                                    : null,
-                              );
-                            }).toList(),
                           ),
                         ],
                       ),

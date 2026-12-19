@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 33,
+      version: 34,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -80,6 +80,7 @@ class AppDatabase {
         batch.execute('''
           CREATE TABLE products (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id INTEGER,
             name TEXT NOT NULL,
             barcode TEXT,
             sku TEXT,
@@ -103,8 +104,10 @@ class AppDatabase {
         batch.execute('''
           CREATE TABLE product_categories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL COLLATE NOCASE UNIQUE,
-            created_at TEXT NOT NULL
+            owner_id INTEGER,
+            name TEXT NOT NULL COLLATE NOCASE,
+            created_at TEXT NOT NULL,
+            UNIQUE(owner_id, name)
           )
         ''');
 
@@ -442,6 +445,60 @@ class AppDatabase {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         await _createStaffTables(db);
+
+        if (oldVersion < 34) {
+          final productColumns =
+              await db.rawQuery('PRAGMA table_info(products)');
+          if (!productColumns.any((c) => c['name'] == 'owner_id')) {
+            await db
+                .execute('ALTER TABLE products ADD COLUMN owner_id INTEGER');
+          }
+
+          final categoryColumns = await db.rawQuery(
+            'PRAGMA table_info(product_categories)',
+          );
+          if (!categoryColumns.any((c) => c['name'] == 'owner_id')) {
+            await db.execute('''
+              ALTER TABLE product_categories RENAME TO product_categories_old
+            ''');
+            await db.execute('''
+              CREATE TABLE product_categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_id INTEGER,
+                name TEXT NOT NULL COLLATE NOCASE,
+                created_at TEXT NOT NULL,
+                UNIQUE(owner_id, name)
+              )
+            ''');
+            await db.execute('''
+              INSERT INTO product_categories (id, name, created_at)
+              SELECT id, name, created_at FROM product_categories_old
+            ''');
+            await db.execute('DROP TABLE product_categories_old');
+          }
+
+          final owners = await db.rawQuery('SELECT id FROM owner_accounts');
+          if (owners.length == 1) {
+            final ownerId = owners.first['id'];
+            await db.update(
+              'products',
+              {'owner_id': ownerId},
+              where: 'owner_id IS NULL',
+            );
+            await db.update(
+              'product_categories',
+              {'owner_id': ownerId},
+              where: 'owner_id IS NULL',
+            );
+          }
+
+          await db.execute(
+            'CREATE INDEX IF NOT EXISTS idx_products_owner_id ON products(owner_id)',
+          );
+          await db.execute(
+            'CREATE INDEX IF NOT EXISTS idx_product_categories_owner_id ON product_categories(owner_id)',
+          );
+        }
         if (oldVersion < 30) {
           await _createCashDrawerTables(db);
         }
