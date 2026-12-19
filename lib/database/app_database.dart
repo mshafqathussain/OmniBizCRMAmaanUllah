@@ -3718,6 +3718,25 @@ class AppDatabase {
     ''');
 
     await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_employee_status_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        employee_id INTEGER NOT NULL,
+        old_status TEXT,
+        new_status TEXT NOT NULL,
+        effective_date TEXT,
+        reason TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (employee_id) REFERENCES staff_employee_profiles(id)
+          ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_employee_status_history_owner
+      ON staff_employee_status_history(owner_id, employee_id, created_at DESC)
+    ''');
+
+    await db.execute('''
       CREATE TABLE IF NOT EXISTS staff_accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         owner_id INTEGER NOT NULL,
@@ -3891,17 +3910,30 @@ class AppDatabase {
     final documents = profile['documents'] ?? {};
     final photoPath = profile['photo_path']?.toString();
 
-    return db.insert('staff_employee_profiles', {
-      'owner_id': ownerId,
-      'full_name': name,
-      'mobile': profile['Mobile Number']?.toString(),
-      'email': profile['Email Address']?.toString(),
-      'photo_path': photoPath,
-      'documents_json': jsonEncode(documents),
-      'profile_json': jsonEncode(profile),
-      'status': (profile['Employee Status'] ?? 'Active').toString(),
-      'created_at': now,
-      'updated_at': now,
+    return db.transaction((txn) async {
+      final status = (profile['Employee Status'] ?? 'Active').toString();
+      final employeeId = await txn.insert('staff_employee_profiles', {
+        'owner_id': ownerId,
+        'full_name': name,
+        'mobile': profile['Mobile Number']?.toString(),
+        'email': profile['Email Address']?.toString(),
+        'photo_path': photoPath,
+        'documents_json': jsonEncode(documents),
+        'profile_json': jsonEncode(profile),
+        'status': status,
+        'created_at': now,
+        'updated_at': now,
+      });
+      await txn.insert('staff_employee_status_history', {
+        'owner_id': ownerId,
+        'employee_id': employeeId,
+        'old_status': null,
+        'new_status': status,
+        'effective_date': profile['Employee Effective Date']?.toString(),
+        'reason': profile['Employee Status Remarks']?.toString(),
+        'created_at': now,
+      });
+      return employeeId;
     });
   }
 
@@ -3982,19 +4014,67 @@ class AppDatabase {
     if (!allowed.contains(status)) {
       throw ArgumentError('Invalid employee status.');
     }
+
     final db = await database;
-    final row = await getStaffEmployeeProfile(ownerId, employeeId);
-    if (row == null) return 0;
-    final profile = Map<String, dynamic>.from(
-      jsonDecode(row['profile_json'] as String) as Map,
-    );
-    profile['Employee Status'] = status;
-    profile['Employee Effective Date'] = effectiveDate;
-    profile['Employee Status Remarks'] = reason;
-    return updateStaffEmployeeProfile(
-      ownerId: ownerId,
-      employeeId: employeeId,
-      profile: profile,
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'staff_employee_profiles',
+        where: 'owner_id = ? AND id = ?',
+        whereArgs: [ownerId, employeeId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return 0;
+
+      final row = rows.first;
+      final oldStatus = (row['status'] ?? 'Active').toString();
+      final profile = Map<String, dynamic>.from(
+        jsonDecode(row['profile_json'] as String) as Map,
+      );
+      profile['Employee Status'] = status;
+      profile['Employee Effective Date'] = effectiveDate;
+      profile['Employee Status Remarks'] = reason;
+      final now = DateTime.now().toIso8601String();
+
+      final updated = await txn.update(
+        'staff_employee_profiles',
+        {
+          'full_name': (profile['Full Name'] ?? '').toString().trim(),
+          'mobile': profile['Mobile Number']?.toString(),
+          'email': profile['Email Address']?.toString(),
+          'photo_path': profile['photo_path']?.toString(),
+          'documents_json': jsonEncode(profile['documents'] ?? {}),
+          'profile_json': jsonEncode(profile),
+          'status': status,
+          'updated_at': now,
+        },
+        where: 'owner_id = ? AND id = ?',
+        whereArgs: [ownerId, employeeId],
+      );
+      if (updated != 1) return updated;
+
+      await txn.insert('staff_employee_status_history', {
+        'owner_id': ownerId,
+        'employee_id': employeeId,
+        'old_status': oldStatus,
+        'new_status': status,
+        'effective_date': effectiveDate,
+        'reason': reason,
+        'created_at': now,
+      });
+      return updated;
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getStaffEmployeeStatusHistory({
+    required int ownerId,
+    required int employeeId,
+  }) async {
+    final db = await database;
+    return db.query(
+      'staff_employee_status_history',
+      where: 'owner_id = ? AND employee_id = ?',
+      whereArgs: [ownerId, employeeId],
+      orderBy: 'created_at DESC, id DESC',
     );
   }
 
