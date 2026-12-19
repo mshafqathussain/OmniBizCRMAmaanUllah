@@ -50,6 +50,7 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
 
   int? _ownerId;
   int? _selectedStaffAccountId;
+  int? _selectedEmployeeProfileId;
   String? _selectedStaffStatus;
   String? _designation;
   String? _role;
@@ -87,12 +88,12 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
   }
 
   void _fillEmployee(Map<String, Object?> employee) {
-    _selectedStaffAccountId = employee['id'] as int?;
-    _selectedStaffStatus = employee['status']?.toString() ?? 'Active';
+    _selectedEmployeeProfileId = employee['id'] as int?;
+    _selectedStaffAccountId = employee['account_id'] as int?;
+    _selectedStaffStatus = employee['account_status']?.toString() ?? 'Active';
     _name.text = employee['staff_name']?.toString() ?? '';
     _cnic.text = employee['cnic']?.toString() ?? '';
     _email.text = employee['email']?.toString() ?? '';
-    _username.text = employee['username']?.toString() ?? '';
     _mobile.text = employee['mobile']?.toString() ?? '';
     setState(() => _matches = []);
   }
@@ -128,6 +129,7 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
         designation: designation,
         systemRole: _role!,
         pin: _pin.text,
+        employeeProfileId: _selectedEmployeeProfileId,
         permissions: Map<String, bool>.from(_permissions),
       );
       if (!mounted) return;
@@ -143,6 +145,7 @@ class _StaffCreateAccountScreenState extends State<StaffCreateAccountScreen> {
       _customDesignation.clear();
       setState(() {
         _selectedStaffAccountId = null;
+        _selectedEmployeeProfileId = null;
         _selectedStaffStatus = null;
         _designation = null;
         _role = null;

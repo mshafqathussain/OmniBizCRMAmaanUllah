@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 34,
+      version: 35,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -3727,6 +3727,7 @@ class AppDatabase {
         email TEXT,
         mobile TEXT,
         username TEXT,
+        staff_employee_id INTEGER,
         designation TEXT NOT NULL,
         system_role TEXT NOT NULL,
         pin_salt TEXT NOT NULL,
@@ -3745,6 +3746,11 @@ class AppDatabase {
     final staffColumnNames = staffColumns.map((c) => c['name']).toSet();
     if (!staffColumnNames.contains('username')) {
       await db.execute('ALTER TABLE staff_accounts ADD COLUMN username TEXT');
+    }
+
+    if (!staffColumnNames.contains('staff_employee_id')) {
+      await db.execute(
+          'ALTER TABLE staff_accounts ADD COLUMN staff_employee_id INTEGER');
     }
 
     await db.execute('''
@@ -3899,6 +3905,108 @@ class AppDatabase {
     });
   }
 
+  Future<List<Map<String, dynamic>>> getStaffEmployeeProfiles(
+    int ownerId, {
+    String search = '',
+  }) async {
+    final db = await database;
+    final term = search.trim();
+    return db.query(
+      'staff_employee_profiles',
+      where: term.isEmpty
+          ? 'owner_id = ?'
+          : 'owner_id = ? AND (full_name LIKE ? OR mobile LIKE ? OR email LIKE ? OR profile_json LIKE ?)',
+      whereArgs: term.isEmpty
+          ? [ownerId]
+          : [ownerId, '%$term%', '%$term%', '%$term%', '%$term%'],
+      orderBy: 'full_name COLLATE NOCASE ASC',
+    );
+  }
+
+  Future<Map<String, dynamic>?> getStaffEmployeeProfile(
+    int ownerId,
+    int employeeId,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      'staff_employee_profiles',
+      where: 'owner_id = ? AND id = ?',
+      whereArgs: [ownerId, employeeId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<int> updateStaffEmployeeProfile({
+    required int ownerId,
+    required int employeeId,
+    required Map<String, dynamic> profile,
+  }) async {
+    final name = (profile['Full Name'] ?? '').toString().trim();
+    if (name.isEmpty) throw ArgumentError('Staff name is required.');
+    final db = await database;
+    return db.update(
+      'staff_employee_profiles',
+      {
+        'full_name': name,
+        'mobile': profile['Mobile Number']?.toString(),
+        'email': profile['Email Address']?.toString(),
+        'photo_path': profile['photo_path']?.toString(),
+        'documents_json': jsonEncode(profile['documents'] ?? {}),
+        'profile_json': jsonEncode(profile),
+        'status': (profile['Employee Status'] ?? 'Active').toString(),
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'owner_id = ? AND id = ?',
+      whereArgs: [ownerId, employeeId],
+    );
+  }
+
+  Future<int> updateStaffEmployeeStatus({
+    required int ownerId,
+    required int employeeId,
+    required String status,
+    required String effectiveDate,
+    required String reason,
+  }) async {
+    const allowed = [
+      'Active',
+      'On Leave',
+      'Probation',
+      'Suspended',
+      'Blocked',
+      'Deactivated',
+      'Resigned',
+      'Terminated'
+    ];
+    if (!allowed.contains(status)) {
+      throw ArgumentError('Invalid employee status.');
+    }
+    final db = await database;
+    final row = await getStaffEmployeeProfile(ownerId, employeeId);
+    if (row == null) return 0;
+    final profile = Map<String, dynamic>.from(
+      jsonDecode(row['profile_json'] as String) as Map,
+    );
+    profile['Employee Status'] = status;
+    profile['Employee Effective Date'] = effectiveDate;
+    profile['Employee Status Remarks'] = reason;
+    return updateStaffEmployeeProfile(
+      ownerId: ownerId,
+      employeeId: employeeId,
+      profile: profile,
+    );
+  }
+
+  Future<int> deleteStaffEmployeeProfile(int ownerId, int employeeId) async {
+    final db = await database;
+    return db.delete(
+      'staff_employee_profiles',
+      where: 'owner_id = ? AND id = ?',
+      whereArgs: [ownerId, employeeId],
+    );
+  }
+
   static final Pbkdf2 _staffPinAlgorithm = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: 120000,
@@ -3940,6 +4048,7 @@ class AppDatabase {
     required String designation,
     required String systemRole,
     required String pin,
+    int? employeeProfileId,
     Map<String, bool> permissions = const {},
   }) async {
     final name = staffName.trim();
@@ -3972,6 +4081,29 @@ class AppDatabase {
       );
       if (owner.isEmpty) throw StateError('Owner account not found.');
 
+      if (employeeProfileId != null) {
+        final employee = await txn.query(
+          'staff_employee_profiles',
+          columns: ['id', 'profile_json'],
+          where: 'id = ? AND owner_id = ?',
+          whereArgs: [employeeProfileId, ownerId],
+          limit: 1,
+        );
+        if (employee.isEmpty) {
+          throw StateError('Selected employee profile not found.');
+        }
+        final linked = await txn.query(
+          'staff_accounts',
+          columns: ['id'],
+          where: 'staff_employee_id = ? AND owner_id = ?',
+          whereArgs: [employeeProfileId, ownerId],
+          limit: 1,
+        );
+        if (linked.isNotEmpty) {
+          throw StateError('This employee already has a staff account.');
+        }
+      }
+
       final staffId = await _generateStaffId(txn, ownerId);
       final id = await txn.insert('staff_accounts', {
         'owner_id': ownerId,
@@ -3981,6 +4113,7 @@ class AppDatabase {
         'email': cleanEmail?.isEmpty == true ? null : cleanEmail,
         'mobile': cleanMobile?.isEmpty == true ? null : cleanMobile,
         'username': cleanUsername?.isEmpty == true ? null : cleanUsername,
+        'staff_employee_id': employeeProfileId,
         'designation': designation.trim(),
         'system_role': systemRole.trim(),
         'pin_salt': base64Encode(salt),
@@ -4006,6 +4139,28 @@ class AppDatabase {
         'new_status': 'Active',
         'created_at': now,
       });
+
+      if (employeeProfileId != null) {
+        final employee = await txn.query(
+          'staff_employee_profiles',
+          columns: ['profile_json'],
+          where: 'id = ? AND owner_id = ?',
+          whereArgs: [employeeProfileId, ownerId],
+          limit: 1,
+        );
+        final decoded =
+            jsonDecode(employee.first['profile_json']?.toString() ?? '{}');
+        final profile = decoded is Map
+            ? Map<String, dynamic>.from(decoded)
+            : <String, dynamic>{};
+        profile['Staff ID'] = staffId;
+        await txn.update(
+          'staff_employee_profiles',
+          {'profile_json': jsonEncode(profile), 'updated_at': now},
+          where: 'id = ? AND owner_id = ?',
+          whereArgs: [employeeProfileId, ownerId],
+        );
+      }
 
       return id;
     });
@@ -4127,29 +4282,34 @@ class AppDatabase {
   ) async {
     final query = searchText.trim();
     if (query.isEmpty) return [];
-
     final db = await database;
-    return db.query(
-      'staff_accounts',
-      where: '''
-        owner_id = ? AND (
-          staff_name LIKE ? COLLATE NOCASE OR
-          staff_id LIKE ? COLLATE NOCASE OR
-          cnic LIKE ? OR
-          email LIKE ? COLLATE NOCASE OR
-          username LIKE ? COLLATE NOCASE
-        )
-      ''',
-      whereArgs: [
-        ownerId,
-        '%$query%',
-        '%$query%',
-        '%$query%',
-        '%$query%',
-        '%$query%'
-      ],
-      orderBy: 'staff_name COLLATE NOCASE ASC',
-    );
+    final rows = await db.rawQuery('''
+      SELECT p.*, a.id AS account_id, a.status AS account_status
+      FROM staff_employee_profiles p
+      LEFT JOIN staff_accounts a
+        ON a.staff_employee_id = p.id AND a.owner_id = p.owner_id
+      WHERE p.owner_id = ?
+        AND (p.full_name LIKE ? COLLATE NOCASE
+          OR p.mobile LIKE ?
+          OR p.email LIKE ? COLLATE NOCASE
+          OR p.profile_json LIKE ? COLLATE NOCASE)
+      ORDER BY p.full_name COLLATE NOCASE ASC
+    ''', [ownerId, '%$query%', '%$query%', '%$query%', '%$query%']);
+
+    return rows.map((row) {
+      final decoded = jsonDecode(row['profile_json']?.toString() ?? '{}');
+      final profile = decoded is Map ? decoded : <String, dynamic>{};
+      return <String, Object?>{
+        'id': row['id'],
+        'account_id': row['account_id'],
+        'account_status': row['account_status'],
+        'staff_name': row['full_name'] ?? profile['Full Name'] ?? '',
+        'cnic': profile['CNIC Number'] ?? '',
+        'email': row['email'] ?? profile['Email Address'] ?? '',
+        'mobile': row['mobile'] ?? profile['Mobile Number'] ?? '',
+        'status': row['status'] ?? 'Active',
+      };
+    }).toList();
   }
 
   static final Pbkdf2 _ownerPasswordAlgorithm = Pbkdf2(
