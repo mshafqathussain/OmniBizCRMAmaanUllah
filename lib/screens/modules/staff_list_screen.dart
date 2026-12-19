@@ -544,11 +544,13 @@ class _StaffListScreenState extends State<StaffListScreen> {
     }
 
     if (option == 'History & Reasons') {
-      final profile = _profile(row);
-      final status = (row['status'] ?? 'Active').toString();
-      final effectiveDate =
-          (profile['Employee Effective Date'] ?? '').toString();
-      final reason = (profile['Employee Status Remarks'] ?? '').toString();
+      final history = ownerId == null
+          ? <Map<String, dynamic>>[]
+          : await AppDatabase.instance.getStaffEmployeeStatusHistory(
+              ownerId: ownerId!,
+              employeeId: row['id'] as int,
+            );
+      if (!mounted) return;
 
       showModalBottomSheet<void>(
         context: context,
@@ -558,27 +560,81 @@ class _StaffListScreenState extends State<StaffListScreen> {
           sheetCtx,
           'History & Reasons',
           Icons.history_rounded,
-          [
-            _employeeMeta(
-                Icons.verified_user_outlined, 'Current Status: $status'),
-            _employeeMeta(
-              Icons.calendar_today_outlined,
-              'Effective Date: ${effectiveDate.isEmpty ? 'Not recorded' : effectiveDate}',
-            ),
-            _employeeMeta(
-              Icons.notes_rounded,
-              'Reason / Remarks: ${reason.isEmpty ? 'Not recorded' : reason}',
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Only the latest saved status information is available. '
-              'Historical status entries are not currently stored.',
-              style: TextStyle(
-                color: Color(0xFF64748B),
-                fontSize: 11,
-              ),
-            ),
-          ],
+          history.isEmpty
+              ? [
+                  const Text(
+                    'No status history is available for this employee.',
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                  ),
+                ]
+              : [
+                  for (final entry in history) ...[
+                    Container(
+                      padding: const EdgeInsets.all(13),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: const Color(0xFFE2EDF4)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  entry['old_status'] == null
+                                      ? 'Initial Status'
+                                      : '${entry['old_status']}  →  ${entry['new_status']}',
+                                  style: const TextStyle(
+                                    color: ink,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                (entry['effective_date'] ?? '').toString(),
+                                style: const TextStyle(
+                                  color: Color(0xFF64748B),
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            'Status: ${entry['new_status']}',
+                            style: const TextStyle(
+                              color: Color(0xFF168CC4),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            (entry['reason'] ?? '').toString().trim().isEmpty
+                                ? 'Reason: Not provided'
+                                : 'Reason: ${entry['reason']}',
+                            style: const TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Recorded: ${entry['created_at']}',
+                            style: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 9,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
         ),
       );
       return;
