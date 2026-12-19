@@ -568,6 +568,16 @@ class _StaffListScreenState extends State<StaffListScreen> {
                   ),
                 ]
               : [
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'For older staff records, only the saved status snapshot is available. New status changes will be recorded from this update onward.',
+                      style: TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
                   for (final entry in history) ...[
                     Container(
                       padding: const EdgeInsets.all(13),
