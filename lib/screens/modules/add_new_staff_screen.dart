@@ -111,6 +111,8 @@ class _AddNewStaffScreenState extends State<AddNewStaffScreen> {
     'On Leave',
     'Probation',
     'Suspended',
+    'Blocked',
+    'Deactivated',
     'Resigned',
     'Terminated',
   ];
