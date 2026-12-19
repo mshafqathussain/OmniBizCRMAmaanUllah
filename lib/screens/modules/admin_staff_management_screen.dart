@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'staff_create_account_screen.dart';
+import 'add_new_staff_screen.dart';
 import 'staff_activity_log_screen.dart';
 import 'staff_attendance_management_screen.dart';
 
@@ -31,6 +32,16 @@ class AdminStaffManagementScreen extends StatelessWidget {
   ];
 
   void _openOption(BuildContext context, String title) {
+    if (title == 'Add New Staff') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const AddNewStaffScreen(),
+        ),
+      );
+      return;
+    }
+
     if (title == 'Attendance & Shift Reports') {
       Navigator.push(
         context,
