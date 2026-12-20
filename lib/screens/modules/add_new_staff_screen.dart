@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../database/app_database.dart';
 
 class AddNewStaffScreen extends StatefulWidget {
-  const AddNewStaffScreen({super.key});
+  const AddNewStaffScreen({super.key, this.employeeId});
+
+  final int? employeeId;
 
   @override
   State<AddNewStaffScreen> createState() => _AddNewStaffScreenState();
@@ -122,7 +125,59 @@ class _AddNewStaffScreenState extends State<AddNewStaffScreen> {
   Future<void> _loadOwner() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => ownerId = prefs.getInt('owner_session_id'));
+    final id = prefs.getInt('owner_session_id');
+    setState(() => ownerId = id);
+    if (id != null && widget.employeeId != null) {
+      await _loadExistingEmployee(id, widget.employeeId!);
+    }
+  }
+
+  Future<void> _loadExistingEmployee(int owner, int employeeId) async {
+    try {
+      final row = await AppDatabase.instance.getStaffEmployeeProfile(
+        owner,
+        employeeId,
+      );
+      if (row == null) {
+        _message('Staff record not found.');
+        return;
+      }
+
+      final decoded = jsonDecode(row['profile_json'].toString());
+      final profile = Map<String, dynamic>.from(decoded as Map);
+
+      for (final fields in sections.values) {
+        for (final field in fields) {
+          values[field] = (profile[field] ?? '').toString();
+        }
+      }
+
+      for (final entry in extraControllers.entries) {
+        entry.value.text = (profile[entry.key] ?? '').toString();
+      }
+
+      final savedDocuments = profile['documents'];
+      if (savedDocuments is Map) {
+        for (final key in documents.keys) {
+          final files = savedDocuments[key];
+          documents[key] = files is List
+              ? files.map((item) => item.toString()).toList()
+              : <String>[];
+        }
+      }
+
+      photoPath = profile['photo_path']?.toString();
+      employeeStatus =
+          (profile['Employee Status'] ?? row['status'] ?? 'Active').toString();
+      statusDateController.text =
+          (profile['Employee Effective Date'] ?? '').toString();
+      statusRemarksController.text =
+          (profile['Employee Status Remarks'] ?? '').toString();
+
+      if (mounted) setState(() {});
+    } catch (e) {
+      _message('Could not load staff profile: $e');
+    }
   }
 
   @override
@@ -1181,10 +1236,18 @@ class _AddNewStaffScreenState extends State<AddNewStaffScreen> {
     };
 
     try {
-      await AppDatabase.instance.createStaffEmployeeProfile(
-        ownerId: ownerId!,
-        profile: profile,
-      );
+      if (widget.employeeId == null) {
+        await AppDatabase.instance.createStaffEmployeeProfile(
+          ownerId: ownerId!,
+          profile: profile,
+        );
+      } else {
+        await AppDatabase.instance.updateStaffEmployeeProfile(
+          ownerId: ownerId!,
+          employeeId: widget.employeeId!,
+          profile: profile,
+        );
+      }
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
@@ -1204,8 +1267,8 @@ class _AddNewStaffScreenState extends State<AddNewStaffScreen> {
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        title: const Text("Add New Staff",
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        title: Text(widget.employeeId == null ? "Add New Staff" : "Edit Staff",
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,
         foregroundColor: ink,
         elevation: 0,
@@ -1385,7 +1448,11 @@ class _AddNewStaffScreenState extends State<AddNewStaffScreen> {
                           strokeWidth: 2, color: Colors.white),
                     )
                   : const Icon(Icons.save_rounded, size: 19),
-              label: Text(saving ? "Saving..." : "Save New Staff"),
+              label: Text(saving
+                  ? "Saving..."
+                  : (widget.employeeId == null
+                      ? "Save New Staff"
+                      : "Save Changes")),
               style: ElevatedButton.styleFrom(
                 backgroundColor: sky,
                 foregroundColor: Colors.white,

@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 35,
+      version: 36,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -3875,6 +3875,57 @@ class AppDatabase {
         UNIQUE(owner_id, staff_account_id)
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_employee_status_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        employee_id INTEGER NOT NULL,
+        old_status TEXT,
+        new_status TEXT,
+        effective_date TEXT,
+        reason TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_employee_status_history
+      ON staff_employee_status_history(owner_id, employee_id, created_at)
+    ''');
+
+    await db.execute('''
+      CREATE TRIGGER IF NOT EXISTS trg_staff_employee_status_insert
+      AFTER INSERT ON staff_employee_profiles
+      BEGIN
+        INSERT INTO staff_employee_status_history
+          (owner_id, employee_id, old_status, new_status, effective_date, reason)
+        VALUES (
+          NEW.owner_id, NEW.id, NULL,
+          json_extract(NEW.profile_json, '\$."Employee Status"'),
+          json_extract(NEW.profile_json, '\$."Employee Effective Date"'),
+          json_extract(NEW.profile_json, '\$."Employee Status Remarks"')
+        );
+      END
+    ''');
+
+    await db.execute('''
+      CREATE TRIGGER IF NOT EXISTS trg_staff_employee_status_update
+      AFTER UPDATE OF profile_json ON staff_employee_profiles
+      WHEN COALESCE(json_extract(OLD.profile_json, '\$."Employee Status"'), '')
+        != COALESCE(json_extract(NEW.profile_json, '\$."Employee Status"'), '')
+      BEGIN
+        INSERT INTO staff_employee_status_history
+          (owner_id, employee_id, old_status, new_status, effective_date, reason)
+        VALUES (
+          NEW.owner_id, NEW.id,
+          json_extract(OLD.profile_json, '\$."Employee Status"'),
+          json_extract(NEW.profile_json, '\$."Employee Status"'),
+          json_extract(NEW.profile_json, '\$."Employee Effective Date"'),
+          json_extract(NEW.profile_json, '\$."Employee Status Remarks"')
+        );
+      END
+    ''');
   }
 
   Future<int> createStaffEmployeeProfile({
@@ -3982,7 +4033,6 @@ class AppDatabase {
     if (!allowed.contains(status)) {
       throw ArgumentError('Invalid employee status.');
     }
-    final db = await database;
     final row = await getStaffEmployeeProfile(ownerId, employeeId);
     if (row == null) return 0;
     final profile = Map<String, dynamic>.from(
@@ -3995,6 +4045,19 @@ class AppDatabase {
       ownerId: ownerId,
       employeeId: employeeId,
       profile: profile,
+    );
+  }
+
+  Future<List<Map<String, Object?>>> getStaffEmployeeStatusHistory(
+    int ownerId,
+    int employeeId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'staff_employee_status_history',
+      where: 'owner_id = ? AND employee_id = ?',
+      whereArgs: [ownerId, employeeId],
+      orderBy: 'created_at DESC, id DESC',
     );
   }
 

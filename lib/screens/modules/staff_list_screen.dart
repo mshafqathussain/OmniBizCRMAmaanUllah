@@ -550,6 +550,30 @@ class _StaffListScreenState extends State<StaffListScreen> {
           (profile['Employee Effective Date'] ?? '').toString();
       final reason = (profile['Employee Status Remarks'] ?? '').toString();
 
+      final history = await AppDatabase.instance.getStaffEmployeeStatusHistory(
+        ownerId!,
+        row['id'] as int,
+      );
+
+      final historyWidgets = history.map<Widget>((item) {
+        final oldStatus = (item['old_status'] ?? 'Initial').toString();
+        final newStatus = (item['new_status'] ?? 'Unknown').toString();
+        final date = (item['effective_date'] ?? '').toString();
+        final entryReason = (item['reason'] ?? '').toString();
+        final details = [
+          '$oldStatus  →  $newStatus',
+          if (date.isNotEmpty) 'Effective Date: $date',
+          if (entryReason.isNotEmpty) 'Reason: $entryReason',
+        ].join('\n');
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: _employeeMeta(Icons.history_rounded, details),
+        );
+      }).toList();
+
+      if (!mounted) return;
+
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -560,24 +584,38 @@ class _StaffListScreenState extends State<StaffListScreen> {
           Icons.history_rounded,
           [
             _employeeMeta(
-                Icons.verified_user_outlined, 'Current Status: $status'),
+              Icons.verified_user_outlined,
+              'Current Status: $status',
+            ),
             _employeeMeta(
               Icons.calendar_today_outlined,
               'Effective Date: ${effectiveDate.isEmpty ? 'Not recorded' : effectiveDate}',
             ),
             _employeeMeta(
               Icons.notes_rounded,
-              'Reason / Remarks: ${reason.isEmpty ? 'Not recorded' : reason}',
+              'Current Reason: ${reason.isEmpty ? 'Not recorded' : reason}',
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             const Text(
-              'Only the latest saved status information is available. '
-              'Historical status entries are not currently stored.',
+              'STATUS HISTORY',
               style: TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
               ),
             ),
+            const SizedBox(height: 8),
+            if (historyWidgets.isEmpty)
+              const Text(
+                'No saved status history yet. New status changes will appear here.',
+                style: TextStyle(
+                  color: Color(0xFF64748B),
+                  fontSize: 11,
+                ),
+              )
+            else
+              ...historyWidgets,
           ],
         ),
       );
