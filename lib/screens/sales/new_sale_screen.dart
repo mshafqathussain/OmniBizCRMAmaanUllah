@@ -1836,12 +1836,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 if (asset.endsWith('.svg')) {
                   return SvgPicture.asset(
                     asset,
+                    width: 25,
+                    height: 25,
                     fit: BoxFit.contain,
                     semanticsLabel: method,
                   );
                 }
                 return Image.asset(
                   asset,
+                  width: 25,
+                  height: 25,
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) =>
                       const Icon(Icons.payment, size: 19),
