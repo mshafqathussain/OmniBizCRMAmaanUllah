@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'total_credit_given_screen.dart';
+import 'credit_recovered_screen.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -430,26 +432,44 @@ class LedgerAccountsScreen extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final item = cards[index];
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: item.background,
-                  borderRadius: BorderRadius.circular(13),
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: item.title == 'Total Credit Given'
+              ? () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TotalCreditGivenScreen(),
+                    ),
+                  )
+              : item.title == 'Credit Recovered'
+                  ? () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CreditRecoveredScreen(),
+                        ),
+                      )
+                  : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: item.background,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(item.icon, color: item.color, size: 27),
                 ),
-                child: Icon(item.icon, color: item.color, size: 27),
-              ),
-              const SizedBox(height: 7),
-              Text(item.title,
+                const SizedBox(height: 7),
+                Text(
+                  item.title,
                   textAlign: TextAlign.center,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -457,8 +477,10 @@ class LedgerAccountsScreen extends StatelessWidget {
                     color: Color(0xFF334155),
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                  )),
-            ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
