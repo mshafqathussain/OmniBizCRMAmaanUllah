@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 36,
+      version: 37,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -3823,6 +3823,35 @@ class AppDatabase {
     ''');
 
     await db.execute('''
+      CREATE TABLE IF NOT EXISTS staff_employee_attendance (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        employee_id INTEGER NOT NULL,
+        staff_id_snapshot TEXT NOT NULL,
+        staff_name_snapshot TEXT NOT NULL,
+        attendance_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Present',
+        check_in_at TEXT,
+        check_out_at TEXT,
+        working_minutes INTEGER NOT NULL DEFAULT 0,
+        late_minutes INTEGER NOT NULL DEFAULT 0,
+        notes TEXT,
+        source TEXT NOT NULL DEFAULT 'Manual',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(owner_id, employee_id, attendance_date)
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_employee_attendance_owner_date
+      ON staff_employee_attendance(owner_id, attendance_date)
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_staff_employee_attendance_employee_date
+      ON staff_employee_attendance(owner_id, employee_id, attendance_date)
+    ''');
+
+    await db.execute('''
       CREATE TABLE IF NOT EXISTS staff_attendance (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         owner_id INTEGER NOT NULL,
@@ -3868,10 +3897,12 @@ class AppDatabase {
       CREATE TABLE IF NOT EXISTS staff_shift_schedules (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         owner_id INTEGER NOT NULL,
-        staff_account_id INTEGER NOT NULL,
+        employee_id INTEGER,
+        staff_account_id INTEGER,
         start_time TEXT NOT NULL,
         end_time TEXT NOT NULL,
         updated_at TEXT NOT NULL,
+        UNIQUE(owner_id, employee_id),
         UNIQUE(owner_id, staff_account_id)
       )
     ''');
@@ -3926,6 +3957,312 @@ class AppDatabase {
         );
       END
     ''');
+    await db.execute(
+        "CREATE TABLE IF NOT EXISTS staff_holiday_calendar (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, holiday_date TEXT NOT NULL, holiday_name TEXT NOT NULL, category TEXT NOT NULL, day_type TEXT NOT NULL, applies_to TEXT NOT NULL, employee_id INTEGER, notes TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
+    await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_staff_holiday_owner_date ON staff_holiday_calendar(owner_id, holiday_date)");
+    await db.execute(
+        "CREATE TABLE IF NOT EXISTS staff_weekly_off_settings (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, employee_id INTEGER, day_of_week INTEGER NOT NULL, is_off INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL)");
+    await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_staff_weekly_off_owner ON staff_weekly_off_settings(owner_id, employee_id, day_of_week)");
+
+    await db.execute("""
+      CREATE TABLE IF NOT EXISTS staff_leave_policies (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        leave_type TEXT NOT NULL,
+        allowed_days REAL NOT NULL DEFAULT 0,
+        is_paid INTEGER NOT NULL DEFAULT 1,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(owner_id, leave_type)
+      )
+    """);
+    await db.execute("""
+      CREATE TABLE IF NOT EXISTS staff_employee_leave_balances (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        employee_id INTEGER NOT NULL,
+        leave_type TEXT NOT NULL,
+        total_allowed_days REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(owner_id, employee_id, leave_type)
+      )
+    """);
+    await db.execute("""
+      CREATE TABLE IF NOT EXISTS staff_leave_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        employee_id INTEGER NOT NULL,
+        staff_id_snapshot TEXT NOT NULL,
+        staff_name_snapshot TEXT NOT NULL,
+        leave_type TEXT NOT NULL,
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        total_days REAL NOT NULL,
+        is_paid INTEGER NOT NULL DEFAULT 1,
+        reason TEXT,
+        medical_document_path TEXT,
+        status TEXT NOT NULL DEFAULT 'Pending',
+        decision_note TEXT,
+        decided_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    """);
+    await db.execute("""
+      CREATE INDEX IF NOT EXISTS idx_staff_leave_requests_employee_dates
+      ON staff_leave_requests(owner_id, employee_id, start_date, end_date)
+    """);
+    await db.execute("""
+      CREATE TABLE IF NOT EXISTS staff_leave_adjustments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        employee_id INTEGER NOT NULL,
+        leave_type TEXT NOT NULL,
+        adjustment_days REAL NOT NULL,
+        reason TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    """);
+    await db.execute("""
+      CREATE TABLE IF NOT EXISTS staff_leave_policy_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id INTEGER NOT NULL,
+        leave_type TEXT NOT NULL,
+        old_allowed_days REAL,
+        new_allowed_days REAL NOT NULL,
+        old_is_paid INTEGER,
+        new_is_paid INTEGER NOT NULL,
+        changed_at TEXT NOT NULL
+      )
+    """);
+  }
+
+  Future<List<Map<String, Object?>>> getStaffLeavePolicies(int ownerId) async {
+    final db = await database;
+    return db.query(
+      'staff_leave_policies',
+      where: 'owner_id = ? AND is_active = 1',
+      whereArgs: [ownerId],
+      orderBy: 'leave_type COLLATE NOCASE',
+    );
+  }
+
+  Future<int> saveStaffLeavePolicy({
+    required int ownerId,
+    required String leaveType,
+    required double allowedDays,
+    required bool isPaid,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    return db.transaction((txn) async {
+      final old = await txn.query(
+        'staff_leave_policies',
+        where: 'owner_id = ? AND leave_type = ?',
+        whereArgs: [ownerId, leaveType],
+        limit: 1,
+      );
+      final oldRow = old.isEmpty ? null : old.first;
+      final values = <String, Object?>{
+        'owner_id': ownerId,
+        'leave_type': leaveType,
+        'allowed_days': allowedDays,
+        'is_paid': isPaid ? 1 : 0,
+        'is_active': 1,
+        'updated_at': now,
+      };
+      if (oldRow == null) {
+        return txn.insert('staff_leave_policies', {
+          ...values,
+          'created_at': now,
+        });
+      }
+      await txn.insert('staff_leave_policy_history', {
+        'owner_id': ownerId,
+        'leave_type': leaveType,
+        'old_allowed_days': oldRow['allowed_days'],
+        'new_allowed_days': allowedDays,
+        'old_is_paid': oldRow['is_paid'],
+        'new_is_paid': isPaid ? 1 : 0,
+        'changed_at': now,
+      });
+      return txn.update(
+        'staff_leave_policies',
+        values,
+        where: 'id = ? AND owner_id = ?',
+        whereArgs: [oldRow['id'], ownerId],
+      );
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getStaffEmployeeLeaveBalances({
+    required int ownerId,
+    int? employeeId,
+  }) async {
+    final db = await database;
+    return db.query(
+      'staff_employee_leave_balances',
+      where: employeeId == null
+          ? 'owner_id = ?'
+          : 'owner_id = ? AND employee_id = ?',
+      whereArgs: employeeId == null ? [ownerId] : [ownerId, employeeId],
+      orderBy: 'employee_id, leave_type',
+    );
+  }
+
+  Future<int> saveStaffEmployeeLeaveBalance({
+    required int ownerId,
+    required int employeeId,
+    required String leaveType,
+    required double totalAllowedDays,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    final existing = await db.query(
+      'staff_employee_leave_balances',
+      columns: ['id'],
+      where: 'owner_id = ? AND employee_id = ? AND leave_type = ?',
+      whereArgs: [ownerId, employeeId, leaveType],
+      limit: 1,
+    );
+    final values = <String, Object?>{
+      'owner_id': ownerId,
+      'employee_id': employeeId,
+      'leave_type': leaveType,
+      'total_allowed_days': totalAllowedDays,
+      'updated_at': now,
+    };
+    if (existing.isNotEmpty) {
+      return db.update(
+        'staff_employee_leave_balances',
+        values,
+        where: 'id = ? AND owner_id = ?',
+        whereArgs: [existing.first['id'], ownerId],
+      );
+    }
+    return db.insert('staff_employee_leave_balances', {
+      ...values,
+      'created_at': now,
+    });
+  }
+
+  Future<int> createStaffLeaveRequest({
+    required int ownerId,
+    required int employeeId,
+    required String staffId,
+    required String staffName,
+    required String leaveType,
+    required String startDate,
+    required String endDate,
+    required double totalDays,
+    required bool isPaid,
+    String? reason,
+    String? medicalDocumentPath,
+  }) async {
+    if (totalDays <= 0 || endDate.compareTo(startDate) < 0) {
+      throw ArgumentError('Invalid leave dates or duration.');
+    }
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    return db.insert('staff_leave_requests', {
+      'owner_id': ownerId,
+      'employee_id': employeeId,
+      'staff_id_snapshot': staffId,
+      'staff_name_snapshot': staffName,
+      'leave_type': leaveType,
+      'start_date': startDate,
+      'end_date': endDate,
+      'total_days': totalDays,
+      'is_paid': isPaid ? 1 : 0,
+      'reason': reason,
+      'medical_document_path': medicalDocumentPath,
+      'status': 'Pending',
+      'created_at': now,
+      'updated_at': now,
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getStaffLeaveRequests({
+    required int ownerId,
+    int? employeeId,
+    String? status,
+  }) async {
+    final db = await database;
+    final conditions = <String>['owner_id = ?'];
+    final args = <Object?>[ownerId];
+    if (employeeId != null) {
+      conditions.add('employee_id = ?');
+      args.add(employeeId);
+    }
+    if (status != null && status.isNotEmpty) {
+      conditions.add('status = ?');
+      args.add(status);
+    }
+    return db.query(
+      'staff_leave_requests',
+      where: conditions.join(' AND '),
+      whereArgs: args,
+      orderBy: 'created_at DESC, id DESC',
+    );
+  }
+
+  Future<int> reviewStaffLeaveRequest({
+    required int ownerId,
+    required int requestId,
+    required bool approved,
+    String? decisionNote,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    return db.update(
+      'staff_leave_requests',
+      {
+        'status': approved ? 'Approved' : 'Rejected',
+        'decision_note': decisionNote,
+        'decided_at': now,
+        'updated_at': now,
+      },
+      where: "id = ? AND owner_id = ? AND status = 'Pending'",
+      whereArgs: [requestId, ownerId],
+    );
+  }
+
+  Future<int> addStaffLeaveAdjustment({
+    required int ownerId,
+    required int employeeId,
+    required String leaveType,
+    required double adjustmentDays,
+    required String reason,
+  }) async {
+    if (adjustmentDays == 0 || reason.trim().isEmpty) {
+      throw ArgumentError('Adjustment amount and reason are required.');
+    }
+    final db = await database;
+    return db.insert('staff_leave_adjustments', {
+      'owner_id': ownerId,
+      'employee_id': employeeId,
+      'leave_type': leaveType,
+      'adjustment_days': adjustmentDays,
+      'reason': reason.trim(),
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getStaffLeaveHistory({
+    required int ownerId,
+    required int employeeId,
+  }) async {
+    final db = await database;
+    return db.query(
+      'staff_leave_requests',
+      where: 'owner_id = ? AND employee_id = ?',
+      whereArgs: [ownerId, employeeId],
+      orderBy: 'created_at DESC',
+    );
   }
 
   Future<int> createStaffEmployeeProfile({
@@ -3939,20 +4276,28 @@ class AppDatabase {
 
     final db = await database;
     final now = DateTime.now().toIso8601String();
-    final documents = profile['documents'] ?? {};
-    final photoPath = profile['photo_path']?.toString();
 
-    return db.insert('staff_employee_profiles', {
-      'owner_id': ownerId,
-      'full_name': name,
-      'mobile': profile['Mobile Number']?.toString(),
-      'email': profile['Email Address']?.toString(),
-      'photo_path': photoPath,
-      'documents_json': jsonEncode(documents),
-      'profile_json': jsonEncode(profile),
-      'status': (profile['Employee Status'] ?? 'Active').toString(),
-      'created_at': now,
-      'updated_at': now,
+    return db.transaction((txn) async {
+      final savedProfile = Map<String, dynamic>.from(profile);
+      final existingId = savedProfile['Staff ID']?.toString().trim() ?? '';
+      if (existingId.isEmpty) {
+        savedProfile['Staff ID'] = await _generateStaffId(txn, ownerId);
+      }
+      final documents = savedProfile['documents'] ?? {};
+      final photoPath = savedProfile['photo_path']?.toString();
+
+      return txn.insert('staff_employee_profiles', {
+        'owner_id': ownerId,
+        'full_name': name,
+        'mobile': savedProfile['Mobile Number']?.toString(),
+        'email': savedProfile['Email Address']?.toString(),
+        'photo_path': photoPath,
+        'documents_json': jsonEncode(documents),
+        'profile_json': jsonEncode(savedProfile),
+        'status': (savedProfile['Employee Status'] ?? 'Active').toString(),
+        'created_at': now,
+        'updated_at': now,
+      });
     });
   }
 
@@ -3996,21 +4341,50 @@ class AppDatabase {
     final name = (profile['Full Name'] ?? '').toString().trim();
     if (name.isEmpty) throw ArgumentError('Staff name is required.');
     final db = await database;
-    return db.update(
-      'staff_employee_profiles',
-      {
-        'full_name': name,
-        'mobile': profile['Mobile Number']?.toString(),
-        'email': profile['Email Address']?.toString(),
-        'photo_path': profile['photo_path']?.toString(),
-        'documents_json': jsonEncode(profile['documents'] ?? {}),
-        'profile_json': jsonEncode(profile),
-        'status': (profile['Employee Status'] ?? 'Active').toString(),
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-      where: 'owner_id = ? AND id = ?',
-      whereArgs: [ownerId, employeeId],
-    );
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'staff_employee_profiles',
+        columns: ['profile_json'],
+        where: 'owner_id = ? AND id = ?',
+        whereArgs: [ownerId, employeeId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return 0;
+
+      final decoded =
+          jsonDecode(rows.first['profile_json']?.toString() ?? '{}');
+      final savedProfile = decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : <String, dynamic>{};
+      final updatedProfile = Map<String, dynamic>.from(profile);
+
+      final permanentStaffId =
+          savedProfile['Staff ID']?.toString().trim() ?? '';
+      if (permanentStaffId.isNotEmpty) {
+        updatedProfile['Staff ID'] = permanentStaffId;
+      } else {
+        final suppliedId = updatedProfile['Staff ID']?.toString().trim() ?? '';
+        updatedProfile['Staff ID'] = suppliedId.isNotEmpty
+            ? suppliedId
+            : await _generateStaffId(txn, ownerId);
+      }
+
+      return txn.update(
+        'staff_employee_profiles',
+        {
+          'full_name': name,
+          'mobile': updatedProfile['Mobile Number']?.toString(),
+          'email': updatedProfile['Email Address']?.toString(),
+          'photo_path': updatedProfile['photo_path']?.toString(),
+          'documents_json': jsonEncode(updatedProfile['documents'] ?? {}),
+          'profile_json': jsonEncode(updatedProfile),
+          'status': (updatedProfile['Employee Status'] ?? 'Active').toString(),
+          'updated_at': DateTime.now().toIso8601String(),
+        },
+        where: 'owner_id = ? AND id = ?',
+        whereArgs: [ownerId, employeeId],
+      );
+    });
   }
 
   Future<int> updateStaffEmployeeStatus({
@@ -4086,17 +4460,26 @@ class AppDatabase {
 
   Future<String> _generateStaffId(DatabaseExecutor db, int ownerId) async {
     final random = math.Random.secure();
-    for (var attempt = 0; attempt < 20; attempt++) {
+    for (var attempt = 0; attempt < 50; attempt++) {
       final code = List.generate(6, (_) => random.nextInt(10)).join();
       final staffId = 'ST$code';
-      final rows = await db.query(
+      final accounts = await db.query(
         'staff_accounts',
         columns: ['id'],
         where: 'owner_id = ? AND staff_id = ?',
         whereArgs: [ownerId, staffId],
         limit: 1,
       );
-      if (rows.isEmpty) return staffId;
+      if (accounts.isNotEmpty) continue;
+      final profiles = await db.query(
+        'staff_employee_profiles',
+        columns: ['id'],
+        where:
+            r'''owner_id = ? AND json_extract(profile_json, '$."Staff ID"') = ?''',
+        whereArgs: [ownerId, staffId],
+        limit: 1,
+      );
+      if (profiles.isEmpty) return staffId;
     }
     throw StateError('Could not generate unique Staff ID.');
   }
@@ -4135,6 +4518,7 @@ class AppDatabase {
     final now = DateTime.now().toIso8601String();
 
     return db.transaction((txn) async {
+      String? existingProfileStaffId;
       final owner = await txn.query(
         'owner_accounts',
         columns: ['id'],
@@ -4155,6 +4539,12 @@ class AppDatabase {
         if (employee.isEmpty) {
           throw StateError('Selected employee profile not found.');
         }
+        final decodedProfile =
+            jsonDecode(employee.first['profile_json']?.toString() ?? '{}');
+        if (decodedProfile is Map) {
+          final savedId = decodedProfile['Staff ID']?.toString().trim() ?? '';
+          if (savedId.isNotEmpty) existingProfileStaffId = savedId;
+        }
         final linked = await txn.query(
           'staff_accounts',
           columns: ['id'],
@@ -4167,7 +4557,8 @@ class AppDatabase {
         }
       }
 
-      final staffId = await _generateStaffId(txn, ownerId);
+      final staffId =
+          existingProfileStaffId ?? await _generateStaffId(txn, ownerId);
       final id = await txn.insert('staff_accounts', {
         'owner_id': ownerId,
         'staff_id': staffId,
@@ -4203,7 +4594,7 @@ class AppDatabase {
         'created_at': now,
       });
 
-      if (employeeProfileId != null) {
+      if (employeeProfileId != null && existingProfileStaffId == null) {
         final employee = await txn.query(
           'staff_employee_profiles',
           columns: ['profile_json'],
@@ -4347,7 +4738,7 @@ class AppDatabase {
     if (query.isEmpty) return [];
     final db = await database;
     final rows = await db.rawQuery('''
-      SELECT p.*, a.id AS account_id, a.status AS account_status
+      SELECT p.*, a.id AS account_id, a.staff_id AS staff_id, a.status AS account_status
       FROM staff_employee_profiles p
       LEFT JOIN staff_accounts a
         ON a.staff_employee_id = p.id AND a.owner_id = p.owner_id
@@ -4355,9 +4746,10 @@ class AppDatabase {
         AND (p.full_name LIKE ? COLLATE NOCASE
           OR p.mobile LIKE ?
           OR p.email LIKE ? COLLATE NOCASE
-          OR p.profile_json LIKE ? COLLATE NOCASE)
+          OR p.profile_json LIKE ? COLLATE NOCASE
+          OR a.staff_id LIKE ? COLLATE NOCASE)
       ORDER BY p.full_name COLLATE NOCASE ASC
-    ''', [ownerId, '%$query%', '%$query%', '%$query%', '%$query%']);
+    ''', [ownerId, '%$query%', '%$query%', '%$query%', '%$query%', '%$query%']);
 
     return rows.map((row) {
       final decoded = jsonDecode(row['profile_json']?.toString() ?? '{}');
@@ -4365,6 +4757,7 @@ class AppDatabase {
       return <String, Object?>{
         'id': row['id'],
         'account_id': row['account_id'],
+        'staff_id': row['staff_id'],
         'account_status': row['account_status'],
         'staff_name': row['full_name'] ?? profile['Full Name'] ?? '',
         'cnic': profile['CNIC Number'] ?? '',
@@ -4737,6 +5130,108 @@ class AppDatabase {
       ],
       where: 'owner_id = ?',
       whereArgs: [ownerId],
+      orderBy: 'attendance_date DESC, id DESC',
+    );
+  }
+
+  Future<int> saveStaffEmployeeAttendance({
+    required int ownerId,
+    required int employeeId,
+    required Map<String, dynamic> attendance,
+  }) async {
+    final db = await database;
+    final profiles = await db.query(
+      'staff_employee_profiles',
+      where: 'owner_id = ? AND id = ?',
+      whereArgs: [ownerId, employeeId],
+      limit: 1,
+    );
+
+    if (profiles.isEmpty) {
+      throw ArgumentError('Staff List employee was not found.');
+    }
+
+    final profile = profiles.first;
+    final decoded = jsonDecode((profile['profile_json'] ?? '{}').toString());
+    final profileData = decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{};
+
+    final staffId = (profileData['Staff ID'] ?? '').toString().trim();
+    final staffName = (profile['full_name'] ?? '').toString().trim();
+    final date = (attendance['attendance_date'] ?? '').toString().trim();
+
+    if (staffId.isEmpty || staffName.isEmpty || date.isEmpty) {
+      throw ArgumentError(
+          'Staff ID, staff name and attendance date are required.');
+    }
+
+    final now = DateTime.now().toIso8601String();
+    final existing = await db.query(
+      'staff_employee_attendance',
+      columns: ['id'],
+      where: 'owner_id = ? AND employee_id = ? AND attendance_date = ?',
+      whereArgs: [ownerId, employeeId, date],
+      limit: 1,
+    );
+
+    final values = <String, Object?>{
+      'owner_id': ownerId,
+      'employee_id': employeeId,
+      'staff_id_snapshot': staffId,
+      'staff_name_snapshot': staffName,
+      'attendance_date': date,
+      'status': (attendance['status'] ?? 'Present').toString(),
+      'check_in_at': attendance['check_in_at']?.toString(),
+      'check_out_at': attendance['check_out_at']?.toString(),
+      'working_minutes':
+          int.tryParse('${attendance['working_minutes'] ?? 0}') ?? 0,
+      'late_minutes': int.tryParse('${attendance['late_minutes'] ?? 0}') ?? 0,
+      'notes': attendance['notes']?.toString(),
+      'source': (attendance['source'] ?? 'Manual').toString(),
+      'updated_at': now,
+    };
+
+    if (existing.isNotEmpty) {
+      return db.update(
+        'staff_employee_attendance',
+        values,
+        where: 'id = ? AND owner_id = ?',
+        whereArgs: [existing.first['id'], ownerId],
+      );
+    }
+
+    values['created_at'] = now;
+    return db.insert('staff_employee_attendance', values);
+  }
+
+  Future<List<Map<String, Object?>>> getStaffEmployeeAttendance(
+    int ownerId, {
+    int? employeeId,
+    String? startDate,
+    String? endDate,
+  }) async {
+    final db = await database;
+    final conditions = <String>['owner_id = ?'];
+    final args = <Object?>[ownerId];
+
+    if (employeeId != null) {
+      conditions.add('employee_id = ?');
+      args.add(employeeId);
+    }
+    if (startDate != null && startDate.isNotEmpty) {
+      conditions.add('attendance_date >= ?');
+      args.add(startDate);
+    }
+    if (endDate != null && endDate.isNotEmpty) {
+      conditions.add('attendance_date <= ?');
+      args.add(endDate);
+    }
+
+    return db.query(
+      'staff_employee_attendance',
+      where: conditions.join(' AND '),
+      whereArgs: args,
       orderBy: 'attendance_date DESC, id DESC',
     );
   }

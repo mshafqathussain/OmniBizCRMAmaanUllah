@@ -4,6 +4,7 @@ import 'add_new_staff_screen.dart';
 import 'staff_activity_log_screen.dart';
 import 'staff_attendance_management_screen.dart';
 import 'staff_list_screen.dart';
+import 'staff_salary_management_screen.dart';
 
 class AdminStaffManagementScreen extends StatelessWidget {
   const AdminStaffManagementScreen({super.key});
@@ -33,6 +34,15 @@ class AdminStaffManagementScreen extends StatelessWidget {
   ];
 
   void _openOption(BuildContext context, String title) {
+    if (title == 'Staff Salary') {
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const StaffSalaryManagementScreen(),
+          ));
+      return;
+    }
+
     if (title == 'Staff List') {
       Navigator.push(
         context,
