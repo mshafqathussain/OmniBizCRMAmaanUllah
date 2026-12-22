@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 class SaleReturnRefundDashboardScreen extends StatelessWidget {
-  const SaleReturnRefundDashboardScreen({super.key});
+  final Map<String, bool>? staffPermissions;
+
+  const SaleReturnRefundDashboardScreen({
+    super.key,
+    this.staffPermissions,
+  });
 
   static const Color headerColor = Color(0xFF0EA5E9);
 
@@ -103,10 +108,16 @@ class SaleReturnRefundDashboardScreen extends StatelessWidget {
                 delegate: SliverChildListDelegate([
                   _summaryGrid(),
                   const SizedBox(height: 16),
-                  ...sections.asMap().entries.map(
-                        (entry) => Padding(
+                  ...sections
+                      .where((section) =>
+                          staffPermissions == null ||
+                          staffPermissions![
+                                  'Sale Return & Refund::${section.title}'] ==
+                              true)
+                      .map(
+                        (section) => Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _sectionCard(entry.value),
+                          child: _sectionCard(section),
                         ),
                       ),
                 ]),

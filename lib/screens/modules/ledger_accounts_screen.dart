@@ -193,7 +193,7 @@ class LedgerAccountsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 12, 10, 20),
         children: [
           _heading('FINANCIAL OVERVIEW'),
-          _overviewGrid(overview),
+          _financialOverviewCompact(),
           const SizedBox(height: 18),
           _heading('CUSTOMER KHATA & UDHAAR OVERVIEW'),
           _overviewGrid(customerOverview),
@@ -217,6 +217,203 @@ class LedgerAccountsScreen extends StatelessWidget {
             fontSize: 15,
             fontWeight: FontWeight.bold,
           )),
+    );
+  }
+
+  Widget _financialOverviewCompact() {
+    final items = [
+      {
+        'title': 'Cash Received',
+        'icon': Icons.payments_rounded,
+        'bg': const Color(0xFFE1F7EA),
+        'color': const Color(0xFF16A34A)
+      },
+      {
+        'title': 'Cash Out',
+        'icon': Icons.wallet_rounded,
+        'bg': const Color(0xFFFFE9E5),
+        'color': const Color(0xFFEA6B55)
+      },
+      {
+        'title': 'Customer Receivable',
+        'icon': Icons.people_alt_rounded,
+        'bg': const Color(0xFFE5F1FF),
+        'color': const Color(0xFF3985D6)
+      },
+      {
+        'title': 'Supplier Payable',
+        'icon': Icons.business_rounded,
+        'bg': const Color(0xFFFFF1DD),
+        'color': const Color(0xFFD99028)
+      },
+      {
+        'title': 'Bank Balance',
+        'icon': Icons.account_balance_rounded,
+        'bg': const Color(0xFFF0E9FF),
+        'color': const Color(0xFF8761C7)
+      },
+      {
+        'title': 'Net Balance',
+        'icon': Icons.show_chart_rounded,
+        'bg': const Color(0xFFE2F5FC),
+        'color': const Color(0xFF269BC4)
+      },
+    ];
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x08000000),
+                blurRadius: 5,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 39,
+                    height: 39,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF6FD),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: Color(0xFF269BC4),
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Net Financial Position',
+                          style: TextStyle(
+                            color: Color(0xFF203047),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'PKR 0.00',
+                          style: TextStyle(
+                            color: Color(0xFF203047),
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
+              const Divider(height: 1, color: Color(0xFFEAF0F5)),
+              const SizedBox(height: 9),
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Inflow: PKR 0.00',
+                      style: TextStyle(
+                        color: Color(0xFF16A34A),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Outflow: PKR 0.00',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        color: Color(0xFFEA6B55),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 9),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: items.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+            childAspectRatio: 1.12,
+          ),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: item['bg'] as Color,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      item['icon'] as IconData,
+                      color: item['color'] as Color,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item['title'] as String,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF334155),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    '0.00',
+                    style: TextStyle(
+                      color: Color(0xFF203047),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 

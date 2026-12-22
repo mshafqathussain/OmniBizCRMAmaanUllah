@@ -4738,7 +4738,7 @@ class AppDatabase {
     if (query.isEmpty) return [];
     final db = await database;
     final rows = await db.rawQuery('''
-      SELECT p.*, a.id AS account_id, a.staff_id AS staff_id, a.status AS account_status
+      SELECT p.*, a.id AS account_id, a.staff_id AS staff_id, a.status AS account_status, a.designation AS account_designation
       FROM staff_employee_profiles p
       LEFT JOIN staff_accounts a
         ON a.staff_employee_id = p.id AND a.owner_id = p.owner_id
@@ -4758,11 +4758,14 @@ class AppDatabase {
         'id': row['id'],
         'account_id': row['account_id'],
         'staff_id': row['staff_id'],
-        'account_status': row['account_status'],
+        'account_status': row['account_status'] ?? 'No Account',
         'staff_name': row['full_name'] ?? profile['Full Name'] ?? '',
         'cnic': profile['CNIC Number'] ?? '',
         'email': row['email'] ?? profile['Email Address'] ?? '',
         'mobile': row['mobile'] ?? profile['Mobile Number'] ?? '',
+        'designation':
+            profile['Designation'] ?? row['account_designation'] ?? '',
+        'department': profile['Department'] ?? '',
         'status': row['status'] ?? 'Active',
       };
     }).toList();
@@ -5234,6 +5237,43 @@ class AppDatabase {
       whereArgs: args,
       orderBy: 'attendance_date DESC, id DESC',
     );
+  }
+
+  Future<void> saveStaffAccountPermissions({
+    required int staffAccountId,
+    required int ownerId,
+    required Map<String, bool> permissions,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+
+    await db.transaction((txn) async {
+      final account = await txn.query(
+        'staff_accounts',
+        columns: ['id'],
+        where: 'id = ? AND owner_id = ?',
+        whereArgs: [staffAccountId, ownerId],
+        limit: 1,
+      );
+      if (account.isEmpty) {
+        throw StateError('Staff account not found for this owner.');
+      }
+
+      await txn.delete(
+        'staff_account_permissions',
+        where: 'staff_account_id = ?',
+        whereArgs: [staffAccountId],
+      );
+
+      for (final entry in permissions.entries) {
+        await txn.insert('staff_account_permissions', {
+          'staff_account_id': staffAccountId,
+          'module_key': entry.key,
+          'allowed': entry.value ? 1 : 0,
+          'updated_at': now,
+        });
+      }
+    });
   }
 
   Future<Map<String, bool>> getStaffAccountPermissions({

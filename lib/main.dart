@@ -710,6 +710,10 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
           final allowedModules = staffPermissionModules
               .where((module) => _staffCanOpenModule(module.name, permissions))
               .toList();
+          final canViewStaffAttendance =
+              permissions['Admin & Staff Management'] == true &&
+                  permissions['Admin & Staff Management::Staff Attendance'] ==
+                      true;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
@@ -837,31 +841,33 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
                         'Prayer Time', Icons.mosque, const Color(0xFF7C3AED)),
                   ],
                 ),
-                heading('CURRENT SESSION'),
-                FutureBuilder<Map<String, dynamic>>(
-                  future: _attendanceFuture,
-                  builder: (context, snapshot) {
-                    final data = snapshot.data ?? {};
-                    return Card(
-                      color: Colors.white,
-                      elevation: 1,
-                      child: ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.access_time,
-                            color: Color(0xFF0284C7)),
-                        title: Text(
-                          'Session: ${data['session_status'] ?? 'Loading...'}',
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w600),
+                if (canViewStaffAttendance) ...[
+                  heading('CURRENT SESSION'),
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: _attendanceFuture,
+                    builder: (context, snapshot) {
+                      final data = snapshot.data ?? {};
+                      return Card(
+                        color: Colors.white,
+                        elevation: 1,
+                        child: ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.access_time,
+                              color: Color(0xFF0284C7)),
+                          title: Text(
+                            'Session: ${data['session_status'] ?? 'Loading...'}',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            'Login: ${data['session_login'] ?? 'Loading...'}',
+                            style: const TextStyle(fontSize: 10),
+                          ),
                         ),
-                        subtitle: Text(
-                          'Login: ${data['session_login'] ?? 'Loading...'}',
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
+                ],
                 heading('MY EMPLOYEE DASHBOARD'),
                 GridView.count(
                   crossAxisCount: 2,
@@ -871,71 +877,75 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
                   crossAxisSpacing: 8,
                   childAspectRatio: 2.0,
                   children: [
-                    FutureBuilder<Map<String, dynamic>>(
-                      future: _attendanceFuture,
-                      builder: (context, snapshot) {
-                        final data = snapshot.data ?? {};
-                        return Card(
-                          color: Colors.white,
-                          margin: EdgeInsets.zero,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
+                    if (canViewStaffAttendance) ...[
+                      FutureBuilder<Map<String, dynamic>>(
+                        future: _attendanceFuture,
+                        builder: (context, snapshot) {
+                          final data = snapshot.data ?? {};
+                          return Card(
+                            color: Colors.white,
+                            margin: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.calendar_today,
+                                      color: Color(0xFF0284C7), size: 23),
+                                  const SizedBox(height: 5),
+                                  const Text("Today's Attendance",
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600)),
+                                  Text(
+                                    'In: ${data['check_in'] ?? '...'}  Out: ${data['check_out'] ?? '...'}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 9, color: Color(0xFF64748B)),
+                                  ),
+                                  Text(
+                                      'Sessions: ${data['session_count'] ?? '...'}',
+                                      style: const TextStyle(fontSize: 9)),
+                                  Text(
+                                    'My Shift: ${data['assigned_shift'] ?? 'Loading...'}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 9, color: Color(0xFF0284C7)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      FutureBuilder<Map<String, dynamic>>(
+                        future: _attendanceFuture,
+                        builder: (context, snapshot) {
+                          final hours =
+                              snapshot.data?['working_hours'] ?? '...';
+                          return Card(
+                            color: Colors.white,
+                            margin: EdgeInsets.zero,
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.calendar_today,
-                                    color: Color(0xFF0284C7), size: 23),
+                                const Icon(Icons.access_time,
+                                    color: Color(0xFF16A34A), size: 23),
                                 const SizedBox(height: 5),
-                                const Text("Today's Attendance",
+                                const Text('Working Hours',
                                     style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600)),
-                                Text(
-                                  'In: ${data['check_in'] ?? '...'}  Out: ${data['check_out'] ?? '...'}',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      fontSize: 9, color: Color(0xFF64748B)),
-                                ),
-                                Text(
-                                    'Sessions: ${data['session_count'] ?? '...'}',
-                                    style: const TextStyle(fontSize: 9)),
-                                Text(
-                                  'My Shift: ${data['assigned_shift'] ?? 'Loading...'}',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      fontSize: 9, color: Color(0xFF0284C7)),
-                                ),
+                                Text('$hours today',
+                                    style: const TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF64748B))),
                               ],
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                    FutureBuilder<Map<String, dynamic>>(
-                      future: _attendanceFuture,
-                      builder: (context, snapshot) {
-                        final hours = snapshot.data?['working_hours'] ?? '...';
-                        return Card(
-                          color: Colors.white,
-                          margin: EdgeInsets.zero,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.access_time,
-                                  color: Color(0xFF16A34A), size: 23),
-                              const SizedBox(height: 5),
-                              const Text('Working Hours',
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600)),
-                              Text('$hours today',
-                                  style: const TextStyle(
-                                      fontSize: 10, color: Color(0xFF64748B))),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
+                    ],
                     displayTile('Salary Summary', Icons.wallet,
                         const Color(0xFF7C3AED)),
                     displayTile('Pending Tasks', Icons.assignment,
@@ -1031,19 +1041,29 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
                         'Performance', Icons.insights, const Color(0xFF0284C7)),
                     displayTile('Check Attendance', Icons.fact_check,
                         const Color(0xFF16A34A)),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const StaffDutyRosterScreen(),
+                    if (permissions['Admin & Staff Management'] == true &&
+                        permissions[
+                                'Admin & Staff Management::Staff Attendance'] ==
+                            true)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const StaffDutyRosterScreen(),
+                          ),
                         ),
-                      ),
-                      child: displayTile(
+                        child: displayTile(
+                          'Duty Roster / Shift Roster',
+                          Icons.calendar_month,
+                          const Color(0xFF7C3AED),
+                        ),
+                      )
+                    else
+                      displayTile(
                         'Duty Roster / Shift Roster',
                         Icons.calendar_month,
                         const Color(0xFF7C3AED),
                       ),
-                    ),
                   ],
                 ),
                 heading('YOUR AUTHORIZED MODULES'),
@@ -2231,9 +2251,58 @@ const _staffOwnerOnlyModules = <String>{
   'Cash & Drawer Management', // Staff gets display-only drawer cards.
 };
 
+const Map<String, List<String>> _staffChildPermissionGroups = {
+  'Khata': [
+    'Financial Overview',
+    'Customer Khata & Udhaar Overview',
+    'All Ledger Options',
+    'Customer Ledger & Udhaar',
+    'Supplier & Wholesaler Accounts',
+    'Bank & Payment Accounts',
+    'Sales & Itemized Transaction Details',
+    'Reports & Analytics',
+    'Account Controls & Settings',
+  ],
+  'Sale Return & Refund': [
+    'Sale Return Management',
+    'Customer Refund Management',
+    'Product Exchange Management',
+    'Product Inspection & Stock Management',
+    'Return Reason & Policies',
+    'Reports & History',
+  ],
+  'Cash & Drawer Management': [
+    'Cash Operations',
+    'Reconciliation & Verification',
+    'Reports Management',
+    'Additional Cash Tools',
+  ],
+  'Admin & Staff Management': [
+    'Add New Staff',
+    'Staff Login & PIN',
+    'Staff Create Account',
+    'Staff List',
+    'Rules & Permissions',
+    'Staff Attendance',
+    'Attendance & Shift Reports',
+    'Staff Salary',
+    'Staff Activity Log',
+    'Admin Setting',
+    'Staff Right',
+    'Staff ID Block',
+    'Staff ID Delete',
+  ],
+};
+
 bool _staffCanOpenModule(String name, Map<String, bool> permissions) {
   if (_staffOwnerOnlyModules.contains(name)) return false;
   if (permissions[name] != true) return false;
+
+  final children = _staffChildPermissionGroups[name];
+  if (children != null &&
+      !children.any((child) => permissions['$name::$child'] == true)) {
+    return false;
+  }
 
   return staffPermissionModules.any((module) => module.name == name);
 }
@@ -2285,7 +2354,8 @@ void openModule(BuildContext context, AppModule module,
       break;
 
     case 'Sale Return & Refund':
-      screen = const SaleReturnRefundDashboardScreen();
+      screen =
+          SaleReturnRefundDashboardScreen(staffPermissions: staffPermissions);
       break;
 
     case 'Expenses':
