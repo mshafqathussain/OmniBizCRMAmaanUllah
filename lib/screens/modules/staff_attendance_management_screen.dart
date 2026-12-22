@@ -1901,6 +1901,97 @@ class _StaffAttendanceManagementScreenState
     notesController.dispose();
   }
 
+  Future<void> _openAttendanceOption(String group, String title) async {
+    if (group == 'Attendance Management') {
+      if (title == 'Manual Attendance') {
+        await _openManualAttendance();
+        return;
+      }
+      if (title == 'Daily Attendance') {
+        await _pushAttendancePage(title, _dailyAttendance());
+        return;
+      }
+      if (title == 'Monthly Attendance' || title == 'Attendance Calendar') {
+        await _pushAttendancePage(title, _monthlyAttendance());
+        return;
+      }
+      await _pushAttendancePage(title, _history());
+      return;
+    }
+
+    if (group == 'Shift & Schedule Management' ||
+        group == 'Weekly Off & Special Off') {
+      await _pushAttendancePage(title, _shiftManagement());
+      return;
+    }
+
+    if (group == 'Holiday Calendar Management') {
+      await _openHolidayCalendar();
+      return;
+    }
+
+    if (group == 'Staff Leave Management') {
+      setState(() => section = 'Leave Management');
+      await _pushAttendancePage(title, _leaveManagement());
+      return;
+    }
+
+    if (group == 'Attendance History & Records') {
+      await _pushAttendancePage(title, _history());
+      return;
+    }
+
+    if (group == 'Performance & Monitoring') {
+      await _pushAttendancePage(title, _performance());
+      return;
+    }
+
+    if (group == 'Late Arrival & Absence Reports') {
+      await _pushAttendancePage(title, _lateReport());
+      return;
+    }
+
+    if (group == 'Owner Attendance Reports') {
+      await _pushAttendancePage(title, _ownerReport());
+      return;
+    }
+
+    if (group == 'Payroll & Salary Integration') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const StaffSalaryManagementScreen(),
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$title: dedicated screen is not implemented yet.'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _pushAttendancePage(String title, Widget page) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text(title),
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF203047),
+            elevation: 0,
+          ),
+          backgroundColor: const Color(0xFFF5F9FC),
+          body: SafeArea(child: page),
+        ),
+      ),
+    );
+  }
+
   Widget _content() {
     switch (section) {
       case 'Shift Management':
@@ -2887,62 +2978,326 @@ class _StaffAttendanceManagementScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F8FC),
-      appBar: AppBar(
-        title: const Text('Staff Attendance',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF172554),
-        elevation: 0,
-        actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+    const ink = Color(0xFF203047);
+    const sky = Color(0xFF38BDF8);
+    const bg = Color(0xFFF5F9FC);
+
+    final sections = <Map<String, dynamic>>[
+      {
+        'title': 'Attendance Management',
+        'color': sky,
+        'icon': Icons.fact_check,
+        'items': [
+          ['Manual Attendance', Icons.edit_calendar],
+          ['All Staff Records', Icons.people_alt],
+          ['Daily Attendance', Icons.today],
+          ['Monthly Attendance', Icons.calendar_month],
+          ['Assign Staff Shift', Icons.assignment_ind],
+          ['Attendance Calendar', Icons.date_range],
         ],
+      },
+      {
+        'title': 'Shift & Schedule Management',
+        'color': Color(0xFF818CF8),
+        'icon': Icons.schedule,
+        'items': [
+          ['Create New Shift', Icons.add_alarm],
+          ['Manage Shifts', Icons.settings_outlined],
+          ['Active Shifts', Icons.check_circle],
+          ['Inactive Shifts', Icons.pause_circle_outline],
+          ['Individual Shift', Icons.person_pin],
+          ['Multiple Staff Assignment', Icons.groups],
+          ['Shift Calendar', Icons.calendar_view_week],
+          ['Morning Shift', Icons.wb_sunny],
+          ['Evening Shift', Icons.wb_twilight],
+          ['Night Shift', Icons.nightlight],
+          ['General Shift', Icons.access_time],
+          ['Shift & Break Timing', Icons.free_breakfast],
+          ['Working Days', Icons.work_history],
+          ['Shift Change Request', Icons.swap_horiz],
+          ['Shift Change History', Icons.history_outlined],
+        ],
+      },
+      {
+        'title': 'Weekly Off & Special Off',
+        'color': Color(0xFF34D399),
+        'icon': Icons.event_busy,
+        'items': [
+          ['Weekly Off Settings', Icons.settings_outlined],
+          ['Employee-wise Weekly Off', Icons.person],
+          ['Company Weekly Off', Icons.business],
+          ['Special Off', Icons.event_available],
+          ['Off Calendar', Icons.calendar_today],
+          ['Off History', Icons.history_outlined],
+        ],
+      },
+      {
+        'title': 'Holiday Calendar Management',
+        'color': Color(0xFFFBBF24),
+        'icon': Icons.celebration,
+        'items': [
+          ['Holiday Calendar', Icons.calendar_month],
+          ['Company-wide Holidays', Icons.business],
+          ['Selected Employee Holidays', Icons.people],
+          ['Pakistan Public Holidays', Icons.flag_outlined],
+          ['Eid Holidays', Icons.mosque],
+          ['Ramadan Holidays', Icons.nights_stay],
+          ['Custom Holidays', Icons.event],
+          ['Holiday History', Icons.history_outlined],
+        ],
+      },
+      {
+        'title': 'Staff Leave Management',
+        'color': Color(0xFFFB7185),
+        'icon': Icons.beach_access,
+        'items': [
+          ['Leave Dashboard', Icons.dashboard],
+          ['Apply Leave', Icons.add_circle],
+          ['Leave Requests', Icons.inbox],
+          ['Approve/Reject Leave', Icons.approval],
+          ['Annual Leave Settings', Icons.calendar_month],
+          ['Sick Leave Settings', Icons.medical_services],
+          ['Casual Leave Settings', Icons.weekend],
+          ['Maternity Leave Settings', Icons.family_restroom],
+          ['Custom Leave Type', Icons.category],
+          ['Employee-wise Leave', Icons.people],
+          ['Leave Allowance Settings', Icons.tune],
+          ['Increase/Decrease Leave', Icons.exposure],
+          ['Used & Remaining Leave', Icons.donut_small],
+          ['Leave Policy & Adjustment History', Icons.history_outlined],
+        ],
+      },
+      {
+        'title': 'Attendance History & Records',
+        'color': Color(0xFF60A5FA),
+        'icon': Icons.history_outlined,
+        'items': [
+          ['Complete Attendance History', Icons.history_outlined],
+          ['Employee-wise Records', Icons.person_search],
+          ['Date-wise Records', Icons.event_note],
+          ['Search & Filter Records', Icons.filter_alt],
+          ['Attendance Details', Icons.description],
+          ['Export Records', Icons.file_download],
+        ],
+      },
+      {
+        'title': 'Performance & Monitoring',
+        'color': Color(0xFFA78BFA),
+        'icon': Icons.analytics,
+        'items': [
+          ['Performance Overview', Icons.insights],
+          ['Attendance Percentage', Icons.percent_outlined],
+          ['Employee Performance', Icons.person_search],
+          ['Punctuality Overview', Icons.timer_outlined],
+          ['Monthly Performance', Icons.bar_chart],
+        ],
+      },
+      {
+        'title': 'Late Arrival & Absence Reports',
+        'color': Color(0xFFFB923C),
+        'icon': Icons.warning_amber,
+        'items': [
+          ['Late Arrival Report', Icons.alarm],
+          ['Absent Report', Icons.person_off],
+          ['Late History', Icons.history_outlined],
+          ['Absence Summary', Icons.summarize],
+          ['Late & Absence Analysis', Icons.analytics],
+        ],
+      },
+      {
+        'title': 'Owner Attendance Reports',
+        'color': Color(0xFF2DD4BF),
+        'icon': Icons.admin_panel_settings,
+        'items': [
+          ['Owner Attendance', Icons.person],
+          ['Daily Owner Report', Icons.today],
+          ['Monthly Owner Report', Icons.calendar_month],
+          ['Owner Attendance History', Icons.history_outlined],
+        ],
+      },
+      {
+        'title': 'Payroll & Salary Integration',
+        'color': Color(0xFF4ADE80),
+        'icon': Icons.payments,
+        'items': [
+          ['Salary Calculation', Icons.calculate],
+          ['Monthly Payroll', Icons.account_balance_wallet_outlined],
+          ['Working Days Calculation', Icons.event_available],
+          ['Attendance-based Deductions', Icons.remove_circle_outline],
+          ['Salary Attendance Summary', Icons.description_outlined],
+        ],
+      },
+      {
+        'title': 'Attendance Settings & Security',
+        'color': Color(0xFF94A3B8),
+        'icon': Icons.security,
+        'items': [
+          ['Attendance Settings', Icons.settings_outlined],
+          ['Attendance Permissions', Icons.verified_user_outlined],
+          ['Staff Attendance Access', Icons.manage_accounts_outlined],
+          ['Notifications', Icons.notifications],
+          ['Attendance Data Management', Icons.storage_outlined],
+        ],
+      },
+    ];
+
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        title: const Text(
+          'Staff Attendance',
+          style: TextStyle(fontWeight: FontWeight.w700, color: ink),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: ink,
+        elevation: 0,
       ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : ownerId == null
-              ? const Center(child: Text('Owner session nahi mila.'))
-              : section == 'Overview'
-                  ? RefreshIndicator(
-                      onRefresh: _load,
-                      child: _mainDashboard(),
-                    )
-                  : Column(
-                      children: [
-                        SizedBox(
-                          height: 48,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 6),
-                            children: sections
-                                .map((item) => Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: ChoiceChip(
-                                        label: Text(item,
-                                            style:
-                                                const TextStyle(fontSize: 11)),
-                                        selected: section == item,
-                                        selectedColor: sky.withAlpha(45),
-                                        onSelected: (_) =>
-                                            setState(() => section = item),
-                                      ),
-                                    ))
-                                .toList(),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF6FD),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.fact_check, color: sky, size: 30),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Staff Attendance Management',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: ink,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Attendance, shifts, leave, reports & payroll',
+                        style: TextStyle(fontSize: 11, color: ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final section in sections) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE5EDF3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: (section['color'] as Color).withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          section['icon'] as IconData,
+                          color: section['color'] as Color,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          section['title'] as String,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
                           ),
                         ),
-                        Expanded(
-                          child: RefreshIndicator(
-                            onRefresh: _load,
-                            child: ListView(
-                              padding: const EdgeInsets.all(12),
-                              children: [_content()],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: (section['items'] as List).length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 0.88,
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = (section['items'] as List)[index] as List;
+                      final color = section['color'] as Color;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(15),
+                        onTap: () {
+                          _openAttendanceOption(
+                            section['title'] as String,
+                            item[0] as String,
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: const Color(0xFFE0EAF0),
                             ),
                           ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: color.withOpacity(0.13),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  item[1] as IconData,
+                                  color: color,
+                                  size: 25,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                item[0] as String,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: ink,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
