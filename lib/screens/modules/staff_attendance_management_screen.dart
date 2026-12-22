@@ -3039,9 +3039,6 @@ class _StaffAttendanceManagementScreenState
           ['Holiday Calendar', Icons.calendar_month],
           ['Company-wide Holidays', Icons.business],
           ['Selected Employee Holidays', Icons.people],
-          ['Pakistan Public Holidays', Icons.flag_outlined],
-          ['Eid Holidays', Icons.mosque],
-          ['Ramadan Holidays', Icons.nights_stay],
           ['Custom Holidays', Icons.event],
           ['Holiday History', Icons.history_outlined],
         ],
@@ -3141,6 +3138,47 @@ class _StaffAttendanceManagementScreenState
       },
     ];
 
+    final todayKey = DateTime.now().toIso8601String().substring(0, 10);
+    final todayAttendance = employeeAttendance.where((r) {
+      final date = (r['attendance_date'] ?? r['date'] ?? '').toString();
+      return date.startsWith(todayKey);
+    }).toList();
+
+    int countStatus(Set<String> statuses) => todayAttendance
+        .where((r) => statuses.contains(
+            (r['status'] ?? '').toString().toLowerCase().replaceAll('_', ' ')))
+        .length;
+
+    Widget overviewMetric(String label, int value, IconData icon, Color color) {
+      return Expanded(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 91),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 19),
+              const SizedBox(height: 5),
+              Text('$value',
+                  style: TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold, color: color)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
+                    style: const TextStyle(
+                        fontSize: 9, fontWeight: FontWeight.w600, color: ink)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
@@ -3189,6 +3227,46 @@ class _StaffAttendanceManagementScreenState
             ),
           ),
           const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE5EDF3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Attendance Overview',
+                    style: TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    overviewMetric('Total Staff', holidayEmployees.length,
+                        Icons.people_alt, const Color(0xFF38BDF8)),
+                    const SizedBox(width: 6),
+                    overviewMetric(
+                        'Present',
+                        countStatus({'present', 'late', 'half day'}),
+                        Icons.check_circle_outline,
+                        const Color(0xFF4ADE80)),
+                    const SizedBox(width: 6),
+                    overviewMetric('Absent', countStatus({'absent'}),
+                        Icons.person_off_outlined, const Color(0xFFFB923C)),
+                    const SizedBox(width: 6),
+                    overviewMetric(
+                        'On Leave',
+                        countStatus({'leave', 'on leave'}),
+                        Icons.event_busy_outlined,
+                        const Color(0xFFA78BFA)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
           for (final section in sections) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -3234,12 +3312,14 @@ class _StaffAttendanceManagementScreenState
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: (section['items'] as List).length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 3,
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
-                      childAspectRatio: 0.88,
+                      childAspectRatio:
+                          section['title'] == 'Attendance Management'
+                              ? 0.78
+                              : 0.88,
                     ),
                     itemBuilder: (context, index) {
                       final item = (section['items'] as List)[index] as List;
@@ -3282,10 +3362,22 @@ class _StaffAttendanceManagementScreenState
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   color: ink,
                                 ),
                               ),
+                              if (section['title'] ==
+                                  'Attendance Management') ...[
+                                const SizedBox(height: 5),
+                                const Text(
+                                  '○ Open',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF7890A3),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
