@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'total_credit_given_screen.dart';
-import 'credit_recovered_screen.dart';
+import 'udhaar_virtual_forms.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -140,7 +139,7 @@ class LedgerAccountsScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const TotalCreditGivenScreen(),
+        builder: (_) => const GivenNewUdhaarScreen(),
       ),
     );
   }
@@ -149,7 +148,7 @@ class LedgerAccountsScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const CreditRecoveredScreen(),
+        builder: (_) => const ReceiveRecoveryScreen(),
       ),
     );
   }
