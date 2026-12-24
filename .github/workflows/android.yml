@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/udhaar-approved-design
   workflow_dispatch:
     inputs:
       build_branch:
