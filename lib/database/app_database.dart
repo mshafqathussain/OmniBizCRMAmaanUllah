@@ -20,7 +20,7 @@ class AppDatabase {
 
     _database = await openDatabase(
       path,
-      version: 37,
+      version: 38,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -73,7 +73,9 @@ class AppDatabase {
             notes TEXT,
             created_at TEXT NOT NULL,
             birthday TEXT,
-            udhaar_due_date TEXT
+            udhaar_due_date TEXT,
+            business_registration_number TEXT,
+            ntn TEXT
           )
         ''');
 
@@ -181,6 +183,7 @@ class AppDatabase {
             paid REAL NOT NULL DEFAULT 0,
             remaining REAL NOT NULL DEFAULT 0,
             payment_status TEXT NOT NULL DEFAULT 'Unpaid',
+            udhaar_due_date TEXT,
             FOREIGN KEY (customer_id) REFERENCES customers(id)
           )
         ''');
@@ -445,6 +448,32 @@ class AppDatabase {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         await _createStaffTables(db);
+
+        if (oldVersion < 38) {
+          final customerColumns =
+              await db.rawQuery('PRAGMA table_info(customers)');
+          final customerNames = customerColumns.map((c) => c['name']).toSet();
+
+          if (!customerNames.contains('business_registration_number')) {
+            await db.execute(
+              'ALTER TABLE customers ADD COLUMN business_registration_number TEXT',
+            );
+          }
+          if (!customerNames.contains('ntn')) {
+            await db.execute(
+              'ALTER TABLE customers ADD COLUMN ntn TEXT',
+            );
+          }
+
+          final salesColumns = await db.rawQuery('PRAGMA table_info(sales)');
+          final salesNames = salesColumns.map((c) => c['name']).toSet();
+
+          if (!salesNames.contains('udhaar_due_date')) {
+            await db.execute(
+              'ALTER TABLE sales ADD COLUMN udhaar_due_date TEXT',
+            );
+          }
+        }
 
         if (oldVersion < 34) {
           final productColumns =
@@ -1040,8 +1069,17 @@ class AppDatabase {
       'customers',
       where: q.isEmpty
           ? null
-          : 'name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR CAST(id AS TEXT) LIKE ?',
-      whereArgs: q.isEmpty ? null : ['%$q%', '%$q%', '%$q%', '%$q%'],
+          : 'name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR CAST(id AS TEXT) LIKE ? OR business_registration_number LIKE ? OR ntn LIKE ?',
+      whereArgs: q.isEmpty
+          ? null
+          : [
+              '%$q%',
+              '%$q%',
+              '%$q%',
+              '%$q%',
+              '%$q%',
+              '%$q%',
+            ],
       orderBy: 'name COLLATE NOCASE ASC',
       limit: 30,
     );
@@ -1114,6 +1152,8 @@ class AppDatabase {
     String? email,
     String? businessName,
     String? additionalContact,
+    String? businessRegistrationNumber,
+    String? ntn,
     double openingBalance = 0,
     String? notes,
     String? birthday,
@@ -1135,6 +1175,8 @@ class AppDatabase {
       'email': email?.trim(),
       'business_name': businessName?.trim(),
       'additional_contact': additionalContact?.trim(),
+      'business_registration_number': businessRegistrationNumber?.trim(),
+      'ntn': ntn?.trim(),
       'opening_balance': openingBalance,
       'notes': notes?.trim(),
       'birthday': birthday?.trim(),
@@ -1149,8 +1191,8 @@ class AppDatabase {
       'customers',
       where: q.isEmpty
           ? null
-          : 'name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR email LIKE ? OR business_name LIKE ?',
-      whereArgs: q.isEmpty ? null : List.filled(5, '%$q%'),
+          : 'name LIKE ? OR mobile LIKE ? OR whatsapp LIKE ? OR email LIKE ? OR business_name LIKE ? OR business_registration_number LIKE ? OR ntn LIKE ?',
+      whereArgs: q.isEmpty ? null : List.filled(7, '%$q%'),
       orderBy: 'name COLLATE NOCASE ASC',
     );
   }
@@ -1165,6 +1207,8 @@ class AppDatabase {
     String? email,
     String? businessName,
     String? additionalContact,
+    String? businessRegistrationNumber,
+    String? ntn,
     double openingBalance = 0,
     String? notes,
     String? birthday,
@@ -1189,6 +1233,8 @@ class AppDatabase {
         'email': email?.trim(),
         'business_name': businessName?.trim(),
         'additional_contact': additionalContact?.trim(),
+        'business_registration_number': businessRegistrationNumber?.trim(),
+        'ntn': ntn?.trim(),
         'opening_balance': openingBalance,
         'notes': notes?.trim(),
         'birthday': birthday?.trim(),
@@ -1514,6 +1560,235 @@ class AppDatabase {
               .map((line) => line.substring(10).trim())
               .firstOrNull,
           'note': 'Initial payment for $billNumber',
+        });
+      }
+
+      return saleId;
+    });
+  }
+
+  /// Saves a customer credit invoice using the existing sales/payments tables.
+  /// Product rows are optional; an amount is required when no rows are supplied.
+  Future<int> saveUdhaar({
+    required int customerId,
+    double? amount,
+    List<Map<String, dynamic>> items = const [],
+    required double paid,
+    String paymentMethod = 'Cash',
+    String? paymentReference,
+    String? paymentNote,
+    DateTime? saleDate,
+    DateTime? paymentDate,
+    String? dueDate,
+    String? notes,
+  }) async {
+    if (!paid.isFinite || paid < 0) {
+      throw ArgumentError('Invalid initial payment amount');
+    }
+
+    final db = await database;
+    final now =
+        (saleDate ?? DateTime.now().toUtc().add(const Duration(hours: 5)))
+            .toIso8601String();
+    final cleanReference = paymentReference?.trim() ?? '';
+
+    return db.transaction((txn) async {
+      final customers = await txn.query(
+        'customers',
+        where: 'id = ?',
+        whereArgs: [customerId],
+        limit: 1,
+      );
+      if (customers.isEmpty) {
+        throw StateError('Selected customer does not exist');
+      }
+
+      final preparedItems = <Map<String, dynamic>>[];
+      double subtotal = 0;
+
+      for (final item in items) {
+        final quantity = (item['quantity'] as num?)?.toDouble();
+        final price = (item['price'] as num?)?.toDouble();
+        final rawProductId = item['productId'];
+        final productId = rawProductId is num ? rawProductId.toInt() : null;
+
+        if (quantity == null ||
+            !quantity.isFinite ||
+            quantity <= 0 ||
+            price == null ||
+            !price.isFinite ||
+            price < 0) {
+          throw ArgumentError('Invalid product quantity or price');
+        }
+
+        String productName;
+        String? category;
+        String unit;
+        double costPrice;
+
+        if (productId != null) {
+          final products = await txn.query(
+            'products',
+            where: 'id = ?',
+            whereArgs: [productId],
+            limit: 1,
+          );
+          if (products.isEmpty) {
+            throw StateError('A selected product no longer exists');
+          }
+
+          final product = products.first;
+          final stock = (product['quantity'] as num).toDouble();
+          if (stock < quantity) {
+            throw StateError(
+              'Insufficient stock for ${product['name']}. Available: $stock',
+            );
+          }
+
+          productName = product['name'] as String;
+          category = product['category'] as String?;
+          unit = product['unit'] as String? ?? 'pcs';
+          costPrice = (product['purchase_price'] as num?)?.toDouble() ?? 0;
+        } else {
+          productName = (item['productName'] as String? ?? '').trim();
+          if (productName.isEmpty) {
+            throw ArgumentError('Manual item name is required');
+          }
+          category = item['category'] as String?;
+          unit = (item['unit'] as String? ?? 'pcs').trim();
+          costPrice = 0;
+        }
+
+        final gross = quantity * price;
+        final itemDiscount = (item['itemDiscount'] as num?)?.toDouble() ?? 0;
+        if (!gross.isFinite ||
+            !itemDiscount.isFinite ||
+            itemDiscount < 0 ||
+            itemDiscount > gross) {
+          throw ArgumentError('Invalid product discount');
+        }
+
+        final lineTotal = gross - itemDiscount;
+        subtotal += lineTotal;
+        if (!subtotal.isFinite) {
+          throw ArgumentError('Udhaar total is too large');
+        }
+
+        preparedItems.add({
+          'product_id': productId,
+          'product_name': productName,
+          'product_category': category,
+          'unit': unit,
+          'quantity': quantity,
+          'price': price,
+          'item_discount': itemDiscount,
+          'cost_price': costPrice,
+          'total': lineTotal,
+        });
+      }
+
+      final total = preparedItems.isEmpty ? (amount ?? 0) : subtotal;
+      if (!total.isFinite || total <= 0) {
+        throw ArgumentError('Udhaar amount must be greater than zero');
+      }
+      if (amount != null &&
+          preparedItems.isNotEmpty &&
+          (amount - total).abs() > 0.000001) {
+        throw ArgumentError(
+          'Udhaar amount must match the product rows total',
+        );
+      }
+      if (paid > total) {
+        throw ArgumentError('Initial payment cannot exceed Udhaar amount');
+      }
+
+      if (paid > 0 && cleanReference.isNotEmpty) {
+        final duplicate = await txn.query(
+          'payments',
+          where: 'customer_id = ? AND payment_reference = ?',
+          whereArgs: [customerId, cleanReference],
+          limit: 1,
+        );
+        if (duplicate.isNotEmpty) {
+          throw StateError('This payment reference is already recorded');
+        }
+      }
+
+      final remaining = total - paid;
+      final status = remaining <= 0.000001
+          ? 'Paid'
+          : paid > 0
+              ? 'Partial'
+              : 'Unpaid';
+
+      final saleId = await txn.insert('sales', {
+        'bill_number': 'PENDING-${DateTime.now().microsecondsSinceEpoch}',
+        'customer_id': customerId,
+        'sale_date': now,
+        'subtotal': total,
+        'discount': 0,
+        'tax': 0,
+        'delivery_charge': 0,
+        'other_charges': 0,
+        'reference_number': cleanReference.isEmpty ? null : cleanReference,
+        'notes': notes?.trim(),
+        'total': total,
+        'paid': paid,
+        'remaining': remaining,
+        'payment_status': status,
+        'udhaar_due_date': dueDate,
+      });
+
+      final billNumber = 'OB-${saleId.toString().padLeft(6, '0')}';
+      await txn.update(
+        'sales',
+        {'bill_number': billNumber},
+        where: 'id = ?',
+        whereArgs: [saleId],
+      );
+
+      for (final item in preparedItems) {
+        await txn.insert('sale_items', {
+          'sale_id': saleId,
+          ...item,
+        });
+
+        final productId = item['product_id'] as int?;
+        if (productId != null) {
+          final quantity = item['quantity'] as double;
+          final changed = await txn.rawUpdate(
+            'UPDATE products SET quantity = quantity - ? '
+            'WHERE id = ? AND quantity >= ?',
+            [quantity, productId, quantity],
+          );
+          if (changed != 1) {
+            throw StateError(
+              'Stock update failed for product ID $productId',
+            );
+          }
+
+          await txn.insert('stock_movements', {
+            'product_id': productId,
+            'movement_type': 'Sale',
+            'quantity': -quantity,
+            'note': 'Sold in Udhaar invoice $billNumber',
+            'movement_date': now,
+          });
+        }
+      }
+
+      if (paid > 0) {
+        await txn.insert('payments', {
+          'customer_id': customerId,
+          'sale_id': saleId,
+          'amount': paid,
+          'payment_type': 'Sale Payment',
+          'payment_method': paymentMethod,
+          'payment_date': (paymentDate ?? DateTime.now()).toIso8601String(),
+          'payment_reference': cleanReference.isEmpty ? null : cleanReference,
+          'note': paymentNote?.trim().isNotEmpty == true
+              ? paymentNote!.trim()
+              : 'Initial payment for Udhaar invoice $billNumber',
         });
       }
 
@@ -2912,6 +3187,85 @@ class AppDatabase {
     });
   }
 
+  Future<int> recordInvoiceUdhaarPayment({
+    required int saleId,
+    required int expectedCustomerId,
+    required double amount,
+    required String paymentMethod,
+    String? referenceNumber,
+    String? note,
+    DateTime? paymentDate,
+  }) async {
+    if (saleId <= 0 ||
+        !amount.isFinite ||
+        amount <= 0 ||
+        paymentMethod.trim().isEmpty) {
+      throw ArgumentError('Valid invoice, amount and payment method required.');
+    }
+    final db = await database;
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'sales',
+        columns: ['id', 'customer_id', 'total', 'paid', 'remaining'],
+        where: 'id = ?',
+        whereArgs: [saleId],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Invoice not found.');
+
+      final sale = rows.first;
+      final customerId = (sale['customer_id'] as num?)?.toInt();
+      if (customerId == null) throw StateError('Invoice customer not found.');
+      if (customerId != expectedCustomerId) {
+        throw StateError('Selected customer aur invoice match nahi karte.');
+      }
+
+      final remaining = (sale['remaining'] as num?)?.toDouble() ?? 0;
+      if (amount > remaining + 0.000001) {
+        throw ArgumentError('Recovery amount remaining balance se zyada hai.');
+      }
+
+      final reference = referenceNumber?.trim();
+      if (reference != null && reference.isNotEmpty) {
+        final duplicate = await txn.query(
+          'payments',
+          columns: ['id'],
+          where: 'payment_reference = ?',
+          whereArgs: [reference],
+          limit: 1,
+        );
+        if (duplicate.isNotEmpty) {
+          throw StateError('Ye transaction reference pehle use ho chuka hai.');
+        }
+      }
+
+      final newPaid = ((sale['paid'] as num?)?.toDouble() ?? 0) + amount;
+      final newRemaining = (remaining - amount).clamp(0.0, double.infinity);
+
+      await txn.update(
+        'sales',
+        {
+          'paid': newPaid,
+          'remaining': newRemaining,
+          'payment_status': newRemaining <= 0.000001 ? 'Paid' : 'Partial',
+        },
+        where: 'id = ?',
+        whereArgs: [saleId],
+      );
+
+      return txn.insert('payments', {
+        'customer_id': customerId,
+        'sale_id': saleId,
+        'amount': amount,
+        'payment_type': 'Udhaar Recovery',
+        'payment_method': paymentMethod.trim(),
+        'payment_date': (paymentDate ?? DateTime.now()).toIso8601String(),
+        'note': note?.trim(),
+        'payment_reference': reference,
+      });
+    });
+  }
+
   Future<int> recordSupplierUdhaarPayment({
     required int supplierId,
     required double amount,
@@ -2988,6 +3342,68 @@ class AppDatabase {
       "WHERE (? = '' OR c.name LIKE ? OR c.mobile LIKE ?) "
       "ORDER BY remaining_udhaar DESC, c.name COLLATE NOCASE ASC LIMIT ? OFFSET ?",
       [q, '%$q%', '%$q%', limit, offset],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCustomerOutstandingInvoices({
+    required int customerId,
+    String query = '',
+    int limit = 200,
+  }) async {
+    if (customerId <= 0) return [];
+    final db = await database;
+    final q = query.trim();
+
+    return db.rawQuery(
+      "SELECT s.id, s.bill_number, s.sale_date, s.total, s.paid, "
+      "COALESCE(s.remaining, MAX(0, COALESCE(s.total,0)-COALESCE(s.paid,0))) AS remaining, "
+      "s.payment_status, c.name AS customer_name, c.mobile AS customer_mobile "
+      "FROM sales s "
+      "LEFT JOIN customers c ON c.id = s.customer_id "
+      "WHERE s.customer_id = ? "
+      "AND COALESCE(s.remaining, MAX(0, COALESCE(s.total,0)-COALESCE(s.paid,0))) > 0 "
+      "AND (? = '' OR s.bill_number LIKE ?) "
+      "ORDER BY s.sale_date ASC, s.id ASC LIMIT ?",
+      [customerId, q, '%$q%', limit],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getUdhaarSalesRecords({
+    String query = '',
+    String status = 'All',
+    int limit = 200,
+  }) async {
+    final db = await database;
+    final q = query.trim();
+    final statusFilter = status.trim().toLowerCase();
+
+    return db.rawQuery(
+      "SELECT s.*, c.name AS customer_name, c.mobile AS customer_mobile, "
+      "c.whatsapp AS customer_whatsapp, "
+      "COALESCE(s.paid, 0) AS recovered_amount, "
+      "MAX(0, COALESCE(s.total, 0) - COALESCE(s.paid, 0)) AS balance "
+      "FROM sales s "
+      "LEFT JOIN customers c ON c.id = s.customer_id "
+      "WHERE (? = '' OR c.name LIKE ? OR c.mobile LIKE ? "
+      "OR s.bill_number LIKE ?) "
+      "AND (? = 'all' "
+      "OR (? = 'unpaid' AND COALESCE(s.total,0) > COALESCE(s.paid,0) "
+      "AND COALESCE(s.paid,0) <= 0) "
+      "OR (? = 'partial' AND COALESCE(s.paid,0) > 0 "
+      "AND COALESCE(s.paid,0) < COALESCE(s.total,0)) "
+      "OR (? = 'paid' AND COALESCE(s.paid,0) >= COALESCE(s.total,0))) "
+      "ORDER BY s.id DESC LIMIT ?",
+      [
+        q,
+        '%$q%',
+        '%$q%',
+        '%$q%',
+        statusFilter,
+        statusFilter,
+        statusFilter,
+        statusFilter,
+        limit,
+      ],
     );
   }
 
