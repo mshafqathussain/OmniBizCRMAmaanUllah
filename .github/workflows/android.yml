@@ -36,8 +36,9 @@ jobs:
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.omnibizcrm --project-name app
 
-      - name: Verify Android package ID
+      - name: Set and verify Android package ID
         run: |
+          sed -i -E 's/namespace = ".*"/namespace = "com.omnibizcrm.app"/; s/applicationId = ".*"/applicationId = "com.omnibizcrm.app"/' android/app/build.gradle.kts
           grep -F 'namespace = "com.omnibizcrm.app"' android/app/build.gradle.kts
           grep -F 'applicationId = "com.omnibizcrm.app"' android/app/build.gradle.kts
 
