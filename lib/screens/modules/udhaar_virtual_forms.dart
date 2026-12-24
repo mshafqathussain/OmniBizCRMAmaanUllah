@@ -57,6 +57,501 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
   final _udhaarDateController = TextEditingController();
   final _dueDateController = TextEditingController();
   final _remarksController = TextEditingController();
+  final List<Map<String, dynamic>> _udhaarItems = [];
+
+  double get _itemsSubtotal => _udhaarItems.fold<double>(
+        0,
+        (sum, item) => sum + (item['lineTotal'] as num).toDouble(),
+      );
+  double get _itemsDiscount => _udhaarItems.fold<double>(
+        0,
+        (sum, item) => sum + (item['itemDiscount'] as num).toDouble(),
+      );
+
+  void _syncItemsTotal() {
+    _amountController.text = _itemsSubtotal.toStringAsFixed(2);
+  }
+
+  Future<void> _showAddProductSheet({int? editIndex}) async {
+    final old = editIndex == null ? null : _udhaarItems[editIndex];
+    final name =
+        TextEditingController(text: old?['productName']?.toString() ?? '');
+    final category =
+        TextEditingController(text: old?['category']?.toString() ?? '');
+    final quantity =
+        TextEditingController(text: old?['quantity']?.toString() ?? '1');
+    final price = TextEditingController(text: old?['price']?.toString() ?? '');
+    final discount =
+        TextEditingController(text: old?['itemDiscount']?.toString() ?? '0');
+    final unit = TextEditingController(text: old?['unit']?.toString() ?? 'Pcs');
+    int? selectedProductId = old?['productId'] as int?;
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
+        child: Container(
+          decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+          child: SafeArea(
+            top: false,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Center(
+                          child: Container(
+                              width: 42,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                  color: border,
+                                  borderRadius: BorderRadius.circular(8)))),
+                      const SizedBox(height: 15),
+                      Text(editIndex == null ? 'Add Product' : 'Edit Product',
+                          style: const TextStyle(
+                              color: deepText,
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final search = TextEditingController();
+                              final products =
+                                  await AppDatabase.instance.searchProducts('');
+                              if (!sheetContext.mounted) {
+                                search.dispose();
+                                return;
+                              }
+                              final chosen = await showModalBottomSheet<
+                                  Map<String, dynamic>>(
+                                context: sheetContext,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (pickerContext) => StatefulBuilder(
+                                    builder: (pickerContext, refreshPicker) {
+                                  final q = search.text.trim().toLowerCase();
+                                  final filtered = products
+                                      .where((product) =>
+                                          (product['name'] ?? '')
+                                              .toString()
+                                              .toLowerCase()
+                                              .contains(q) ||
+                                          (product['sku'] ?? '')
+                                              .toString()
+                                              .toLowerCase()
+                                              .contains(q))
+                                      .toList();
+                                  return Container(
+                                      height: MediaQuery.of(pickerContext)
+                                              .size
+                                              .height *
+                                          .72,
+                                      padding: const EdgeInsets.all(15),
+                                      decoration: const BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.vertical(
+                                              top: Radius.circular(20))),
+                                      child: Column(children: [
+                                        const Text('Select Inventory Product',
+                                            style: TextStyle(
+                                                color: deepText,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold)),
+                                        const SizedBox(height: 10),
+                                        TextField(
+                                            controller: search,
+                                            onChanged: (_) =>
+                                                refreshPicker(() {}),
+                                            decoration: InputDecoration(
+                                                hintText:
+                                                    'Product name ya SKU search karein',
+                                                prefixIcon: const Icon(
+                                                    Icons.search,
+                                                    color: primary),
+                                                filled: true,
+                                                fillColor: page,
+                                                border: OutlineInputBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                    borderSide:
+                                                        const BorderSide(
+                                                            color: border)))),
+                                        const SizedBox(height: 8),
+                                        Expanded(
+                                            child: filtered.isEmpty
+                                                ? const Center(
+                                                    child: Text(
+                                                        'Product nahi mila',
+                                                        style: TextStyle(
+                                                            color: secondary)))
+                                                : ListView.separated(
+                                                    itemCount: filtered.length,
+                                                    separatorBuilder: (_, __) =>
+                                                        const Divider(
+                                                            color: border),
+                                                    itemBuilder: (_, i) {
+                                                      final product =
+                                                          filtered[i];
+                                                      return ListTile(
+                                                          dense: true,
+                                                          title: Text(
+                                                              (product['name'] ?? '')
+                                                                  .toString(),
+                                                              style: const TextStyle(
+                                                                  color:
+                                                                      deepText,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600)),
+                                                          subtitle: Text(
+                                                              'SKU: ${(product['sku'] ?? '-')}  •  Stock: ${(product['quantity'] ?? 0)}',
+                                                              style: const TextStyle(
+                                                                  color:
+                                                                      secondary,
+                                                                  fontSize:
+                                                                      11)),
+                                                          trailing: Text(
+                                                              'Rs. ${product['sale_price'] ?? 0}',
+                                                              style: const TextStyle(
+                                                                  color:
+                                                                      primary,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold)),
+                                                          onTap: () => Navigator.pop(pickerContext, product));
+                                                    })),
+                                      ]));
+                                }),
+                              );
+                              search.dispose();
+                              if (chosen != null) {
+                                selectedProductId =
+                                    int.tryParse(chosen['id'].toString());
+                                name.text = (chosen['name'] ?? '').toString();
+                                category.text =
+                                    (chosen['category'] ?? '').toString();
+                                unit.text =
+                                    (chosen['unit'] ?? 'Pcs').toString();
+                                price.text =
+                                    (chosen['sale_price'] ?? '').toString();
+                              }
+                            },
+                            icon: const Icon(Icons.inventory_2_outlined),
+                            label: const Text('Select from Inventory'),
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: primary,
+                                side: const BorderSide(color: primary),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10))),
+                          )),
+                      const SizedBox(height: 10),
+                      _sheetField('Product Name', name, required: true),
+                      _sheetField('Category', category, required: true),
+                      Row(children: [
+                        Expanded(
+                            child: _sheetField('Quantity', quantity,
+                                numeric: true, required: true)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _sheetField('Unit', unit, required: true)),
+                      ]),
+                      Row(children: [
+                        Expanded(
+                            child: _sheetField('Sale Price (Rs.)', price,
+                                numeric: true, required: true)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _sheetField('Discount (Rs.)', discount,
+                                numeric: true)),
+                      ]),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              if (!formKey.currentState!.validate()) return;
+                              final q =
+                                  double.tryParse(quantity.text.trim()) ?? 0;
+                              final rate = double.tryParse(
+                                      price.text.trim().replaceAll(',', '')) ??
+                                  -1;
+                              final off = double.tryParse(discount.text
+                                      .trim()
+                                      .replaceAll(',', '')) ??
+                                  0;
+                              if (q <= 0 ||
+                                  rate < 0 ||
+                                  off < 0 ||
+                                  off > q * rate) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'Quantity, price ya discount check karein.')));
+                                return;
+                              }
+                              Navigator.pop(sheetContext, {
+                                'productName': name.text.trim(),
+                                'category': category.text.trim(),
+                                if (selectedProductId != null)
+                                  'productId': selectedProductId,
+                                'quantity': q,
+                                'unit': unit.text.trim(),
+                                'price': rate,
+                                'itemDiscount': off,
+                                'lineTotal': q * rate - off,
+                              });
+                            },
+                            style: ElevatedButton.styleFrom(
+                                backgroundColor: primary,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12))),
+                            child: Text(
+                                editIndex == null
+                                    ? 'Add Product'
+                                    : 'Update Product',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold)),
+                          )),
+                    ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    name.dispose();
+    category.dispose();
+    quantity.dispose();
+    price.dispose();
+    discount.dispose();
+    unit.dispose();
+    if (result != null && mounted) {
+      setState(() {
+        if (editIndex == null) {
+          _udhaarItems.add(result);
+        } else {
+          _udhaarItems[editIndex] = result;
+        }
+        _syncItemsTotal();
+      });
+    }
+  }
+
+  Widget _sheetField(String label, TextEditingController controller,
+      {bool numeric = false, bool required = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            style: const TextStyle(
+                color: deepText, fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 5),
+        TextFormField(
+          controller: controller,
+          keyboardType: numeric
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : TextInputType.text,
+          validator: required
+              ? (v) => v == null || v.trim().isEmpty ? 'Required' : null
+              : null,
+          decoration: InputDecoration(
+              filled: true,
+              fillColor: const Color(0xFFF9FCFD),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: border)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: border))),
+        ),
+      ]),
+    );
+  }
+
+  Widget _buildProductsSection() {
+    return _section('02 · Product & Category', Icons.inventory_2_outlined, [
+      Row(children: [
+        const Expanded(
+            child: Text('Selected Products',
+                style: TextStyle(
+                    color: deepText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold))),
+        Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+                color: const Color(0xFFE5F4FC),
+                borderRadius: BorderRadius.circular(20)),
+            child: Text('${_udhaarItems.length} Products',
+                style: const TextStyle(
+                    color: deepText,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600))),
+      ]),
+      const SizedBox(height: 10),
+      if (_udhaarItems.isNotEmpty)
+        ..._udhaarItems.asMap().entries.map((entry) {
+          final i = entry.key;
+          final item = entry.value;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: border.withOpacity(.8)),
+                borderRadius: BorderRadius.circular(15)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                        color: const Color(0xFFE6F7FA),
+                        borderRadius: BorderRadius.circular(11)),
+                    child:
+                        const Icon(Icons.inventory_2_outlined, color: primary)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(item['productName'].toString(),
+                          style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 2),
+                      Text((item['category'] ?? '').toString(),
+                          style:
+                              const TextStyle(color: secondary, fontSize: 12))
+                    ])),
+                IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _showAddProductSheet(editIndex: i),
+                    icon: const Icon(Icons.edit_outlined,
+                        color: primary, size: 20)),
+                IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() {
+                          _udhaarItems.removeAt(i);
+                          _syncItemsTotal();
+                        }),
+                    icon: const Icon(Icons.delete_outline,
+                        color: Color(0xFFC96D78), size: 20)),
+              ]),
+              const Divider(color: border, height: 20),
+              Row(children: [
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      const Text('Quantity',
+                          style: TextStyle(color: secondary, fontSize: 11)),
+                      Text('${item['quantity']} ${item['unit']}',
+                          style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold))
+                    ])),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                      const Text('Unit Price',
+                          style: TextStyle(color: secondary, fontSize: 11)),
+                      Text('Rs. ${(item['price'] as num).toStringAsFixed(0)}',
+                          style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold))
+                    ])),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                      const Text('Line Total',
+                          style: TextStyle(color: secondary, fontSize: 11)),
+                      Text(
+                          'Rs. ${(item['lineTotal'] as num).toStringAsFixed(0)}',
+                          style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold))
+                    ])),
+              ]),
+            ]),
+          );
+        })
+      else
+        const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text('Abhi koi product select nahi hua.',
+                style: TextStyle(color: secondary, fontSize: 12))),
+      SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _showAddProductSheet(),
+            icon: const Icon(Icons.add, size: 21),
+            label: const Text('Add Another Product'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: secondary,
+                side: const BorderSide(color: border, width: 1.3),
+                minimumSize: const Size(double.infinity, 45),
+                shape: const StadiumBorder()),
+          )),
+      const SizedBox(height: 10),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        const Text('Products Total',
+            style: TextStyle(color: secondary, fontSize: 13)),
+        Text('Rs. ${_itemsSubtotal.toStringAsFixed(2)}',
+            style: const TextStyle(
+                color: Colors.black, fontSize: 17, fontWeight: FontWeight.bold))
+      ]),
+    ]);
+  }
+
+  Widget _buildProductsSummary() {
+    return _section('Products Summary', Icons.summarize_outlined, [
+      _summaryLine('Subtotal', _itemsSubtotal + _itemsDiscount),
+      _summaryLine('Discount', _itemsDiscount),
+      const Divider(color: border, height: 18),
+      _summaryLine('Grand Total', _itemsSubtotal, highlight: true),
+    ]);
+  }
+
+  Widget _summaryLine(String label, double amount, {bool highlight = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child:
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(label,
+              style: TextStyle(
+                  color: highlight ? deepText : secondary,
+                  fontWeight: highlight ? FontWeight.bold : FontWeight.w500)),
+          Text('Rs. ${amount.toStringAsFixed(2)}',
+              style: TextStyle(
+                  color: highlight ? primary : deepText,
+                  fontWeight: FontWeight.bold,
+                  fontSize: highlight ? 16 : 13))
+        ]),
+      );
 
   @override
   void initState() {
@@ -1020,23 +1515,23 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 15, 14, 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: border.withOpacity(.75)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(icon, color: primary, size: 19),
-            const SizedBox(width: 8),
-            Text(title,
-                style: const TextStyle(
-                    color: deepText,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold)),
+            Expanded(
+                child: Text(title,
+                    style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800))),
+            Icon(icon, color: primary, size: 21),
           ]),
           const SizedBox(height: 14),
           ...children,
@@ -1238,11 +1733,14 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
       return null;
     }
 
-    final total = double.tryParse(
-      _amountController.text.trim().replaceAll(',', ''),
-    );
+    if (_udhaarItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Kam az kam aik product add karein.')));
+      return;
+    }
+    final total = _itemsSubtotal;
 
-    if (total == null || !total.isFinite || total <= 0) {
+    if (!total.isFinite || total <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Valid Udhaar amount enter karein.')),
       );
@@ -1298,6 +1796,17 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
       final saleId = await AppDatabase.instance.saveUdhaar(
         customerId: customerId,
         amount: total,
+        items: _udhaarItems
+            .map((item) => {
+                  'productName': item['productName'],
+                  'category': item['category'],
+                  if (item['productId'] != null) 'productId': item['productId'],
+                  'quantity': item['quantity'],
+                  'unit': item['unit'],
+                  'price': item['price'],
+                  'itemDiscount': item['itemDiscount'],
+                })
+            .toList(),
         paid: paid,
         paymentMethod: (transaction?['method'] ?? 'Cash').toString(),
         paymentReference: (transaction?['reference'] ?? '').toString().trim(),
@@ -1515,13 +2024,325 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
   @override
   Widget build(BuildContext context) {
     final recovery = widget.isRecovery;
+
+    if (!recovery) {
+      final paidText = (_transactionDetails?['amount'] ?? '0').toString();
+      final paid = double.tryParse(paidText.replaceAll(',', '')) ?? 0.0;
+      final remaining = (_itemsSubtotal - paid).clamp(0.0, double.infinity);
+      final invoicePreview = 'Auto Generated';
+
+      Widget pair(Widget left, Widget right) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 10),
+              Expanded(child: right),
+            ],
+          );
+
+      Widget infoCard(
+              String title, String value, Color tint, Color valueColor) =>
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: border.withOpacity(.65)),
+            ),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  style: const TextStyle(color: secondary, fontSize: 12)),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text('Rs. ${value}',
+                    style: TextStyle(
+                        color: valueColor,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold)),
+              ),
+            ]),
+          );
+
+      return Scaffold(
+        backgroundColor: page,
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(5, 5, 5, 16),
+                  child: Row(children: [
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                          Text('Given New Udhaar',
+                              style: TextStyle(
+                                  color: deepText,
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.bold)),
+                          SizedBox(height: 3),
+                          Text('New customer credit entry',
+                              style: TextStyle(color: secondary, fontSize: 13)),
+                        ])),
+                    Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(15)),
+                        child: const Icon(Icons.volunteer_activism_outlined,
+                            color: primary, size: 27)),
+                  ]),
+                ),
+                _section('01 · Customer Information', Icons.person_outline, [
+                  _recordSelector(
+                      title: 'Select Customer / Party',
+                      hint: 'Select Customer / Party',
+                      value: _selectedCustomer == null
+                          ? null
+                          : _customerNameController.text,
+                      onTap: _selectCustomerFromDirectory),
+                  pair(
+                      _field('Customer Name',
+                          hint: 'Enter Customer Name',
+                          controller: _customerNameController,
+                          required: true),
+                      _field('Mobile Number',
+                          hint: 'Enter Mobile Number',
+                          controller: _mobileController,
+                          keyboard: TextInputType.phone,
+                          required: true)),
+                  pair(
+                      _field('WhatsApp Number',
+                          hint: 'Enter WhatsApp Number',
+                          controller: _whatsappController,
+                          keyboard: TextInputType.phone),
+                      _field('Email Address',
+                          hint: 'Enter Email Address',
+                          controller: _emailController,
+                          keyboard: TextInputType.emailAddress)),
+                  pair(
+                      _field('Business / Shop Name',
+                          hint: 'Enter Business / Shop Name',
+                          controller: _businessController),
+                      _field('Business Registration No.',
+                          hint: 'Enter Business Registration No.',
+                          controller: _registrationController)),
+                  pair(
+                      _field('NTN / Tax Number',
+                          hint: 'Enter NTN / Tax Number',
+                          controller: _taxController),
+                      _field('Address',
+                          hint: 'Enter Address',
+                          controller: _addressController)),
+                ]),
+                _buildProductsSection(),
+                _section(
+                    '03 · Udhaar Information', Icons.calendar_month_outlined, [
+                  pair(
+                    Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 15),
+                        decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(color: border),
+                            borderRadius: BorderRadius.circular(11)),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Udhaar Amount',
+                                  style: TextStyle(
+                                      color: deepText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 8),
+                              Text('Rs. ${_itemsSubtotal.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18))
+                            ])),
+                    _field('Given Date',
+                        hint: 'Select date', controller: _udhaarDateController),
+                  ),
+                  pair(
+                      _field('Next Due Date',
+                          hint: 'Select date', controller: _dueDateController),
+                      Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 15),
+                          decoration: BoxDecoration(
+                              color: const Color(0xFFE7F6F8),
+                              borderRadius: BorderRadius.circular(11)),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Invoice Number',
+                                    style: TextStyle(
+                                        color: deepText,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 8),
+                                Text(invoicePreview,
+                                    style: const TextStyle(
+                                        color: primary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600))
+                              ]))),
+                  _field('Remarks',
+                      hint: 'Enter additional details...',
+                      controller: _remarksController,
+                      lines: 2),
+                ]),
+                _section('04 · Transaction Details',
+                    Icons.account_balance_wallet_outlined, [
+                  const Text('Select how the customer paid initially',
+                      style: TextStyle(color: secondary, fontSize: 13)),
+                  const SizedBox(height: 12),
+                  Container(
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: border),
+                          borderRadius: BorderRadius.circular(13)),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const Icon(Icons.payments_outlined,
+                                  color: primary),
+                              const SizedBox(width: 9),
+                              const Expanded(
+                                  child: Text('Transaction Details',
+                                      style: TextStyle(
+                                          color: deepText,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold))),
+                              const Icon(Icons.keyboard_arrow_down,
+                                  color: primary)
+                            ]),
+                            const SizedBox(height: 8),
+                            Text(
+                                _transactionDetails == null
+                                    ? 'Payment Method: Cash / Select online method'
+                                    : 'Payment Method: ${_transactionDetails!['method'] ?? 'Cash'}',
+                                style: const TextStyle(
+                                    color: secondary, fontSize: 12)),
+                            const SizedBox(height: 6),
+                            Text(
+                                _transactionDetails == null
+                                    ? 'Reference / Transaction ID'
+                                    : 'Reference / Transaction ID: ${_transactionDetails!['reference'] ?? '-'}',
+                                style: const TextStyle(
+                                    color: secondary, fontSize: 12)),
+                            const SizedBox(height: 6),
+                            Text(
+                                _transactionDetails == null
+                                    ? 'Payment Amount, Date & Remarks'
+                                    : 'Payment Amount: Rs. ${_transactionDetails!['amount'] ?? '0'}',
+                                style: const TextStyle(
+                                    color: secondary, fontSize: 12)),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton(
+                                    onPressed: _showTransactionDetails,
+                                    style: OutlinedButton.styleFrom(
+                                        foregroundColor: primary,
+                                        side: const BorderSide(color: primary),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10))),
+                                    child: Text(_transactionDetails == null
+                                        ? 'Add Transaction Details'
+                                        : 'Edit Transaction Details'))),
+                          ])),
+                  const SizedBox(height: 4),
+                  const Text(
+                      'Online payment method select karne par searchable popup bottom se khulega.',
+                      style: TextStyle(color: secondary, fontSize: 12)),
+                ]),
+                _section('05 · Udhaar Summary', Icons.query_stats_outlined, [
+                  Row(children: [
+                    Expanded(
+                        child: infoCard(
+                            'Total Given',
+                            _itemsSubtotal.toStringAsFixed(2),
+                            const Color(0xFFE5F6FA),
+                            deepText)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: infoCard(
+                            'Initial Received',
+                            paid.toStringAsFixed(2),
+                            const Color(0xFFE8F7EE),
+                            const Color(0xFF269B67)))
+                  ]),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                      width: double.infinity,
+                      child: infoCard(
+                          'Remaining Udhaar Balance',
+                          remaining.toStringAsFixed(2),
+                          const Color(0xFFEAF8F9),
+                          primary)),
+                ]),
+                SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSaving ? null : _saveEntry,
+                      icon: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.save_outlined),
+                      label: const Text('Save Given Udhaar',
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF111111),
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder()),
+                    )),
+                const SizedBox(height: 22),
+                const Center(
+                    child: Text('OmniBizCRM',
+                        style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold))),
+                const SizedBox(height: 4),
+                const Center(
+                    child: Text('SMART BUSINESS MANAGEMENT',
+                        style: TextStyle(
+                            color: secondary,
+                            fontSize: 10,
+                            letterSpacing: .5))),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: page,
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: deepText,
         elevation: 0,
-        title: Text(recovery ? 'Receive Recovery' : 'Give New Udhaar',
+        title: Text('Receive Recovery',
             style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: Form(
@@ -1529,47 +2350,14 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(14),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFDDF5F8), Colors.white],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: border),
-              ),
-              child: Row(children: [
-                const CircleAvatar(
-                  backgroundColor: Color(0xFFD1F0F2),
-                  child: Icon(Icons.handshake_rounded, color: primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(recovery ? 'Recovery Entry' : 'New Udhaar Entry',
-                          style: const TextStyle(
-                              color: deepText,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold)),
-                      const Text('Customer credit management',
-                          style: TextStyle(color: secondary, fontSize: 11)),
-                    ],
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 14),
             _section('Customer Information', Icons.person_outline, [
               _recordSelector(
-                title: 'Select Customer / Party',
-                hint: 'Directory se customer select karein',
-                value: _selectedCustomer == null
-                    ? null
-                    : _customerNameController.text,
-                onTap: _selectCustomerFromDirectory,
-              ),
+                  title: 'Select Customer / Party',
+                  hint: 'Search or select customer',
+                  value: _selectedCustomer == null
+                      ? null
+                      : _customerNameController.text,
+                  onTap: _selectCustomerFromDirectory),
               _field('Customer / Party Name',
                   controller: _customerNameController, required: true),
               _field('Mobile Number',
@@ -1590,17 +2378,8 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
               _field('Complete Address',
                   controller: _addressController, lines: 2),
             ]),
-            if (recovery)
-              _section('Outstanding Udhaar', Icons.receipt_long, [
-                _recordSelector(
-                  title: 'Select Customer / Party',
-                  hint: 'Search or select customer',
-                  value: _selectedCustomer,
-                  onTap: () async {
-                    await _selectCustomerFromDirectory();
-                  },
-                ),
-                _recordSelector(
+            _section('Outstanding Udhaar', Icons.receipt_long, [
+              _recordSelector(
                   title: 'Select Outstanding Invoice',
                   hint: 'Select customer invoice',
                   value: _selectedInvoice,
@@ -1608,98 +2387,53 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
                   onTap: () async {
                     final result =
                         await _showRecordSelector('Select Outstanding Invoice');
-                    if (result != null && mounted) {
+                    if (result != null && mounted)
                       setState(() {
                         _selectedInvoiceDetails = result;
                         _selectedInvoice =
                             (result['bill_number'] ?? '').toString();
                       });
-                    }
-                  },
-                ),
-                const SizedBox(height: 2),
-                const Text('Outstanding Balance Summary',
-                    style: TextStyle(
-                        color: deepText,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _balanceCard('Total Udhaar', 'Rs. 0.00'),
-                    const SizedBox(width: 8),
-                    _balanceCard('Previous Recovery', 'Rs. 0.00'),
-                    const SizedBox(width: 8),
-                    _balanceCard('Remaining Balance', 'Rs. 0.00',
-                        highlight: true),
-                  ],
-                ),
+                  }),
+              const Text('Outstanding Balance Summary',
+                  style: TextStyle(
+                      color: deepText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              Row(children: [
+                _balanceCard('Total Udhaar', 'Rs. 0.00'),
+                const SizedBox(width: 8),
+                _balanceCard('Previous Recovery', 'Rs. 0.00'),
+                const SizedBox(width: 8),
+                _balanceCard('Remaining Balance', 'Rs. 0.00', highlight: true)
               ]),
-            _section(
-              recovery ? 'Recovery Details' : 'Udhaar Details',
-              recovery ? Icons.payments_outlined : Icons.credit_score,
-              [
-                _field(recovery ? 'Recovery Amount' : 'Udhaar Amount',
-                    controller: _amountController,
-                    hint: 'Rs. 0.00',
-                    keyboard: TextInputType.number,
-                    required: true),
-                _field(recovery ? 'Recovery Date' : 'Udhaar Date',
-                    controller: _udhaarDateController, hint: 'DD / MM / YYYY'),
-                if (recovery)
-                  _field('Next Due Date',
-                      controller: _dueDateController, hint: 'DD / MM / YYYY')
-                else
-                  _field('Due Date',
-                      controller: _dueDateController, hint: 'DD / MM / YYYY'),
-                _field('Description / Remarks',
-                    controller: _remarksController, lines: 3),
-                _transactionButton(),
-              ],
-            ),
+            ]),
+            _section('Recovery Details', Icons.payments_outlined, [
+              _field('Recovery Amount',
+                  controller: _amountController,
+                  hint: 'Rs. 0.00',
+                  keyboard: TextInputType.number,
+                  required: true),
+              _field('Recovery Date',
+                  controller: _udhaarDateController, hint: 'DD / MM / YYYY'),
+              _field('Next Due Date',
+                  controller: _dueDateController, hint: 'DD / MM / YYYY'),
+              _field('Description / Remarks',
+                  controller: _remarksController, lines: 3),
+              _transactionButton(),
+            ]),
             Row(children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.maybePop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: secondary,
-                    minimumSize: const Size(0, 48),
-                  ),
-                  child: const Text('Cancel'),
-                ),
-              ),
+                  child: OutlinedButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      child: const Text('Cancel'))),
               const SizedBox(width: 10),
               Expanded(
-                child: ElevatedButton(
-                  onPressed: _saveEntry,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(recovery ? 'Save Recovery' : 'Save Udhaar'),
-                ),
-              ),
+                  child: ElevatedButton(
+                      onPressed: _saveEntry,
+                      child: const Text('Save Recovery')))
             ]),
-            if (!recovery) _buildSavedUdhaarRecords(),
             const SizedBox(height: 18),
-            const Center(
-              child: Text('OmniBizCRM  ·  SMART BUSINESS MANAGEMENT',
-                  style: TextStyle(
-                      color: secondary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600)),
-            ),
-            const SizedBox(height: 12),
           ],
         ),
       ),
