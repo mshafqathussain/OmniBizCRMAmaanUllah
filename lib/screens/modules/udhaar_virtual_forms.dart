@@ -2336,115 +2336,292 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
       );
     }
 
+    final recoveryInvoice = _selectedInvoiceDetails;
+    final recoveryPaid = (recoveryInvoice?['paid'] as num?)?.toDouble() ?? 0.0;
+    final recoveryRemaining =
+        (recoveryInvoice?['remaining'] as num?)?.toDouble() ?? 0.0;
+    final recoveryTotal = recoveryPaid + recoveryRemaining;
+
+    Widget balanceTile(String label, double amount, Color bg, Color fg) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 13),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: const TextStyle(
+                      color: secondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 7),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Rs. ${amount.toStringAsFixed(2)}',
+                  style: TextStyle(
+                      color: fg, fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: page,
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: deepText,
         elevation: 0,
-        title: Text('Receive Recovery',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Receive Recovery',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(14),
           children: [
-            _section('Customer Information', Icons.person_outline, [
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Receive Recovery',
+                            style: TextStyle(
+                                color: deepText,
+                                fontSize: 21,
+                                fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        const Text('Customer payment collection',
+                            style: TextStyle(color: secondary, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7F6F8),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.volunteer_activism_outlined,
+                        color: primary, size: 27),
+                  ),
+                ],
+              ),
+            ),
+            _section('01 · Customer Information', Icons.person_outline, [
               _recordSelector(
-                  title: 'Select Customer / Party',
-                  hint: 'Search or select customer',
-                  value: _selectedCustomer == null
-                      ? null
-                      : _customerNameController.text,
-                  onTap: _selectCustomerFromDirectory),
+                title: 'Select Customer / Party',
+                hint: 'Search or select customer',
+                value: _selectedCustomer == null
+                    ? null
+                    : _customerNameController.text,
+                onTap: _selectCustomerFromDirectory,
+              ),
               _field('Customer / Party Name',
-                  controller: _customerNameController, required: true),
+                  hint: 'Enter customer name',
+                  controller: _customerNameController),
               _field('Mobile Number',
+                  hint: 'Enter mobile number',
                   controller: _mobileController,
-                  keyboard: TextInputType.phone,
-                  required: true),
+                  keyboard: TextInputType.phone),
               _field('WhatsApp Number',
                   controller: _whatsappController,
                   keyboard: TextInputType.phone),
-              _field('Email Address',
-                  controller: _emailController,
-                  keyboard: TextInputType.emailAddress),
               _field('Business / Shop Name', controller: _businessController),
-              _field('Business Registration Number',
-                  controller: _registrationController),
-              _countrySelector(),
-              _field('NTN / Tax Number', controller: _taxController),
               _field('Complete Address',
                   controller: _addressController, lines: 2),
             ]),
-            _section('Outstanding Udhaar', Icons.receipt_long, [
+            _section('02 · Outstanding Udhaar / Invoice Selection',
+                Icons.receipt_long_outlined, [
               _recordSelector(
-                  title: 'Select Outstanding Invoice',
-                  hint: 'Select customer invoice',
-                  value: _selectedInvoice,
-                  icon: Icons.receipt_long_outlined,
-                  onTap: () async {
-                    final result =
-                        await _showRecordSelector('Select Outstanding Invoice');
-                    if (result != null && mounted)
-                      setState(() {
-                        _selectedInvoiceDetails = result;
-                        _selectedInvoice =
-                            (result['bill_number'] ?? '').toString();
-                      });
-                  }),
-              const Text('Outstanding Balance Summary',
-                  style: TextStyle(
-                      color: deepText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10),
-              Row(children: [
-                _balanceCard('Total Udhaar', 'Rs. 0.00'),
-                const SizedBox(width: 8),
-                _balanceCard('Previous Recovery', 'Rs. 0.00'),
-                const SizedBox(width: 8),
-                _balanceCard('Remaining Balance', 'Rs. 0.00', highlight: true)
-              ]),
+                title: 'Select Outstanding Invoice',
+                hint: 'Search customer invoice',
+                value: _selectedInvoice,
+                icon: Icons.receipt_long_outlined,
+                onTap: () async {
+                  final result =
+                      await _showRecordSelector('Select Outstanding Invoice');
+                  if (result != null && mounted) {
+                    setState(() {
+                      _selectedInvoiceDetails = result;
+                      _selectedInvoice =
+                          (result['bill_number'] ?? '').toString();
+                    });
+                  }
+                },
+              ),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Selected Invoice Information',
+                        style: TextStyle(
+                            color: deepText,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Text('Invoice: ${_selectedInvoice ?? 'Not selected'}',
+                        style: const TextStyle(color: secondary, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(
+                        'Customer: ${_customerNameController.text.isEmpty ? 'Not selected' : _customerNameController.text}',
+                        style: const TextStyle(color: secondary, fontSize: 12)),
+                  ],
+                ),
+              ),
             ]),
-            _section('Recovery Details', Icons.payments_outlined, [
+            _section('03 · Recovery Balance Summary',
+                Icons.account_balance_wallet_outlined, [
+              Row(
+                children: [
+                  balanceTile('Total Udhaar', recoveryTotal,
+                      const Color(0xFFEAF5FA), deepText),
+                  const SizedBox(width: 7),
+                  balanceTile('Previous Recovery', recoveryPaid,
+                      const Color(0xFFE8F7EE), const Color(0xFF269B67)),
+                  const SizedBox(width: 7),
+                  balanceTile('Remaining Balance', recoveryRemaining,
+                      const Color(0xFFE7F6F8), primary),
+                ],
+              ),
+              if (recoveryInvoice == null) ...[
+                const SizedBox(height: 8),
+                const Text(
+                    'Balance dekhne ke liye outstanding invoice select karein.',
+                    style: TextStyle(color: secondary, fontSize: 11)),
+              ],
+            ]),
+            _section('04 · Recovery Details', Icons.payments_outlined, [
               _field('Recovery Amount',
                   controller: _amountController,
-                  hint: 'Rs. 0.00',
-                  keyboard: TextInputType.number,
-                  required: true),
+                  hint: 'Enter recovery amount',
+                  keyboard:
+                      const TextInputType.numberWithOptions(decimal: true)),
               _field('Recovery Date',
                   controller: _udhaarDateController, hint: 'DD / MM / YYYY'),
               _field('Next Due Date',
                   controller: _dueDateController, hint: 'DD / MM / YYYY'),
               _field('Description / Remarks',
-                  controller: _remarksController, lines: 3),
+                  controller: _remarksController,
+                  hint: 'Enter recovery details',
+                  lines: 2),
+            ]),
+            _section(
+                '05 · Transaction Details', Icons.account_balance_outlined, [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Payment Type: ${_transactionDetails?['type'] ?? 'Cash'}',
+                      style: const TextStyle(
+                          color: deepText,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Payment Method: ${_transactionDetails?['method'] ?? 'Cash'}',
+                      style: const TextStyle(color: secondary, fontSize: 12),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Reference Number: ${_transactionDetails?['reference'] ?? 'Not added'}',
+                      style: const TextStyle(color: secondary, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               _transactionButton(),
             ]),
-            Row(children: [
-              Expanded(
-                  child: OutlinedButton(
-                      onPressed: () => Navigator.maybePop(context),
-                      child: const Text('Cancel'))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: ElevatedButton(
-                      onPressed: _saveEntry,
-                      child: const Text('Save Recovery')))
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton.icon(
+                onPressed: _isSaving ? null : _saveEntry,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 19,
+                        height: 19,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.check_circle_outline),
+                label: Text(_isSaving ? 'Please wait...' : 'Receive Recovery',
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _section('06 · Defaulter Management', Icons.warning_amber_rounded, [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _defaulterOption('All Defaulters', Icons.people_outline),
+                  _defaulterOption(
+                      'Defaulter Details', Icons.person_search_outlined),
+                  _defaulterOption('Defaulter History', Icons.history),
+                  _defaulterOption(
+                      'Remove Defaulter', Icons.person_remove_outlined),
+                  _defaulterOption(
+                      'Restore Defaulter', Icons.person_add_alt_1_outlined),
+                  _defaulterOption(
+                      'Defaulter Reports', Icons.assessment_outlined),
+                ],
+              ),
             ]),
             const SizedBox(height: 18),
-            _section('Defaulter Management', Icons.warning_amber_rounded, [
-              _defaulterOption('All Defaulters', Icons.people_outline),
-              _defaulterOption(
-                  'Defaulter Details', Icons.person_search_outlined),
-              _defaulterOption('Defaulter History', Icons.history),
-              _defaulterOption(
-                  'Remove Defaulter', Icons.person_remove_outlined),
-              _defaulterOption(
-                  'Restore Defaulter', Icons.person_add_alt_1_outlined),
-              _defaulterOption('Defaulter Reports', Icons.assessment_outlined),
-            ]),
+            const Center(
+              child: Text('OmniBizCRM',
+                  style: TextStyle(
+                      color: deepText,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 4),
+            const Center(
+              child: Text('SMART BUSINESS MANAGEMENT',
+                  style: TextStyle(
+                      color: secondary, fontSize: 10, letterSpacing: .5)),
+            ),
           ],
         ),
       ),
