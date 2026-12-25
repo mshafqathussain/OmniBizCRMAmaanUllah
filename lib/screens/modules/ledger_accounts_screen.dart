@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'udhaar_virtual_forms.dart';
+import 'overdue_udhaar_screen.dart';
+import 'customer_balances_screen.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -193,6 +195,22 @@ class LedgerAccountsScreen extends StatelessWidget {
             onTap: (index) {
               if (index == 0) _openCreditGiven(context);
               if (index == 1) _openCreditRecovered(context);
+              if (index == 2) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CustomerBalancesScreen(),
+                  ),
+                );
+              }
+              if (index == 3) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OverdueUdhaarScreen(),
+                  ),
+                );
+              }
             },
           ),
           const SizedBox(height: 21),
