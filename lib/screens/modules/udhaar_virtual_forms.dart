@@ -2434,8 +2434,49 @@ class _UdhaarFormScreenState extends State<_UdhaarFormScreen> {
                       child: const Text('Save Recovery')))
             ]),
             const SizedBox(height: 18),
+            _section('Defaulter Management', Icons.warning_amber_rounded, [
+              _defaulterOption('All Defaulters', Icons.people_outline),
+              _defaulterOption(
+                  'Defaulter Details', Icons.person_search_outlined),
+              _defaulterOption('Defaulter History', Icons.history),
+              _defaulterOption(
+                  'Remove Defaulter', Icons.person_remove_outlined),
+              _defaulterOption(
+                  'Restore Defaulter', Icons.person_add_alt_1_outlined),
+              _defaulterOption('Defaulter Reports', Icons.assessment_outlined),
+            ]),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _defaulterOption(String title, IconData icon) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 9),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: ListTile(
+        dense: true,
+        leading: CircleAvatar(
+          backgroundColor: const Color(0xFFEAF8F9),
+          child: Icon(icon, color: primary, size: 20),
+        ),
+        title: Text(title,
+            style: const TextStyle(
+                color: deepText, fontSize: 13, fontWeight: FontWeight.w600)),
+        trailing: const Icon(Icons.arrow_forward_ios, color: primary, size: 15),
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content:
+                    Text('$title screen design next phase mein connect hoga.')),
+          );
+        },
       ),
     );
   }
