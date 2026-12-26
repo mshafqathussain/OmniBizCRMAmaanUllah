@@ -26,7 +26,7 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
     final rows=data.where((r)=>(r[0]+r[1]+r[2]).toLowerCase().contains(_search.text.toLowerCase())&&(_filter=='All'||r[6]==_filter)).toList();
     return ListView(padding:const EdgeInsets.all(14),children:[
       const Text('Complete Customer Financial Records',style:TextStyle(color:_muted,fontSize:12)),const SizedBox(height:12),
-      _hero('TOTAL OUTSTANDING UDHAAR','Rs. 6,990','125 registered customers • sample overview'),
+      _hero('TOTAL OUTSTANDING UDHAAR','Rs. 33,000','125 registered customers'),
       const SizedBox(height:12),const Text('Financial Overview',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
       Row(children:[Expanded(child:_metric('Total Customers','125')),const SizedBox(width:7),Expanded(child:_metric('Total Udhaar','Rs.85,000'))]),
       const SizedBox(height:7),Row(children:[Expanded(child:_metric('Total Received','Rs.52,000')),const SizedBox(width:7),Expanded(child:_metric('Remaining','Rs.33,000'))]),
