@@ -30,6 +30,24 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
       const SizedBox(height:12),const Text('Financial Overview',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
       Row(children:[Expanded(child:_metric('Total Customers','125')),const SizedBox(width:7),Expanded(child:_metric('Total Udhaar','Rs.85,000'))]),
       const SizedBox(height:7),Row(children:[Expanded(child:_metric('Total Received','Rs.52,000')),const SizedBox(width:7),Expanded(child:_metric('Remaining','Rs.33,000'))]),
+      const SizedBox(height:12),
+      _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Payment Status',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:13)),
+        const SizedBox(height:9),
+        ClipRRect(borderRadius:BorderRadius.circular(8),child:Row(children:[
+          Expanded(flex:18,child:Container(height:9,color:const Color(0xFFE18A3C))),
+          Expanded(flex:25,child:Container(height:9,color:const Color(0xFF4388CE))),
+          Expanded(flex:72,child:Container(height:9,color:const Color(0xFF229B68))),
+          Expanded(flex:10,child:Container(height:9,color:const Color(0xFF8968C9))),
+        ])),
+        const SizedBox(height:10),
+        Wrap(spacing:14,runSpacing:7,children:[
+          _statusCount('18','Unpaid',const Color(0xFFE18A3C)),
+          _statusCount('25','Partial',const Color(0xFF4388CE)),
+          _statusCount('72','Paid',const Color(0xFF229B68)),
+          _statusCount('10','Advance',const Color(0xFF8968C9)),
+        ]),
+      ])),
       const SizedBox(height:13),const Text('Quick Access',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
       GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,childAspectRatio:.95,children:[
         _quick('Manual Entry',Icons.edit_note,()=>_open('Manual Entry')),_quick('Statement',Icons.description,()=>_open('Reports')),_quick('History',Icons.history,()=>_open('Minute-by-Minute Ledger')),_quick('Export',Icons.file_download,()=>_open('Reports'))]),
@@ -105,6 +123,7 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
   ]);
   void _msg(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
   Widget _hero(String label,String value,String sub)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(15),decoration:BoxDecoration(gradient:const LinearGradient(colors:[_teal,Color(0xFF117F98)]),borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.bold)),const SizedBox(height:5),Text(value,style:const TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.bold)),Text(sub,style:const TextStyle(color:Colors.white70,fontSize:10))]));
+  Widget _statusCount(String count,String label,Color color)=>Row(mainAxisSize:MainAxisSize.min,children:[Container(width:8,height:8,decoration:BoxDecoration(color:color,shape:BoxShape.circle)),const SizedBox(width:5),Text(count,style:TextStyle(color:color,fontWeight:FontWeight.bold,fontSize:11)),const SizedBox(width:3),Text(label,style:const TextStyle(color:_muted,fontSize:10))]);
   Widget _metric(String a,String b)=>Container(margin:const EdgeInsets.only(top:8,bottom:8),padding:const EdgeInsets.all(11),decoration:_box(),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:_muted,fontSize:10)),Text(b,style:const TextStyle(color:_deep,fontSize:13,fontWeight:FontWeight.bold))]));
   Widget _amount(String a,String b)=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:_muted,fontSize:9)),Text('Rs. '+b,style:const TextStyle(color:_deep,fontSize:10,fontWeight:FontWeight.bold))]));
   Widget _pill(String s)=>Chip(label:Text(s,style:const TextStyle(color:_teal,fontSize:9)),backgroundColor:const Color(0xFFDDF5F1),side:BorderSide.none,visualDensity:VisualDensity.compact);
