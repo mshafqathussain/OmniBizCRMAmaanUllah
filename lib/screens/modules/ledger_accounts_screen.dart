@@ -218,46 +218,59 @@ class LedgerAccountsScreen extends StatelessWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(13, 14, 13, 24),
+        padding: const EdgeInsets.fromLTRB(13, 12, 13, 26),
         children: [
           _LedgerSearch(
             items: approvedItems,
             onSelect: (item) => _openApprovedOption(context, item.title),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Complete Financial Management System',
-            style: TextStyle(
-              color: secondaryText,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 14),
           _financialPosition(),
           const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: _cashMovementCard('Cash In', 'Rs. —', Icons.south_west_rounded, const Color(0xFF229B68), const Color(0xFFDCF5E8))),
-            const SizedBox(width: 9),
-            Expanded(child: _cashMovementCard('Cash Out', 'Rs. —', Icons.north_east_rounded, const Color(0xFFE18A3C), const Color(0xFFFFEBD9))),
-          ]),
-          const SizedBox(height: 18),
-          _heading('Financial Overview', 'Your business financial summary'),
+          Row(
+            children: [
+              Expanded(
+                child: _cashMovementCard(
+                  'Cash In', 'Rs. —', Icons.south_west_rounded,
+                  const Color(0xFF229B68), const Color(0xFFDCF5E8),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: _cashMovementCard(
+                  'Cash Out', 'Rs. —', Icons.north_east_rounded,
+                  const Color(0xFFE18A3C), const Color(0xFFFFEBD9),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 21),
+          _heading('Udhaar & Customer Ledger', 'Customer credit, recovery and balances'),
           const SizedBox(height: 10),
           _tileGrid(
-            overview,
+            udhaarItems,
             columns: 2,
-            showValue: true,
+            onTap: (index) => _openApprovedOption(context, udhaarItems[index].title),
           ),
           const SizedBox(height: 20),
-          _heading('Ledger & Accounts Options',
-              'Approved account options'),
+          _heading('Cash & Banking', 'Manage cash records and account transfers'),
           const SizedBox(height: 10),
           _tileGrid(
-            approvedItems,
+            approvedItems.sublist(5, 7),
             columns: 2,
-            onTap: (index) =>
-                _openApprovedOption(context, approvedItems[index].title),
+            onTap: (index) => _openApprovedOption(context, approvedItems[index + 5].title),
+          ),
+          const SizedBox(height: 20),
+          _heading('Financial Overview', 'Quick view of your business accounts'),
+          const SizedBox(height: 10),
+          _tileGrid(overview, columns: 2, showValue: true),
+          const SizedBox(height: 20),
+          _heading('Financial Reports', 'Review business performance'),
+          const SizedBox(height: 10),
+          _tileGrid(
+            approvedItems.sublist(7, 9),
+            columns: 2,
+            onTap: (index) => _openApprovedOption(context, approvedItems[index + 7].title),
           ),
         ],
       ),
