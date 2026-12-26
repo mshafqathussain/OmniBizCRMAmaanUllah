@@ -391,10 +391,10 @@ class _CashEntryScreenState extends State<CashEntryScreen> {
     Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF6FA), borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: const Color(0xFFD0E8EF)),
+        color: Colors.white, borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: _border),
         boxShadow: const [
-          BoxShadow(color: Color(0x1818536A), blurRadius: 12, offset: Offset(0, 5)),
+          BoxShadow(color: Color(0x1018536A), blurRadius: 12, offset: Offset(0, 5)),
           BoxShadow(color: Colors.white, blurRadius: 3, offset: Offset(-2, -2)),
         ],
       ),
@@ -534,7 +534,7 @@ class _CashEntryScreenState extends State<CashEntryScreen> {
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
             boxShadow: [BoxShadow(color: action.withValues(alpha: .28),
               blurRadius: 12, offset: const Offset(0, 5))]),
-          child: SizedBox(height: 53, child: ElevatedButton.icon(
+          child: SizedBox(width: double.infinity, height: 56, child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(backgroundColor: action,
               foregroundColor: Colors.white, elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
@@ -544,22 +544,52 @@ class _CashEntryScreenState extends State<CashEntryScreen> {
           )),
         ),
         const SizedBox(height: 17),
-        section('Recent Transactions', 'Your latest entries will appear here',
-          Icons.history_rounded, [
-          Row(children: [
-            Container(width: 39, height: 39,
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Recent Transactions',
+            style: TextStyle(color: _deep, fontSize: 14, fontWeight: FontWeight.w900)),
+          TextButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Transaction history will be connected after design approval.')),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: _primary,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('View All',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 13),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _border),
+            boxShadow: const [
+              BoxShadow(color: Color(0x1018536A), blurRadius: 10, offset: Offset(0, 4)),
+            ],
+          ),
+          child: Row(children: [
+            Container(width: 42, height: 42,
               decoration: BoxDecoration(color: action.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(12)),
-              child: Icon(cashIn ? Icons.south_west_rounded : Icons.north_east_rounded, color: action)),
-            const SizedBox(width: 10),
+              child: Icon(cashIn ? Icons.south_west_rounded : Icons.north_east_rounded,
+                color: action, size: 21)),
+            const SizedBox(width: 11),
             const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('No transactions yet', style: TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.w900)),
-              SizedBox(height: 3), Text('Your recent entries will appear here.',
+              Text('No transactions yet',
+                style: TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.w900)),
+              SizedBox(height: 3),
+              Text('Your recent entries will appear here.',
                 style: TextStyle(color: _muted, fontSize: 10)),
             ])),
+            const SizedBox(width: 6),
             Text('Rs. 0', style: TextStyle(color: action, fontSize: 13, fontWeight: FontWeight.w900)),
           ]),
-        ]),
+        ),
       ],
     )),
   );
