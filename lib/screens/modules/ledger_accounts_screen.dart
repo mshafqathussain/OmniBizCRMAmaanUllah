@@ -59,6 +59,7 @@ class LedgerAccountsScreen extends StatelessWidget {
     _LedgerItem('Give New Udhaar', Icons.handshake_rounded, Color(0xFFEDE5FF), Color(0xFF8968C9)),
     _LedgerItem('Receive Recovery', Icons.price_check_rounded, Color(0xFFDCF5E8), Color(0xFF229B68)),
     _LedgerItem('Customer Balances', Icons.people_alt_rounded, Color(0xFFDBEAFE), Color(0xFF4388CE)),
+    _LedgerItem('Easy Ledger', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
     _LedgerItem('Overdue Udhaar', Icons.alarm_rounded, Color(0xFFFFEBD9), Color(0xFFE18A3C)),
     _LedgerItem('Cash Book', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
     _LedgerItem('Fund Transfer', Icons.swap_horiz_rounded, Color(0xFFE2F0FA), Color(0xFF468EB7)),
@@ -176,6 +177,11 @@ class LedgerAccountsScreen extends StatelessWidget {
       case 'Receive Recovery':
         _openCreditRecovered(context);
         return;
+      case 'Easy Ledger':
+        Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const CustomerCompleteLedgerScreen(),
+        ));
+        return;
       case 'Customer Balances':
         Navigator.push(context, MaterialPageRoute(
           builder: (_) => const CustomerBalancesScreen(),
@@ -214,6 +220,11 @@ class LedgerAccountsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(13, 14, 13, 24),
         children: [
+          _LedgerSearch(
+            items: approvedItems,
+            onSelect: (item) => _openApprovedOption(context, item.title),
+          ),
+          const SizedBox(height: 12),
           const Text(
             'Complete Financial Management System',
             style: TextStyle(
@@ -224,6 +235,12 @@ class LedgerAccountsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 15),
           _financialPosition(),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _cashMovementCard('Cash In', 'Rs. —', Icons.south_west_rounded, const Color(0xFF229B68), const Color(0xFFDCF5E8))),
+            const SizedBox(width: 9),
+            Expanded(child: _cashMovementCard('Cash Out', 'Rs. —', Icons.north_east_rounded, const Color(0xFFE18A3C), const Color(0xFFFFEBD9))),
+          ]),
           const SizedBox(height: 18),
           _heading('Financial Overview', 'Your business financial summary'),
           const SizedBox(height: 10),
@@ -280,7 +297,7 @@ class LedgerAccountsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Net Financial Position',
+                      'Total Balance',
                       style: TextStyle(
                         color: deepText,
                         fontWeight: FontWeight.w700,
@@ -329,6 +346,31 @@ class LedgerAccountsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _cashMovementCard(String title, String value, IconData icon, Color color, Color background) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Row(children: [
+        Container(
+          width: 35,
+          height: 35,
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, color: color, size: 19),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: secondaryText, fontSize: 10, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 3),
+          Text(value, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.bold)),
+        ])),
+      ]),
     );
   }
 
@@ -636,4 +678,99 @@ class _LedgerSection {
     this.color,
     this.options,
   );
+}
+
+
+class _LedgerSearch extends StatefulWidget {
+  final List<_LedgerItem> items;
+  final ValueChanged<_LedgerItem> onSelect;
+
+  const _LedgerSearch({required this.items, required this.onSelect});
+
+  @override
+  State<_LedgerSearch> createState() => _LedgerSearchState();
+}
+
+class _LedgerSearchState extends State<_LedgerSearch> {
+  final TextEditingController _controller = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = widget.items.where((item) =>
+      item.title.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: const Color(0xFFD5EAF0)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.search_rounded, color: Color(0xFF159AB0), size: 21),
+            const SizedBox(width: 9),
+            Expanded(child: TextField(
+              controller: _controller,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: const InputDecoration(
+                hintText: 'Search Ledger options...',
+                hintStyle: TextStyle(color: Color(0xFF587987), fontSize: 12),
+                border: InputBorder.none,
+                isDense: true,
+              ),
+              style: const TextStyle(color: Color(0xFF18536A), fontSize: 12),
+            )),
+            if (_query.isNotEmpty)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  _controller.clear();
+                  setState(() => _query = '');
+                },
+                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF587987)),
+              ),
+          ]),
+        ),
+        if (_query.trim().isNotEmpty) ...[
+          const SizedBox(height: 6),
+          if (matches.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(9),
+              child: Text('No matching Ledger option found.', style: TextStyle(color: Color(0xFF587987), fontSize: 11)),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFD5EAF0)),
+              ),
+              child: Column(children: [
+                for (final item in matches)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF159AB0), size: 18),
+                    title: Text(item.title, style: const TextStyle(color: Color(0xFF18536A), fontSize: 12, fontWeight: FontWeight.w600)),
+                    onTap: () {
+                      _controller.clear();
+                      setState(() => _query = '');
+                      widget.onSelect(item);
+                    },
+                  ),
+              ]),
+            ),
+        ],
+      ],
+    );
+  }
 }
