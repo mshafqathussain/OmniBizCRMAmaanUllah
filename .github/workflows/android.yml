@@ -5,12 +5,13 @@ on:
     branches:
       - main
       - feature/udhaar-approved-design
+      - feature/cash-entry-approved-implementation
   workflow_dispatch:
     inputs:
       build_branch:
         description: App code branch to build
         required: true
-        default: main
+        default: feature/cash-entry-approved-implementation
         type: string
 
 permissions:
