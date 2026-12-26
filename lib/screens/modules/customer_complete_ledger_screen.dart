@@ -12,7 +12,7 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
   final _search = TextEditingController();
   String _filter = 'All', _page = 'Directory', _customer = 'Ali Ahmad Shah';
   final _product = TextEditingController(), _qty = TextEditingController(text:'1'), _rate = TextEditingController(text:'180');
-  final List<String> _added = [];
+  final List<Map<String, dynamic>> _added = [];
   @override
   void dispose(){_search.dispose();_product.dispose();_qty.dispose();_rate.dispose();super.dispose();}
   void _open(String p)=>setState(()=>_page=p);
@@ -69,16 +69,69 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
     const Text('Sample customer profile; edit and save are not connected in preview.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
   ]);
   Widget _manual()=>ListView(padding:const EdgeInsets.all(14),children:[
-    const Text('Select Customer',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),_nav(_customer+' • CUS-001',Icons.person,()=>{}),
-    const Text('Product Database',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),TextField(controller:_product,decoration:_input('Search product name / SKU',Icons.search)),
-    _section('Product Details',['Selected Product|'+(_product.text.isEmpty?'Sugar (sample)':_product.text),'Unit|Kg','Available Stock|120 Kg']),
-    Row(children:[Expanded(child:TextField(controller:_qty,keyboardType:TextInputType.number,decoration:_input('Quantity',Icons.numbers))),const SizedBox(width:8),Expanded(child:TextField(controller:_rate,keyboardType:TextInputType.number,decoration:_input('Sale Price',Icons.price_change)))]),
-    ElevatedButton(onPressed:()=>setState(()=>_added.add((_product.text.isEmpty?'Sugar':_product.text)+' • Qty '+_qty.text+' • Rs. '+_rate.text)),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white),child:const Text('Add This Product')),
-    _section('Added Products',_added.isEmpty?['Products|No products added yet']:_added.map((s)=>'Product|'+s).toList()),
-    _hero('BILL TOTAL','Rs. '+(_added.length*180).toString(),'Temporary preview calculation'),
-    ElevatedButton(onPressed:()=>_msg('Preview only — no database record saved.'),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white),child:const Text('Save Manual Entry')),
-    const Text('Temporary preview: this does not change stock or customer balance.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+    const Text('Customer Search',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:14)),
+    const SizedBox(height:7),
+    TextField(decoration:_input('Search customer name / mobile / ID',Icons.search),onChanged:(_)=>setState((){})),
+    const SizedBox(height:8),
+    _card(Row(children:[
+      const CircleAvatar(backgroundColor:Color(0xFFDDF5F1),child:Icon(Icons.person,color:_teal)),
+      const SizedBox(width:10),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_customer,style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:13)),
+        const Text('CUS-001 • 0300-1234567',style:TextStyle(color:_muted,fontSize:10)),
+      ])),
+      _pill('Selected'),
+    ])),
+    const SizedBox(height:14),
+    const Text('Product Database',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:14)),
+    const SizedBox(height:7),
+    TextField(controller:_product,onChanged:(_)=>setState((){}),decoration:_input('Search product name / SKU',Icons.search)),
+    const SizedBox(height:8),
+    _section('Selected Product Details',[
+      'Product|'+(_product.text.isEmpty?'Sugar (sample product)':_product.text),
+      'SKU|PRD-001',
+      'Category|Grocery',
+      'Unit|Kg',
+      'Available Stock|120 Kg',
+    ]),
+    const SizedBox(height:9),
+    Row(children:[
+      Expanded(child:TextField(controller:_qty,keyboardType:TextInputType.number,onChanged:(_)=>setState((){}),decoration:_input('Quantity',Icons.numbers))),
+      const SizedBox(width:8),
+      Expanded(child:TextField(controller:_rate,keyboardType:TextInputType.number,onChanged:(_)=>setState((){}),decoration:_input('Sale Price',Icons.price_change))),
+    ]),
+    const SizedBox(height:9),
+    _metric('Product Line Total','Rs. '+((_number(_qty.text))*(_number(_rate.text))).toStringAsFixed(0)),
+    const SizedBox(height:5),
+    ElevatedButton(onPressed:(){
+      final q=_number(_qty.text),r=_number(_rate.text);
+      if(q<=0||r<0){_msg('Quantity aur sale price check karein.');return;}
+      setState(()=>_added.add({'name':_product.text.isEmpty?'Sugar':_product.text,'qty':q,'rate':r}));
+    },style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(45)),child:const Text('Add This Product',style:TextStyle(fontWeight:FontWeight.bold))),
+    const SizedBox(height:14),
+    const Text('Added Products',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:14)),
+    const SizedBox(height:7),
+    if(_added.isEmpty)_card(const Text('No products added yet',style:TextStyle(color:_muted,fontSize:11)))
+    else ..._added.asMap().entries.map((entry){
+      final index=entry.key,item=entry.value;
+      final line=(item['qty'] as double)*(item['rate'] as double);
+      return _card(Row(children:[
+        const Icon(Icons.inventory_2_outlined,color:_teal,size:22),
+        const SizedBox(width:8),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(item['name'].toString(),style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:12)),
+          Text('Qty '+(item['qty'] as double).toStringAsFixed(0)+' × Rs. '+(item['rate'] as double).toStringAsFixed(0),style:const TextStyle(color:_muted,fontSize:10)),
+        ])),
+        Text('Rs. '+line.toStringAsFixed(0),style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:11)),
+        IconButton(tooltip:'Delete product',onPressed:()=>setState(()=>_added.removeAt(index)),icon:const Icon(Icons.delete_outline,color:Color(0xFFD36C91),size:19)),
+      ]));
+    }),
+    const SizedBox(height:8),
+    _hero('GRAND TOTAL','Rs. '+_added.fold<double>(0,(sum,item)=>sum+(item['qty'] as double)*(item['rate'] as double)).toStringAsFixed(0),_added.length.toString()+' products added'),
+    ElevatedButton(onPressed:()=>_msg('Preview only — no database record saved.'),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(46)),child:const Text('Save Manual Entry',style:TextStyle(fontWeight:FontWeight.bold))),
+    const Text('Design preview only. Live product database, stock deduction and customer balance posting are not connected yet.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
   ]);
+  double _number(String value)=>double.tryParse(value.trim())??0;
   Widget _history(int type){
     final purchase=type==0,recovery=type==1;
     return ListView(padding:const EdgeInsets.all(14),children:[
