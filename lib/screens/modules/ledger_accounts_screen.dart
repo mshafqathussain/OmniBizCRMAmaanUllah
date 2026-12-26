@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'udhaar_virtual_forms.dart';
 import 'overdue_udhaar_screen.dart';
 import 'customer_balances_screen.dart';
+import 'customer_complete_ledger_screen.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -211,6 +212,25 @@ class LedgerAccountsScreen extends StatelessWidget {
                   ),
                 );
               }
+            },
+          ),
+          const SizedBox(height: 12),
+          _heading('Customer Complete Ledger',
+              'Complete customer-wise financial records and history'),
+          const SizedBox(height: 10),
+          _tileGrid(
+            const [
+              _LedgerItem('Customer Complete Ledger', Icons.menu_book_rounded,
+                  Color(0xFFDDF5F1), Color(0xFF159AB0)),
+            ],
+            columns: 2,
+            onTap: (_) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CustomerCompleteLedgerScreen(),
+                ),
+              );
             },
           ),
           const SizedBox(height: 21),
