@@ -3,6 +3,7 @@ import 'udhaar_virtual_forms.dart';
 import 'overdue_udhaar_screen.dart';
 import 'customer_balances_screen.dart';
 import 'customer_complete_ledger_screen.dart';
+import 'cash_book_screen.dart';
 
 class LedgerAccountsScreen extends StatelessWidget {
   const LedgerAccountsScreen({super.key});
@@ -183,6 +184,11 @@ class LedgerAccountsScreen extends StatelessWidget {
       case 'Overdue Udhaar':
         Navigator.push(context, MaterialPageRoute(
           builder: (_) => const OverdueUdhaarScreen(),
+        ));
+        return;
+      case 'Cash Book':
+        Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const CashBookScreen(),
         ));
         return;
       default:
