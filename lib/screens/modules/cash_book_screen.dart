@@ -283,180 +283,276 @@ class CashBookScreen extends StatelessWidget {
 }
 
 
-/// Approved Cash In / Cash Out entry layouts.
-/// Transaction persistence will be connected in the integration phase.
-class CashEntryScreen extends StatelessWidget {
+/// Shared approved Cash In / Cash Out form used by both Ledger and Cash Book.
+class CashEntryScreen extends StatefulWidget {
   const CashEntryScreen({super.key, required this.isCashIn});
-
   final bool isCashIn;
+  @override
+  State<CashEntryScreen> createState() => _CashEntryScreenState();
+}
 
-  static const Color _page = Color(0xFFEFF9FC);
-  static const Color _deep = Color(0xFF18536A);
-  static const Color _muted = Color(0xFF587987);
-  static const Color _border = Color(0xFFD5EAF0);
-  static const Color _primary = Color(0xFF159AB0);
-  static const Color _green = Color(0xFF15945B);
-  static const Color _red = Color(0xFFD64B4B);
+class _CashEntryScreenState extends State<CashEntryScreen> {
+  static const _page = Color(0xFFEFF9FC);
+  static const _deep = Color(0xFF18536A);
+  static const _muted = Color(0xFF587987);
+  static const _border = Color(0xFFD5EAF0);
+  static const _primary = Color(0xFF159AB0);
+  static const _green = Color(0xFF15945B);
+  static const _red = Color(0xFFD64B4B);
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController(), _mobile = TextEditingController(),
+      _email = TextEditingController(), _amount = TextEditingController(),
+      _manual = TextEditingController(), _date = TextEditingController(),
+      _time = TextEditingController(), _reference = TextEditingController(),
+      _staff = TextEditingController(), _staffMobile = TextEditingController(),
+      _notes = TextEditingController();
+  String? _party, _category, _method, _account;
 
-  Color get _actionColor => isCashIn ? _green : _red;
-  String get _title => isCashIn ? 'Cash In' : 'Cash Out';
-  String get _partyLabel => isCashIn ? 'Received From' : 'Paid To';
-  String get _categoryLabel => isCashIn ? 'Income Category' : 'Expense Category';
-  String get _accountLabel => isCashIn ? 'Deposit Account' : 'Payment From Account';
-  String get _buttonLabel => isCashIn ? 'RECEIVE PAYMENT' : 'MAKE PAYMENT';
-
-  InputDecoration _decoration(String hint) => InputDecoration(
-    hintText: hint,
-    hintStyle: const TextStyle(color: _muted, fontSize: 12),
-    filled: true,
-    fillColor: const Color(0xFFFAFDFE),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: const BorderSide(color: _border),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: const BorderSide(color: _border),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: const BorderSide(color: _primary, width: 1.4),
-    ),
-  );
-
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 6, top: 3),
-    child: Text(text, style: const TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.w800)),
-  );
-
-  Widget _field(String label, String hint) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [_label(label), TextFormField(decoration: _decoration(hint))],
-  );
-
-  Widget _drop(String label, List<String> options) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _label(label),
-      DropdownButtonFormField<String>(
-        decoration: _decoration('Select $label'),
-        items: options.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 12)))).toList(),
-        onChanged: (_) {},
-      ),
-    ],
-  );
-
-  Widget _section(List<Widget> children) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _border),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-  );
+  bool get cashIn => widget.isCashIn;
+  Color get action => cashIn ? _green : _red;
+  String get title => cashIn ? 'Cash In' : 'Cash Out';
+  String get accountLabel => cashIn ? 'Deposit Account' : 'Payment From Account';
+  String get buttonLabel => cashIn ? 'RECEIVE PAYMENT' : 'MAKE PAYMENT';
+  List<String> get parties => cashIn
+      ? const ['Customer', 'Supplier', 'Other']
+      : const ['Supplier', 'Customer', 'Other'];
+  List<String> get categories => cashIn
+      ? const ['Sales Collection', 'Udhaar Recovery', 'Other Income', 'Manual Income']
+      : const ['Purchase / Supplier Payment', 'Rent', 'Salary', 'Utilities',
+          'Transport', 'Other Expense', 'Manual Expense'];
 
   @override
-  Widget build(BuildContext context) {
-    final partyOptions = isCashIn
-        ? const ['Customer', 'Supplier', 'Other Person']
-        : const ['Supplier', 'Customer', 'Other Person'];
-    final categories = isCashIn
-        ? const ['Sales Collection', 'Udhaar Recovery', 'Other Income']
-        : const ['Business Expenses', 'Purchases', 'Supplier Payment', 'Other Expense'];
+  void initState() {
+    super.initState();
+    final n = DateTime.now();
+    _date.text = n.toIso8601String().substring(0, 10);
+    _time.text = n.hour.toString().padLeft(2, '0') + ':' +
+        n.minute.toString().padLeft(2, '0');
+  }
 
-    return Scaffold(
-      backgroundColor: _page,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: _deep,
-        elevation: 0,
-        title: Text(_title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(13, 14, 13, 24),
-        children: [
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_title, style: const TextStyle(color: _deep, fontSize: 20, fontWeight: FontWeight.w900)),
-              Text(isCashIn ? 'Receive money into your business' : 'Record a business payment', style: const TextStyle(color: _muted, fontSize: 11)),
-            ])),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: _actionColor.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)),
-              child: Icon(Icons.account_balance_wallet_rounded, color: _actionColor, size: 25),
-            ),
-          ]),
-          const SizedBox(height: 13),
-          _section([
-            _drop(_partyLabel, partyOptions),
-            const SizedBox(height: 10),
-            _drop(_categoryLabel, categories),
-            const SizedBox(height: 10),
-            _field(isCashIn ? 'Amount' : 'Payment Amount', 'Rs. 0.00'),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _field('Date', 'DD / MM / YYYY')),
-              const SizedBox(width: 9),
-              Expanded(child: _field('Time', 'HH : MM')),
-            ]),
-          ]),
-          const SizedBox(height: 12),
-          _section([
-            const Text('Payment Details', style: TextStyle(color: _deep, fontSize: 14, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 10),
-            _drop('Payment Method', const ['Cash', 'Bank', 'Online']),
-            const SizedBox(height: 10),
-            _drop(_accountLabel, const ['Cash in Hand', 'Bank Account']),
-            const SizedBox(height: 10),
-            _field('Reference Number', 'Enter reference number'),
-            const SizedBox(height: 10),
-            _field('Description / Notes', 'Write transaction details...'),
-          ]),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 50,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _actionColor,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                elevation: 0,
-              ),
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Screen design is ready. Transaction saving will be connected during integration.')),
-              ),
-              icon: const Icon(Icons.check_circle_outline_rounded),
-              label: Text(_buttonLabel, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .3)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          _section([
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              const Text('Recent Transactions', style: TextStyle(color: _deep, fontSize: 14, fontWeight: FontWeight.w900)),
-              Text('View All', style: TextStyle(color: _primary, fontSize: 11, fontWeight: FontWeight.w800)),
-            ]),
-            const SizedBox(height: 13),
-            Row(children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: _actionColor.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(isCashIn ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded, color: _actionColor),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('No transactions yet', style: TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.w800)),
-                Text('Your recent entries will appear here.', style: TextStyle(color: _muted, fontSize: 10)),
-              ])),
-              Text('Rs. 0', style: TextStyle(color: _actionColor, fontSize: 13, fontWeight: FontWeight.w900)),
-            ]),
-          ]),
+  @override
+  void dispose() {
+    for (final c in [_name, _mobile, _email, _amount, _manual, _date, _time,
+      _reference, _staff, _staffMobile, _notes]) { c.dispose(); }
+    super.dispose();
+  }
+
+  InputDecoration dec(String hint, {IconData? icon}) => InputDecoration(
+    hintText: hint, hintStyle: const TextStyle(color: _muted, fontSize: 12),
+    prefixIcon: icon == null ? null : Icon(icon, color: _muted, size: 18),
+    filled: true, fillColor: const Color(0xFFF7FCFE),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: _border)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: _border)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: _primary, width: 1.5)),
+  );
+
+  Widget label(String s) => Padding(
+    padding: const EdgeInsets.only(bottom: 6, top: 2),
+    child: Text(s, style: const TextStyle(color: _deep, fontSize: 11,
+      fontWeight: FontWeight.w800)),
+  );
+
+  Widget field(String name, TextEditingController c, String hint,
+      {IconData? icon, TextInputType keyboard = TextInputType.text,
+      bool required = false}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [label(name), TextFormField(
+      controller: c, keyboardType: keyboard, decoration: dec(hint, icon: icon),
+      validator: required ? (v) => v == null || v.trim().isEmpty
+          ? name + ' zaroori hai' : null : null,
+    )],
+  );
+
+  Widget dropdown(String name, String? value, List<String> values,
+      ValueChanged<String?> changed) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [label(name), DropdownButtonFormField<String>(
+      value: value, isExpanded: true, decoration: dec('Select ' + name),
+      items: values.map((v) => DropdownMenuItem(value: v,
+        child: Text(v, style: const TextStyle(color: _deep, fontSize: 12)))).toList(),
+      onChanged: changed,
+      validator: (v) => v == null ? 'Select ' + name : null,
+    )],
+  );
+
+  Widget section(String heading, String sub, IconData icon, List<Widget> children) =>
+    Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF6FA), borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: const Color(0xFFD0E8EF)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1818536A), blurRadius: 12, offset: Offset(0, 5)),
+          BoxShadow(color: Colors.white, blurRadius: 3, offset: Offset(-2, -2)),
         ],
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 37, height: 37,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
+              boxShadow: const [BoxShadow(color: Color(0x1418536A), blurRadius: 6, offset: Offset(0, 2))]),
+            child: Icon(icon, color: _primary, size: 20)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(heading, style: const TextStyle(color: _deep, fontSize: 13, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(sub, style: const TextStyle(color: _muted, fontSize: 10)),
+          ])),
+        ]),
+        const SizedBox(height: 13), ...children,
+      ]),
     );
+
+  Widget gap() => const SizedBox(height: 11);
+
+  Widget heroMini(String heading, IconData icon) => Expanded(child: Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: const Color(0x20FFFFFF),
+      borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0x35FFFFFF))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Icon(icon, color: const Color(0xFFDDF8FA), size: 14),
+        const SizedBox(width: 5), Expanded(child: Text(heading,
+          style: const TextStyle(color: Color(0xFFE8FAFC), fontSize: 9, fontWeight: FontWeight.w700)))]),
+      const SizedBox(height: 5),
+      const Text('Rs. 0.00', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+    ]),
+  ));
+
+  Widget hero() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xFF18536A), Color(0xFF247D91)],
+        begin: Alignment.topLeft, end: Alignment.bottomRight),
+      borderRadius: BorderRadius.circular(21),
+      boxShadow: const [BoxShadow(color: Color(0x3318536A), blurRadius: 16, offset: Offset(0, 7))],
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(cashIn ? 'TOTAL RECEIVED TODAY' : 'TOTAL PAID TODAY',
+          style: const TextStyle(color: Color(0xFFDDF8FA), fontSize: 10,
+            fontWeight: FontWeight.w900, letterSpacing: .6)),
+        Icon(cashIn ? Icons.south_west_rounded : Icons.north_east_rounded,
+          color: Colors.white, size: 23),
+      ]),
+      const SizedBox(height: 6),
+      const Text('Rs. 0.00', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 15),
+      Row(children: [
+        heroMini(cashIn ? 'Cash Received' : 'Cash Paid', Icons.wallet_rounded),
+        const SizedBox(width: 12), heroMini('Bank / Online', Icons.account_balance_rounded),
+      ]),
+    ]),
+  );
+
+  void submit() {
+    if (!_formKey.currentState!.validate()) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Form validated. Database saving is not connected yet.')));
   }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _page,
+    appBar: AppBar(backgroundColor: _page, foregroundColor: _deep, elevation: 0,
+      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+    body: Form(key: _formKey, child: ListView(
+      padding: const EdgeInsets.fromLTRB(13, 8, 13, 26),
+      children: [
+        hero(), const SizedBox(height: 13),
+        section('Person Information', cashIn ? 'Who is giving money?' : 'Who is receiving payment?',
+          Icons.person_rounded, [
+          dropdown(cashIn ? 'Received From' : 'Paid To', _party, parties,
+            (v) => setState(() => _party = v)),
+          gap(), field('Full Name', _name, 'Enter full name',
+            icon: Icons.person_outline_rounded, required: true),
+          gap(), Row(children: [
+            Expanded(child: field('Cell Number', _mobile, '03XX XXXXXXX',
+              icon: Icons.phone_rounded, keyboard: TextInputType.phone)),
+            const SizedBox(width: 9),
+            Expanded(child: field('Email Address', _email, 'name@email.com',
+              icon: Icons.email_outlined, keyboard: TextInputType.emailAddress)),
+          ]),
+        ]),
+        const SizedBox(height: 12),
+        section('Payment Details', 'Select category and enter transaction amount',
+          Icons.payments_rounded, [
+          dropdown(cashIn ? 'Income Category' : 'Expense Category', _category, categories,
+            (v) => setState(() => _category = v)),
+          if (_category == (cashIn ? 'Manual Income' : 'Manual Expense')) ...[
+            gap(), field(cashIn ? 'Manual Income Name' : 'Manual Expense Name',
+              _manual, 'Enter category name', icon: Icons.edit_note_rounded, required: true),
+          ],
+          gap(), field('Payment Amount', _amount, 'Rs. 0.00',
+            icon: Icons.currency_exchange_rounded,
+            keyboard: const TextInputType.numberWithOptions(decimal: true), required: true),
+          gap(), Row(children: [
+            Expanded(child: field('Date', _date, 'YYYY-MM-DD',
+              icon: Icons.calendar_today_rounded, required: true)),
+            const SizedBox(width: 9),
+            Expanded(child: field('Time', _time, 'HH : MM',
+              icon: Icons.access_time_rounded, required: true)),
+          ]),
+        ]),
+        const SizedBox(height: 12),
+        section('Payment Method & Account', 'Choose how money was received or paid',
+          Icons.account_balance_wallet_rounded, [
+          dropdown('Payment Method', _method, const ['Cash', 'Bank', 'Online'],
+            (v) => setState(() => _method = v)),
+          gap(), dropdown(accountLabel, _account, const ['Cash in Hand', 'Bank Account'],
+            (v) => setState(() => _account = v)),
+          gap(), field('Reference Number', _reference, 'Enter reference number',
+            icon: Icons.tag_rounded),
+        ]),
+        const SizedBox(height: 12),
+        section('Staff Information', cashIn ? 'Employee receiving the amount' : 'Employee making the payment',
+          Icons.badge_rounded, [
+          field(cashIn ? 'Received By' : 'Paid By', _staff, 'Enter employee name',
+            icon: Icons.person_pin_rounded),
+          gap(), field('Employee Cell Number', _staffMobile, '03XX XXXXXXX',
+            icon: Icons.phone_android_rounded, keyboard: TextInputType.phone),
+        ]),
+        const SizedBox(height: 12),
+        section('Description / Notes', 'Additional transaction information',
+          Icons.notes_rounded, [
+          TextFormField(controller: _notes, minLines: 3, maxLines: 4,
+            decoration: dec('Write transaction details...')),
+        ]),
+        const SizedBox(height: 15),
+        Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+            boxShadow: [BoxShadow(color: action.withValues(alpha: .28),
+              blurRadius: 12, offset: const Offset(0, 5))]),
+          child: SizedBox(height: 53, child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: action,
+              foregroundColor: Colors.white, elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+            onPressed: submit, icon: const Icon(Icons.check_circle_rounded, size: 21),
+            label: Text(buttonLabel, style: const TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          )),
+        ),
+        const SizedBox(height: 17),
+        section('Recent Transactions', 'Your latest entries will appear here',
+          Icons.history_rounded, [
+          Row(children: [
+            Container(width: 39, height: 39,
+              decoration: BoxDecoration(color: action.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(12)),
+              child: Icon(cashIn ? Icons.south_west_rounded : Icons.north_east_rounded, color: action)),
+            const SizedBox(width: 10),
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('No transactions yet', style: TextStyle(color: _deep, fontSize: 12, fontWeight: FontWeight.w900)),
+              SizedBox(height: 3), Text('Your recent entries will appear here.',
+                style: TextStyle(color: _muted, fontSize: 10)),
+            ])),
+            Text('Rs. 0', style: TextStyle(color: action, fontSize: 13, fontWeight: FontWeight.w900)),
+          ]),
+        ]),
+      ],
+    )),
+  );
 }
