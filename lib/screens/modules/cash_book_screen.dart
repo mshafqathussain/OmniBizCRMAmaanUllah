@@ -362,8 +362,16 @@ class _CashEntryScreenState extends State<CashEntryScreen> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [label(name), TextFormField(
       controller: c, keyboardType: keyboard, decoration: dec(hint, icon: icon),
-      validator: required ? (v) => v == null || v.trim().isEmpty
-          ? name + ' zaroori hai' : null : null,
+      validator: required ? (v) {
+        if (v == null || v.trim().isEmpty) return name + ' zaroori hai';
+        if (name == 'Payment Amount') {
+          final parsed = double.tryParse(v.replaceAll(',', '').trim());
+          if (parsed == null || !parsed.isFinite || parsed <= 0) {
+            return 'Valid amount enter karein';
+          }
+        }
+        return null;
+      } : null,
     )],
   );
 
