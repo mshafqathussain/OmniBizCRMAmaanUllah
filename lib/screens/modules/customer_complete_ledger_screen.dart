@@ -10,16 +10,17 @@ class CustomerCompleteLedgerScreen extends StatefulWidget {
 
 class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScreen> {
   final _search = TextEditingController();
-  String _filter = 'All', _page = 'Directory', _customer = 'Ali Ahmad Shah';
+  String _filter = 'All', _page = 'Directory', _customer = 'Ali Ahmad Shah', _openingType = 'Udhaar', _category = 'Regular';
+  final _newName = TextEditingController(), _newMobile = TextEditingController(), _newWhatsapp = TextEditingController(), _newEmail = TextEditingController(), _newAddress = TextEditingController(), _newAmount = TextEditingController(), _newNotes = TextEditingController();
   final _product = TextEditingController(), _qty = TextEditingController(text:'1'), _rate = TextEditingController(text:'180');
   final List<Map<String, dynamic>> _added = [];
   @override
-  void dispose(){_search.dispose();_product.dispose();_qty.dispose();_rate.dispose();super.dispose();}
+  void dispose(){_search.dispose();_product.dispose();_qty.dispose();_rate.dispose();_newName.dispose();_newMobile.dispose();_newWhatsapp.dispose();_newEmail.dispose();_newAddress.dispose();_newAmount.dispose();_newNotes.dispose();super.dispose();}
   void _open(String p)=>setState(()=>_page=p);
   @override
   Widget build(BuildContext context){
-    final title={'Directory':'Customer Complete Ledger','Manual Entry':'Manual Entry','Customer Detail':'Customer Detail','Purchase History':'Complete Purchase History','Recovery History':'Recovery History','Sales Return History':'Sales Return History','Minute-by-Minute Ledger':'Minute-by-Minute Ledger','Reports':'Customer Reports'}[_page]!;
-    return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:Colors.white,foregroundColor:_deep,elevation:0,leading:_page=='Directory'?null:IconButton(icon:const Icon(Icons.arrow_back),onPressed:()=>_open('Directory')),title:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold))),body:_page=='Directory'?_directory():_page=='Manual Entry'?_manual():_page=='Customer Detail'?_detail():_page=='Purchase History'?_history(0):_page=='Recovery History'?_history(1):_page=='Sales Return History'?_history(2):_page=='Minute-by-Minute Ledger'?_timeline():_reports());
+    final title={'Directory':'Customers Easy Ledger','Add Customer':'Add New Customer','Manual Entry':'Manual Entry','Customer Detail':'Customer Detail','Purchase History':'Complete Purchase History','Recovery History':'Recovery History','Sales Return History':'Sales Return History','Minute-by-Minute Ledger':'Minute-by-Minute Ledger','Reports':'Customer Reports'}[_page]!;
+    return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:Colors.white,foregroundColor:_deep,elevation:0,leading:_page=='Directory'?null:IconButton(icon:const Icon(Icons.arrow_back),onPressed:()=>_open('Directory')),title:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold))),body:_page=='Directory'?_directory():_page=='Add Customer'?_addCustomer():_page=='Manual Entry'?_manual():_page=='Customer Detail'?_detail():_page=='Purchase History'?_history(0):_page=='Recovery History'?_history(1):_page=='Sales Return History'?_history(2):_page=='Minute-by-Minute Ledger'?_timeline():_reports());
   }
   Widget _directory(){
     final data=[['Ali Ahmad Shah','CUS-001','0300-1234567','2990','1000','1990','Partial'],['Ahmed Khan','CUS-002','0312-1234567','5000','0','5000','Unpaid'],['Bilal Ahmed','CUS-003','0333-1234567','8000','8000','0','Paid'],['Hassan Ali','CUS-004','0345-1234567','4000','5000','-1000','Advance']];
@@ -50,8 +51,8 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
       ])),
       const SizedBox(height:13),const Text('Quick Access',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
       GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,childAspectRatio:.95,children:[
-        _quick('Manual Entry',Icons.edit_note,()=>_open('Manual Entry')),_quick('Statement',Icons.description,()=>_open('Reports')),_quick('History',Icons.history,()=>_open('Minute-by-Minute Ledger')),_quick('Export',Icons.file_download,()=>_open('Reports'))]),
-      const SizedBox(height:12),const Text('Customer Directory',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:15)),const SizedBox(height:7),
+        _quick('Add Customer',Icons.person_add_alt_1,()=>_open('Add Customer')),_quick('Manual Entry',Icons.edit_note,()=>_open('Manual Entry')),_quick('Statement',Icons.description,()=>_open('Reports')),_quick('History',Icons.history,()=>_open('Minute-by-Minute Ledger')),_quick('Export',Icons.file_download,()=>_open('Reports'))]),
+      const SizedBox(height:12),Row(children:[const Expanded(child:Text('Customer Directory',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:15))),ElevatedButton.icon(onPressed:()=>_open('Add Customer'),icon:const Icon(Icons.person_add_alt_1,size:17),label:const Text('Add Customer'),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white,visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:11,vertical:9),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10))))]),const SizedBox(height:7),
       TextField(controller:_search,onChanged:(_)=>setState((){}),decoration:_input('Search name, mobile, CNIC or ID',Icons.search)),
       Wrap(spacing:5,children:['All','Unpaid','Partial','Paid','Advance'].map((s)=>ChoiceChip(label:Text(s),selected:_filter==s,onSelected:(_)=>setState(()=>_filter=s),showCheckmark:false,selectedColor:const Color(0xFFDDF5F1),labelStyle:TextStyle(color:_filter==s?_teal:_muted,fontSize:10))).toList()),
       ...rows.map((r)=>Padding(padding:const EdgeInsets.only(bottom:8),child:InkWell(onTap:(){_customer=r[0];_open('Customer Detail');},child:_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -61,6 +62,54 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
       const Text('Demo records only. Live database is not connected in this preview.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
     ]);
   }
+  Widget _addCustomer()=>Form(child:ListView(padding:const EdgeInsets.all(14),children:[
+    _hero('NEW CUSTOMER ACCOUNT','Add Customer','Create a customer profile and opening khata'),
+    _sectionTitle('Customer Information',Icons.person_outline),
+    _formField('Customer Full Name *',_newName,'Enter customer full name',Icons.person),
+    _formField('Mobile Number *',_newMobile,'03XX-XXXXXXX',Icons.phone,keyboard:TextInputType.phone),
+    _formField('WhatsApp Number',_newWhatsapp,'Enter WhatsApp number',Icons.chat,keyboard:TextInputType.phone),
+    _formField('Email Address',_newEmail,'Enter email address',Icons.email,keyboard:TextInputType.emailAddress),
+    _formField('Customer Address',_newAddress,'Enter complete address',Icons.location_on,maxLines:2),
+    const SizedBox(height:5),
+    _sectionTitle('Account Information',Icons.account_balance_wallet_outlined),
+    _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Customer ID',style:TextStyle(color:_muted,fontSize:10)),
+      const SizedBox(height:5),
+      Row(children:[const Icon(Icons.tag,color:_teal),const SizedBox(width:8),const Expanded(child:Text('Auto Generated on Save',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:12))),_pill('AUTO')],
+      ),
+    ])),
+    _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Opening Balance Type',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:12)),
+      RadioListTile<String>(dense:true,contentPadding:EdgeInsets.zero,activeColor:_teal,title:const Text('Udhaar (Amount Receivable)',style:TextStyle(fontSize:11,color:_deep)),value:'Udhaar',groupValue:_openingType,onChanged:(v)=>setState(()=>_openingType=v!)),
+      RadioListTile<String>(dense:true,contentPadding:EdgeInsets.zero,activeColor:_teal,title:const Text('Advance (Amount Payable)',style:TextStyle(fontSize:11,color:_deep)),value:'Advance',groupValue:_openingType,onChanged:(v)=>setState(()=>_openingType=v!)),
+      RadioListTile<String>(dense:true,contentPadding:EdgeInsets.zero,activeColor:_teal,title:const Text('Zero Balance',style:TextStyle(fontSize:11,color:_deep)),value:'Zero Balance',groupValue:_openingType,onChanged:(v)=>setState(()=>_openingType=v!)),
+    ])),
+    if(_openingType!='Zero Balance')_formField('Opening Balance Amount',_newAmount,'Enter amount in Rs.',Icons.currency_rupee,keyboard:TextInputType.number),
+    _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Opening Balance Date',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:12)),
+      const SizedBox(height:6),
+      const Text('Select date when customer account starts',style:TextStyle(color:_muted,fontSize:10)),
+      const SizedBox(height:4),
+      OutlinedButton.icon(onPressed:()=>_msg('Date picker will be connected in the implementation step.'),icon:const Icon(Icons.calendar_month),label:const Text('Select Opening Date'),style:OutlinedButton.styleFrom(foregroundColor:_teal,side:const BorderSide(color:_line))),
+    ])),
+    const SizedBox(height:5),
+    _sectionTitle('Additional Details',Icons.notes),
+    _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Customer Category',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:12)),
+      const SizedBox(height:7),
+      Wrap(spacing:6,children:['Regular','Wholesale','Retail'].map((v)=>ChoiceChip(label:Text(v),selected:_category==v,onSelected:(_)=>setState(()=>_category=v),selectedColor:const Color(0xFFDDF5F1),labelStyle:TextStyle(color:_category==v?_teal:_muted,fontSize:11),showCheckmark:false)).toList()),
+    ])),
+    _formField('Notes',_newNotes,'Additional customer details...',Icons.edit_note,maxLines:3),
+    const SizedBox(height:8),
+    ElevatedButton.icon(onPressed:(){
+      if(_newName.text.trim().isEmpty||_newMobile.text.trim().isEmpty){_msg('Customer name aur mobile number zaroori hain.');return;}
+      _msg('Form design ready. Customer save aur database integration abhi pending hai.');
+    },icon:const Icon(Icons.person_add_alt_1),label:const Text('SAVE CUSTOMER'),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(50),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13)))),
+    const SizedBox(height:5),
+    const Text('Design approved. Saving to the live customer database will be connected separately.',textAlign:TextAlign.center,style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic)),
+  ]));
+  Widget _sectionTitle(String title,IconData icon)=>Padding(padding:const EdgeInsets.only(top:10,bottom:3),child:Row(children:[Icon(icon,color:_teal,size:19),const SizedBox(width:7),Text(title,style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:14))]));
+  Widget _formField(String label,TextEditingController controller,String hint,IconData icon,{TextInputType keyboard=TextInputType.text,int maxLines=1})=>Padding(padding:const EdgeInsets.only(top:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(color:_deep,fontWeight:FontWeight.w600,fontSize:11)),const SizedBox(height:5),TextField(controller:controller,keyboardType:keyboard,maxLines:maxLines,decoration:_input(hint,icon))]));
   Widget _detail()=>ListView(padding:const EdgeInsets.all(14),children:[
     _hero(_customer.toUpperCase(),'CUS-001 • 0300-1234567','Ali General Store • Gulshan-e-Iqbal, Karachi'),
     _section('Complete Personal Information',['Customer Name|'+_customer,'Customer ID|CUS-001','Mobile / WhatsApp|0300-1234567','Email|ali@example.com','CNIC|42101-1234567-1','Address|Gulshan-e-Iqbal, Karachi','Business / Shop|Ali General Store','Registration Date|15 Dec 2026']),
