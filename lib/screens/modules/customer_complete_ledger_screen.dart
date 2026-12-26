@@ -60,12 +60,17 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
           _statusCount('10','Advance',const Color(0xFF8968C9)),
         ]),
       ])),
-      const SizedBox(height:13),const Text('Quick Access',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
-      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,childAspectRatio:.95,children:[
-        _quick('Add Customer',Icons.person_add_alt_1,()=>_open('Add Customer')),_quick('Manual Entry',Icons.edit_note,()=>_open('Manual Entry')),_quick('Statement',Icons.description,()=>_open('Reports')),_quick('History',Icons.history,()=>_open('Minute-by-Minute Ledger')),_quick('Export',Icons.file_download,()=>_open('Reports'))]),
       const SizedBox(height:12),Row(children:[const Expanded(child:Text('Customer Directory',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:15))),ElevatedButton.icon(onPressed:()=>_open('Add Customer'),icon:const Icon(Icons.person_add_alt_1,size:17),label:const Text('Add Customer'),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white,visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:11,vertical:9),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10))))]),const SizedBox(height:7),
       TextField(controller:_search,onChanged:(_)=>setState((){}),decoration:_input('Search name, mobile, CNIC or ID',Icons.search)),
-      Wrap(spacing:5,children:['All','Unpaid','Partial','Paid','Advance'].map((s)=>ChoiceChip(label:Text(s),selected:_filter==s,onSelected:(_)=>setState(()=>_filter=s),showCheckmark:false,selectedColor:const Color(0xFFDDF5F1),labelStyle:TextStyle(color:_filter==s?_teal:_muted,fontSize:10))).toList()),
+      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:7,crossAxisSpacing:7,childAspectRatio:1.23,children:[
+        _categoryTile('All Customers',Icons.groups_rounded,()=>setState(()=>_filter='All Customers'),_filter=='All Customers'),
+        _categoryTile('Udhaar Wale',Icons.account_balance_wallet_rounded,()=>setState(()=>_filter='Udhaar Wale'),_filter=='Udhaar Wale'),
+        _categoryTile('Clear Balance',Icons.verified_rounded,()=>setState(()=>_filter='Clear Balance'),_filter=='Clear Balance'),
+        _categoryTile('Highest Balance',Icons.trending_up_rounded,()=>setState(()=>_filter='Highest Balance'),_filter=='Highest Balance'),
+        _categoryTile('Overdue Customers',Icons.warning_amber_rounded,()=>setState(()=>_filter='Overdue Customers'),_filter=='Overdue Customers'),
+        _categoryTile('Balance History',Icons.history_rounded,()=>_open('Minute-by-Minute Ledger'),false),
+      ]),
+      const SizedBox(height:9),
       ...rows.map((r)=>Padding(padding:const EdgeInsets.only(bottom:8),child:InkWell(onTap:(){_customer=r[0];_open('Customer Detail');},child:_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[const Icon(Icons.account_circle,color:_teal,size:30),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r[0],style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:13)),Text(r[1]+' • '+r[2],style:const TextStyle(color:_muted,fontSize:10))])),_pill(r[6])]),
         const SizedBox(height:10),Row(children:[_amount('Udhaar',r[3]),_amount('Received',r[4]),_amount('Remaining',r[5])]),const Align(alignment:Alignment.centerRight,child:Text('Open Complete Ledger  →',style:TextStyle(color:_teal,fontSize:10,fontWeight:FontWeight.bold)))
@@ -236,6 +241,23 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
   ]);
   void _msg(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
   Widget _hero(String label,String value,String sub)=>Container(margin:const EdgeInsets.only(bottom:12,top:3),padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF28B4C8),_teal,Color(0xFF10677F)]),borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFF8ADCE5),width:1),boxShadow:const[BoxShadow(color:Color(0x3318536A),blurRadius:16,offset:Offset(0,8)),BoxShadow(color:Colors.white,blurRadius:2,offset:Offset(-2,-2))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.bold,letterSpacing:.7)),const SizedBox(height:7),Text(value,style:const TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.w900,shadows:[Shadow(color:Color(0x5518536A),blurRadius:5,offset:Offset(0,2))])),Text(sub,style:const TextStyle(color:Colors.white70,fontSize:10))]));
+  Widget _categoryTile(String label,IconData icon,VoidCallback onTap,bool selected)=>InkWell(
+    onTap:onTap,borderRadius:BorderRadius.circular(15),
+    child:Container(
+      padding:const EdgeInsets.symmetric(horizontal:5,vertical:9),
+      decoration:BoxDecoration(
+        gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:selected?[const Color(0xFFDDF5F7),const Color(0xFFBCE8EE)]:[Colors.white,const Color(0xFFF0FAFC)]),
+        borderRadius:BorderRadius.circular(15),
+        border:Border.all(color:selected?_teal:_line,width:selected?1.4:1),
+        boxShadow:const[BoxShadow(color:Color(0x2418536A),blurRadius:9,offset:Offset(0,5)),BoxShadow(color:Colors.white,blurRadius:2,offset:Offset(-2,-2))],
+      ),
+      child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+        Container(padding:const EdgeInsets.all(7),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFE5F8FA),Color(0xFFB9E7ED)]),borderRadius:BorderRadius.circular(10),boxShadow:const[BoxShadow(color:Color(0x3318536A),blurRadius:5,offset:Offset(0,3))]),child:Icon(icon,color:_teal,size:20)),
+        const SizedBox(height:6),
+        Text(label,textAlign:TextAlign.center,maxLines:2,style:TextStyle(color:_deep,fontSize:9,fontWeight:selected?FontWeight.w900:FontWeight.bold)),
+      ]),
+    ),
+  );
   Widget _statusCount(String count,String label,Color color)=>Row(mainAxisSize:MainAxisSize.min,children:[Container(width:8,height:8,decoration:BoxDecoration(color:color,shape:BoxShape.circle)),const SizedBox(width:5),Text(count,style:TextStyle(color:color,fontWeight:FontWeight.bold,fontSize:11)),const SizedBox(width:3),Text(label,style:const TextStyle(color:_muted,fontSize:10))]);
   Widget _metric(String a,String b)=>Container(margin:const EdgeInsets.only(top:8,bottom:8),padding:const EdgeInsets.all(13),decoration:_box(),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.all(7),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFE5F8FA),Color(0xFFCDEEF2)]),borderRadius:BorderRadius.circular(10),boxShadow:const[BoxShadow(color:Color(0x2218536A),blurRadius:5,offset:Offset(0,3))]),child:const Icon(Icons.insights_rounded,color:_teal,size:19)),const SizedBox(height:8),Text(a,style:const TextStyle(color:_muted,fontSize:10)),Text(b,style:const TextStyle(color:_deep,fontSize:14,fontWeight:FontWeight.w900))]));
   Widget _amount(String a,String b)=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:_muted,fontSize:9)),Text('Rs. '+b,style:const TextStyle(color:_deep,fontSize:10,fontWeight:FontWeight.bold))]));
