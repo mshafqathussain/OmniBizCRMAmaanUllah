@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+
+const _bg = Color(0xFFEFF9FC), _teal = Color(0xFF159AB0), _deep = Color(0xFF18536A), _muted = Color(0xFF587987), _line = Color(0xFFD5EAF0);
+
+class CustomerCompleteLedgerScreen extends StatefulWidget {
+  const CustomerCompleteLedgerScreen({super.key});
+  @override
+  State<CustomerCompleteLedgerScreen> createState() => _CustomerCompleteLedgerScreenState();
+}
+
+class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScreen> {
+  final _search = TextEditingController();
+  String _filter = 'All', _page = 'Directory', _customer = 'Ali Ahmad Shah';
+  final _product = TextEditingController(), _qty = TextEditingController(text:'1'), _rate = TextEditingController(text:'180');
+  final List<String> _added = [];
+  @override
+  void dispose(){_search.dispose();_product.dispose();_qty.dispose();_rate.dispose();super.dispose();}
+  void _open(String p)=>setState(()=>_page=p);
+  @override
+  Widget build(BuildContext context){
+    final title={'Directory':'Customer Complete Ledger','Manual Entry':'Manual Entry','Customer Detail':'Customer Detail','Purchase History':'Complete Purchase History','Recovery History':'Recovery History','Sales Return History':'Sales Return History','Minute-by-Minute Ledger':'Minute-by-Minute Ledger','Reports':'Customer Reports'}[_page]!;
+    return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:Colors.white,foregroundColor:_deep,elevation:0,leading:_page=='Directory'?null:IconButton(icon:const Icon(Icons.arrow_back),onPressed:()=>_open('Directory')),title:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold))),body:_page=='Directory'?_directory():_page=='Manual Entry'?_manual():_page=='Customer Detail'?_detail():_page=='Purchase History'?_history(0):_page=='Recovery History'?_history(1):_page=='Sales Return History'?_history(2):_page=='Minute-by-Minute Ledger'?_timeline():_reports());
+  }
+  Widget _directory(){
+    final data=[['Ali Ahmad Shah','CUS-001','0300-1234567','2990','1000','1990','Partial'],['Ahmed Khan','CUS-002','0312-1234567','5000','0','5000','Unpaid'],['Bilal Ahmed','CUS-003','0333-1234567','8000','8000','0','Paid'],['Hassan Ali','CUS-004','0345-1234567','4000','5000','-1000','Advance']];
+    final rows=data.where((r)=>(r[0]+r[1]+r[2]).toLowerCase().contains(_search.text.toLowerCase())&&(_filter=='All'||r[6]==_filter)).toList();
+    return ListView(padding:const EdgeInsets.all(14),children:[
+      const Text('Complete Customer Financial Records',style:TextStyle(color:_muted,fontSize:12)),const SizedBox(height:12),
+      _hero('TOTAL OUTSTANDING UDHAAR','Rs. 6,990','125 registered customers • sample overview'),
+      const SizedBox(height:12),const Text('Financial Overview',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
+      Row(children:[Expanded(child:_metric('Total Customers','125')),const SizedBox(width:7),Expanded(child:_metric('Total Udhaar','Rs.85,000'))]),
+      const SizedBox(height:7),Row(children:[Expanded(child:_metric('Total Received','Rs.52,000')),const SizedBox(width:7),Expanded(child:_metric('Remaining','Rs.33,000'))]),
+      const SizedBox(height:13),const Text('Quick Access',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
+      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,childAspectRatio:.95,children:[
+        _quick('Manual Entry',Icons.edit_note,()=>_open('Manual Entry')),_quick('Statement',Icons.description,()=>_open('Reports')),_quick('History',Icons.history,()=>_open('Minute-by-Minute Ledger')),_quick('Export',Icons.file_download,()=>_open('Reports'))]),
+      const SizedBox(height:12),const Text('Customer Directory',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:15)),const SizedBox(height:7),
+      TextField(controller:_search,onChanged:(_)=>setState((){}),decoration:_input('Search name, mobile, CNIC or ID',Icons.search)),
+      Wrap(spacing:5,children:['All','Unpaid','Partial','Paid','Advance'].map((s)=>ChoiceChip(label:Text(s),selected:_filter==s,onSelected:(_)=>setState(()=>_filter=s),showCheckmark:false,selectedColor:const Color(0xFFDDF5F1),labelStyle:TextStyle(color:_filter==s?_teal:_muted,fontSize:10))).toList()),
+      ...rows.map((r)=>Padding(padding:const EdgeInsets.only(bottom:8),child:InkWell(onTap:(){_customer=r[0];_open('Customer Detail');},child:_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[const Icon(Icons.account_circle,color:_teal,size:30),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r[0],style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:13)),Text(r[1]+' • '+r[2],style:const TextStyle(color:_muted,fontSize:10))])),_pill(r[6])]),
+        const SizedBox(height:10),Row(children:[_amount('Udhaar',r[3]),_amount('Received',r[4]),_amount('Remaining',r[5])]),const Align(alignment:Alignment.centerRight,child:Text('Open Complete Ledger  →',style:TextStyle(color:_teal,fontSize:10,fontWeight:FontWeight.bold)))
+      ]))))),
+      const Text('Demo records only. Live database is not connected in this preview.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+    ]);
+  }
+  Widget _detail()=>ListView(padding:const EdgeInsets.all(14),children:[
+    _hero(_customer.toUpperCase(),'CUS-001 • 0300-1234567','Ali General Store • Gulshan-e-Iqbal, Karachi'),
+    _section('Complete Personal Information',['Customer Name|'+_customer,'Customer ID|CUS-001','Mobile / WhatsApp|0300-1234567','Email|ali@example.com','CNIC|42101-1234567-1','Address|Gulshan-e-Iqbal, Karachi','Business / Shop|Ali General Store','Registration Date|15 Dec 2026']),
+    _section('Financial Summary',['Total Purchases / Udhaar|Rs. 2,990','Payments Received|Rs. 1,000','Total Returns|Rs. 0','Remaining Balance|Rs. 1,990','Payment Status|Partial']),
+    _nav('Complete Purchase History',Icons.shopping_bag,()=>_open('Purchase History')),_nav('Recovery / Payment History',Icons.payments,()=>_open('Recovery History')),_nav('Sales Return History',Icons.assignment_return,()=>_open('Sales Return History')),_nav('Minute-by-Minute Ledger',Icons.timeline,()=>_open('Minute-by-Minute Ledger')),_nav('PDF / Excel / Print Reports',Icons.file_present,()=>_open('Reports')),
+    const Text('Sample customer profile; edit and save are not connected in preview.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+  ]);
+  Widget _manual()=>ListView(padding:const EdgeInsets.all(14),children:[
+    const Text('Select Customer',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),_nav(_customer+' • CUS-001',Icons.person,()=>{}),
+    const Text('Product Database',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),TextField(controller:_product,decoration:_input('Search product name / SKU',Icons.search)),
+    _section('Product Details',['Selected Product|'+(_product.text.isEmpty?'Sugar (sample)':_product.text),'Unit|Kg','Available Stock|120 Kg']),
+    Row(children:[Expanded(child:TextField(controller:_qty,keyboardType:TextInputType.number,decoration:_input('Quantity',Icons.numbers))),const SizedBox(width:8),Expanded(child:TextField(controller:_rate,keyboardType:TextInputType.number,decoration:_input('Sale Price',Icons.price_change)))]),
+    ElevatedButton(onPressed:()=>setState(()=>_added.add((_product.text.isEmpty?'Sugar':_product.text)+' • Qty '+_qty.text+' • Rs. '+_rate.text)),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white),child:const Text('Add This Product')),
+    _section('Added Products',_added.isEmpty?['Products|No products added yet']:_added.map((s)=>'Product|'+s).toList()),
+    _hero('BILL TOTAL','Rs. '+(_added.length*180).toString(),'Temporary preview calculation'),
+    ElevatedButton(onPressed:()=>_msg('Preview only — no database record saved.'),style:ElevatedButton.styleFrom(backgroundColor:_teal,foregroundColor:Colors.white),child:const Text('Save Manual Entry')),
+    const Text('Temporary preview: this does not change stock or customer balance.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+  ]);
+  Widget _history(int type){
+    final purchase=type==0,recovery=type==1;
+    return ListView(padding:const EdgeInsets.all(14),children:[
+      _hero(purchase?'TOTAL PURCHASES':recovery?'TOTAL RECOVERY':'TOTAL SALES RETURNS',purchase?'Rs. 2,990':recovery?'Rs. 1,000':'Rs. 0',_customer+' • CUS-001'),
+      TextField(decoration:_input(purchase?'Search invoice / product':recovery?'Search receipt / reference':'Search return ID / invoice / product',Icons.search)),
+      Wrap(spacing:5,children:(purchase?['All','Unpaid','Partial','Paid']:recovery?['All','Today','This Month','Custom Date']:['All','Pending','Approved','Refunded','Rejected']).map(_pill).toList()),
+      if(purchase)...[
+        _invoice('OB-000125','26 Dec 2026 • 10:15 AM',['Sugar|2 kg × Rs.180|Rs.360','Rice|3 kg × Rs.250|Rs.750','Cooking Oil|2 × Rs.500|Rs.1,000'],'Rs. 2,110'),
+        _invoice('OB-000128','26 Dec 2026 • 11:30 AM',['Cooking Oil|1 × Rs.250|Rs.250','Soap|2 × Rs.150|Rs.300','Tea|1 × Rs.330|Rs.330'],'Rs. 880')
+      ]else if(recovery)_section('REC-000001 • 26 Dec 2026 5:45 PM',['Customer|'+_customer,'Payment Method|Cash','Amount Received|Rs. 1,000','Balance Before|Rs. 2,990','Balance After|Rs. 1,990','Reference|REC-000001'])
+      else _section('Sales Return History',['Return Records|No live returns in preview','Example Return ID|RET-000001','Original Invoice|OB-000125','Example Item|Sugar • 1 kg • Rs.180','Refund|Cash • Rs.180 • illustrative only']),
+      Text(purchase?'Invoice payments shown as zero; recovery remains separate.':recovery?'Recovery is not allocated to a specific invoice.':'Return example is illustrative, not a live record.',style:const TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+    ]);
+  }
+  Widget _invoice(String id,String date,List<String> items,String total)=>_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(id,style:const TextStyle(color:_deep,fontWeight:FontWeight.bold)),Text(date,style:const TextStyle(color:_muted,fontSize:10)),
+    const Divider(color:_line),Text(_customer,style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:12)),const Text('CUS-001 • 0300-1234567',style:TextStyle(color:_muted,fontSize:10)),
+    ...items.map((s)=>_row(s)),const Divider(color:_line),_row('Invoice Total|'+total),_row('Invoice Paid|Rs. 0'),_row('Outstanding|'+total),
+    Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>_msg('Sample invoice preview.'),child:const Text('View Full Invoice')))
+  ]));
+  Widget _timeline()=>ListView(padding:const EdgeInsets.all(14),children:[
+    _hero(_customer.toUpperCase(),'Rs. 1,990','CUS-001 • 0300-1234567 • Current Outstanding'),
+    Row(children:[Expanded(child:_metric('Total Debit','Rs. 2,990')),const SizedBox(width:7),Expanded(child:_metric('Total Credit','Rs. 1,000'))]),
+    _event('PURCHASE','26 Dec 2026 • 10:15 AM','OB-000125','+ Rs. 2,110','Rs. 2,110',false),
+    _event('PURCHASE','26 Dec 2026 • 11:30 AM','OB-000128','+ Rs. 880','Rs. 2,990',false),
+    _event('RECOVERY','26 Dec 2026 • 5:45 PM','REC-000001','− Rs. 1,000','Rs. 1,990',true),
+    const Text('Chronological sample timeline. Recovery is not allocated to an individual invoice.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+  ]);
+  Widget _event(String title,String date,String ref,String amount,String balance,bool credit)=>_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[Expanded(child:Text(title,style:const TextStyle(color:_deep,fontWeight:FontWeight.bold))),_pill(credit?'CREDIT':'DEBIT')]),
+    Text(date,style:const TextStyle(color:_muted,fontSize:10)),Text(ref,style:const TextStyle(color:_muted,fontSize:11)),
+    Text(amount,style:TextStyle(color:credit?const Color(0xFF229B68):const Color(0xFFE18A3C),fontWeight:FontWeight.bold,fontSize:18)),
+    const Divider(color:_line),_row('Running Balance|'+balance)
+  ]));
+  Widget _reports()=>ListView(padding:const EdgeInsets.all(14),children:[
+    _hero('CUSTOMER STATEMENT',_customer,'Complete financial statement preview'),
+    _section('Statement Summary',['Total Purchases|Rs. 2,990','Total Recovery|Rs. 1,000','Total Returns|Rs. 0','Closing Balance|Rs. 1,990']),
+    _nav('PDF Customer Statement',Icons.picture_as_pdf,()=>_msg('PDF export will be connected during full integration.')),
+    _nav('Excel Customer Report',Icons.table_chart,()=>_msg('Excel export will be connected during full integration.')),
+    _nav('Print Customer Statement',Icons.print,()=>_msg('Print will be connected during full integration.')),
+    const Text('Report actions are visual placeholders in this preview build.',style:TextStyle(color:_muted,fontSize:10,fontStyle:FontStyle.italic))
+  ]);
+  void _msg(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
+  Widget _hero(String label,String value,String sub)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(15),decoration:BoxDecoration(gradient:const LinearGradient(colors:[_teal,Color(0xFF117F98)]),borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(color:Colors.white70,fontSize:10,fontWeight:FontWeight.bold)),const SizedBox(height:5),Text(value,style:const TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.bold)),Text(sub,style:const TextStyle(color:Colors.white70,fontSize:10))]));
+  Widget _metric(String a,String b)=>Container(margin:const EdgeInsets.only(top:8,bottom:8),padding:const EdgeInsets.all(11),decoration:_box(),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:_muted,fontSize:10)),Text(b,style:const TextStyle(color:_deep,fontSize:13,fontWeight:FontWeight.bold))]));
+  Widget _amount(String a,String b)=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:_muted,fontSize:9)),Text('Rs. '+b,style:const TextStyle(color:_deep,fontSize:10,fontWeight:FontWeight.bold))]));
+  Widget _pill(String s)=>Chip(label:Text(s,style:const TextStyle(color:_teal,fontSize:9)),backgroundColor:const Color(0xFFDDF5F1),side:BorderSide.none,visualDensity:VisualDensity.compact);
+  Widget _quick(String s,IconData i,VoidCallback f)=>InkWell(onTap:f,child:Container(margin:const EdgeInsets.all(3),decoration:_box(),padding:const EdgeInsets.all(5),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(i,color:_teal),Text(s,textAlign:TextAlign.center,style:const TextStyle(color:_deep,fontSize:9))])));
+  Widget _nav(String s,IconData i,VoidCallback f)=>Container(margin:const EdgeInsets.only(top:7),decoration:_box(),child:ListTile(dense:true,leading:Icon(i,color:_teal),title:Text(s,style:const TextStyle(color:_deep,fontSize:12)),trailing:const Icon(Icons.chevron_right,color:_muted),onTap:f));
+  Widget _section(String title,List<String> values)=>_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:13)),const SizedBox(height:8),...values.map(_row)]));
+  Widget _row(String s){final p=s.split('|');return Padding(padding:const EdgeInsets.only(bottom:7),child:Row(children:[Expanded(child:Text(p.first,style:const TextStyle(color:_muted,fontSize:10))),Flexible(child:Text(p.length>1?p.sublist(1).join('|'):'',textAlign:TextAlign.right,style:const TextStyle(color:_deep,fontWeight:FontWeight.w600,fontSize:10)))]));}
+  Widget _card(Widget child)=>Container(margin:const EdgeInsets.only(top:8,bottom:3),padding:const EdgeInsets.all(12),decoration:_box(),child:child);
+  BoxDecoration _box()=>BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line),boxShadow:const[BoxShadow(color:Color(0x0718536A),blurRadius:7,offset:Offset(0,2))]);
+  InputDecoration _input(String h,IconData i)=>InputDecoration(hintText:h,hintStyle:const TextStyle(color:_muted,fontSize:11),prefixIcon:Icon(i,color:_teal,size:19),filled:true,fillColor:Colors.white,contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:12),border:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:_line)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:_line)));
+}
