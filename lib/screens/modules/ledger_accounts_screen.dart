@@ -54,6 +54,17 @@ class LedgerAccountsScreen extends StatelessWidget {
         Color(0xFF4388CE)),
   ];
 
+  static const List<_LedgerItem> approvedItems = [
+    _LedgerItem('Give New Udhaar', Icons.handshake_rounded, Color(0xFFEDE5FF), Color(0xFF8968C9)),
+    _LedgerItem('Receive Recovery', Icons.price_check_rounded, Color(0xFFDCF5E8), Color(0xFF229B68)),
+    _LedgerItem('Customer Balances', Icons.people_alt_rounded, Color(0xFFDBEAFE), Color(0xFF4388CE)),
+    _LedgerItem('Overdue Udhaar', Icons.alarm_rounded, Color(0xFFFFEBD9), Color(0xFFE18A3C)),
+    _LedgerItem('Cash Book', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
+    _LedgerItem('Fund Transfer', Icons.swap_horiz_rounded, Color(0xFFE2F0FA), Color(0xFF468EB7)),
+    _LedgerItem('Profit & Loss', Icons.trending_up_rounded, Color(0xFFFFF2D4), Color(0xFFC99A32)),
+    _LedgerItem('Balance Sheet', Icons.account_balance_rounded, Color(0xFFFCE5EC), Color(0xFFD36C91)),
+  ];
+
   static const List<_LedgerSection> sections = [
     _LedgerSection('01', 'Account Structure', Icons.account_tree_rounded,
         Color(0xFFEDE5FF), Color(0xFF8968C9), [
@@ -156,6 +167,31 @@ class LedgerAccountsScreen extends StatelessWidget {
     );
   }
 
+  void _openApprovedOption(BuildContext context, String title) {
+    switch (title) {
+      case 'Give New Udhaar':
+        _openCreditGiven(context);
+        return;
+      case 'Receive Recovery':
+        _openCreditRecovered(context);
+        return;
+      case 'Customer Balances':
+        Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const CustomerBalancesScreen(),
+        ));
+        return;
+      case 'Overdue Udhaar':
+        Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const OverdueUdhaarScreen(),
+        ));
+        return;
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$title screen is not connected in this branch yet.')),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -182,69 +218,33 @@ class LedgerAccountsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 15),
           _financialPosition(),
-          const SizedBox(height: 21),
+          const SizedBox(height: 18),
           _heading('Financial Overview', 'Your business financial summary'),
-          const SizedBox(height: 10),
-          _tileGrid(overview, columns: 2, showValue: true),
-          const SizedBox(height: 21),
-          _heading('Udhaar & Recovery Center',
-              'Customer credit and recovery management'),
-          const SizedBox(height: 10),
-          _tileGrid(
-            udhaarItems,
-            columns: 2,
-            onTap: (index) {
-              if (index == 0) _openCreditGiven(context);
-              if (index == 1) _openCreditRecovered(context);
-              if (index == 2) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CustomerBalancesScreen(),
-                  ),
-                );
-              }
-              if (index == 3) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const OverdueUdhaarScreen(),
-                  ),
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 12),
-          _heading('Customer Complete Ledger',
-              'Complete customer-wise financial records and history'),
           const SizedBox(height: 10),
           _tileGrid(
             const [
-              _LedgerItem('Customer Complete Ledger', Icons.menu_book_rounded,
-                  Color(0xFFDDF5F1), Color(0xFF159AB0)),
+              _LedgerItem('Customer Receivable', Icons.people_alt_rounded,
+                  Color(0xFFEDE5FF), Color(0xFF8968C9)),
+              _LedgerItem('Overdue Amount', Icons.alarm_rounded,
+                  Color(0xFFFFEBD9), Color(0xFFE18A3C)),
+              _LedgerItem('Bank Credit Balance', Icons.account_balance_rounded,
+                  Color(0xFFDBEAFE), Color(0xFF4388CE)),
+              _LedgerItem('Cash in Hand', Icons.account_balance_wallet_rounded,
+                  Color(0xFFDCF5E8), Color(0xFF229B68)),
             ],
             columns: 2,
-            onTap: (_) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CustomerCompleteLedgerScreen(),
-                ),
-              );
-            },
+            showValue: true,
           ),
-          const SizedBox(height: 21),
-          _heading('Quick Transactions', 'Frequently used account actions'),
+          const SizedBox(height: 20),
+          _heading('Ledger & Accounts Options',
+              'Only the 8 approved account actions'),
           const SizedBox(height: 10),
-          _tileGrid(quickItems, columns: 4),
-          const SizedBox(height: 23),
-          _heading('Explore Departments',
-              'All financial management sections in one place'),
-          const SizedBox(height: 11),
-          for (final section in sections) ...[
-            _departmentCard(section),
-            const SizedBox(height: 12),
-          ],
+          _tileGrid(
+            approvedItems,
+            columns: 2,
+            onTap: (index) =>
+                _openApprovedOption(context, approvedItems[index].title),
+          ),
         ],
       ),
     );
