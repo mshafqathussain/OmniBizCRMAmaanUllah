@@ -231,6 +231,7 @@ class LedgerAccountsScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _cashMovementCard(
+                  context,
                   'Cash In', 'Rs. —', Icons.south_west_rounded,
                   const Color(0xFF229B68), const Color(0xFFDCF5E8),
                 ),
@@ -238,6 +239,7 @@ class LedgerAccountsScreen extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: _cashMovementCard(
+                  context,
                   'Cash Out', 'Rs. —', Icons.north_east_rounded,
                   const Color(0xFFE18A3C), const Color(0xFFFFEBD9),
                 ),
@@ -362,28 +364,60 @@ class LedgerAccountsScreen extends StatelessWidget {
     );
   }
 
-  Widget _cashMovementCard(String title, String value, IconData icon, Color color, Color background) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
+  Widget _cashMovementCard(
+    BuildContext context,
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+    Color background,
+  ) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-      ),
-      child: Row(children: [
-        Container(
-          width: 35,
-          height: 35,
-          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, color: color, size: 19),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CashEntryScreen(isCashIn: title == 'Cash In'),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: border),
+          ),
+          child: Row(children: [
+            Container(
+              width: 35,
+              height: 35,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 19),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(
+                    color: secondaryText, fontSize: 10, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Text(value, style: TextStyle(
+                    color: color, fontSize: 14, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: secondaryText, size: 17),
+          ]),
         ),
-        const SizedBox(width: 8),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: secondaryText, fontSize: 10, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 3),
-          Text(value, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.bold)),
-        ])),
-      ]),
+      ),
     );
   }
 
