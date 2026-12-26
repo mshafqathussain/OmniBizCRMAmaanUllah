@@ -59,7 +59,7 @@ class LedgerAccountsScreen extends StatelessWidget {
     _LedgerItem('Give New Udhaar', Icons.handshake_rounded, Color(0xFFEDE5FF), Color(0xFF8968C9)),
     _LedgerItem('Receive Recovery', Icons.price_check_rounded, Color(0xFFDCF5E8), Color(0xFF229B68)),
     _LedgerItem('Customer Balances', Icons.people_alt_rounded, Color(0xFFDBEAFE), Color(0xFF4388CE)),
-    _LedgerItem('Easy Ledger', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
+    _LedgerItem('Customer Easy Ledger', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
     _LedgerItem('Overdue Udhaar', Icons.alarm_rounded, Color(0xFFFFEBD9), Color(0xFFE18A3C)),
     _LedgerItem('Cash Book', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
     _LedgerItem('Fund Transfer', Icons.swap_horiz_rounded, Color(0xFFE2F0FA), Color(0xFF468EB7)),
@@ -177,7 +177,7 @@ class LedgerAccountsScreen extends StatelessWidget {
       case 'Receive Recovery':
         _openCreditRecovered(context);
         return;
-      case 'Easy Ledger':
+      case 'Customer Easy Ledger':
         Navigator.push(context, MaterialPageRoute(
           builder: (_) => const CustomerCompleteLedgerScreen(),
         ));
