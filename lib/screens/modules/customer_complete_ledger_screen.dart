@@ -30,7 +30,7 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
       _hero('TOTAL OUTSTANDING UDHAAR','Rs. 33,000','125 registered customers'),
       const SizedBox(height:12),const Text('Financial Overview',style:TextStyle(color:_deep,fontWeight:FontWeight.bold)),
       Row(children:[Expanded(child:_metric('Total Customers','125')),const SizedBox(width:7),Expanded(child:_metric('Total Udhaar','Rs.85,000'))]),
-      const SizedBox(height:7),Row(children:[Expanded(child:_metric('Total Received','Rs.52,000')),const SizedBox(width:7),Expanded(child:_metric('Remaining','Rs.33,000'))]),
+      const SizedBox(height:7),Row(children:[Expanded(child:_metric('Jama Raqam','Rs.52,000')),const SizedBox(width:7),Expanded(child:_metric('Remaining','Rs.33,000'))]),
       const SizedBox(height:12),
       _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('Payment Status',style:TextStyle(color:_deep,fontWeight:FontWeight.bold,fontSize:13)),
