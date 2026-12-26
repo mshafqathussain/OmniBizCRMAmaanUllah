@@ -10,7 +10,7 @@ class CustomerCompleteLedgerScreen extends StatefulWidget {
 
 class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScreen> {
   final _search = TextEditingController();
-  String _filter = 'All', _page = 'Directory', _customer = 'Ali Ahmad Shah', _openingType = 'Udhaar', _category = 'Regular';
+  String _filter = 'All Customers', _page = 'Directory', _customer = 'Ali Ahmad Shah', _openingType = 'Udhaar', _category = 'Regular';
   final _newName = TextEditingController(), _newMobile = TextEditingController(), _newWhatsapp = TextEditingController(), _newEmail = TextEditingController(), _newAddress = TextEditingController(), _newAmount = TextEditingController(), _newNotes = TextEditingController();
   final _product = TextEditingController(), _qty = TextEditingController(text:'1'), _rate = TextEditingController(text:'180');
   final List<Map<String, dynamic>> _added = [];
@@ -24,7 +24,18 @@ class _CustomerCompleteLedgerScreenState extends State<CustomerCompleteLedgerScr
   }
   Widget _directory(){
     final data=[['Ali Ahmad Shah','CUS-001','0300-1234567','2990','1000','1990','Partial'],['Ahmed Khan','CUS-002','0312-1234567','5000','0','5000','Unpaid'],['Bilal Ahmed','CUS-003','0333-1234567','8000','8000','0','Paid'],['Hassan Ali','CUS-004','0345-1234567','4000','5000','-1000','Advance']];
-    final rows=data.where((r)=>(r[0]+r[1]+r[2]).toLowerCase().contains(_search.text.toLowerCase())&&(_filter=='All'||r[6]==_filter)).toList();
+    final rows=data.where((r){
+      final queryMatch=(r[0]+r[1]+r[2]).toLowerCase().contains(_search.text.toLowerCase());
+      final remaining=double.tryParse(r[5])??0;
+      bool categoryMatch=true;
+      if(_filter=='Udhaar Wale'||_filter=='Highest Balance') categoryMatch=remaining>0;
+      if(_filter=='Clear Balance') categoryMatch=remaining<=0;
+      if(_filter=='Overdue Customers') categoryMatch=r[6]=='Unpaid'||r[6]=='Partial';
+      return queryMatch&&categoryMatch;
+    }).toList();
+    if(_filter=='Highest Balance'){
+      rows.sort((a,b)=>(double.tryParse(b[5])??0).compareTo(double.tryParse(a[5])??0));
+    }
     return ListView(padding:const EdgeInsets.all(14),children:[
       const Text('Complete Customer Financial Records',style:TextStyle(color:_muted,fontSize:12)),const SizedBox(height:12),
       _hero('TOTAL OUTSTANDING UDHAAR','Rs. 33,000','125 registered customers'),
