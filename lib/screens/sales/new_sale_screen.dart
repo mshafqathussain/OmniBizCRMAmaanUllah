@@ -875,14 +875,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
+        color: const Color(0xFFEAF7FC),
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: const Color(0xFFD5EAF0), width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1418536A),
-            blurRadius: 13,
-            offset: Offset(0, 5),
+            color: Color(0x2418536A),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
           BoxShadow(
             color: Color(0x0A159AB0),
@@ -970,16 +970,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         labelStyle: const TextStyle(fontSize: 11),
         isDense: true,
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: const Color(0xFFFFFFFF),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
         ),
       ),
     );
@@ -991,8 +991,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       return TextField(
         controller: controller,
         keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: 12, color: Color(0xFF18536A)),
         decoration: InputDecoration(
+          filled: true,
+          fillColor: Colors.white,
           hintText: hint,
           hintStyle: const TextStyle(fontSize: 11),
           isDense: true,
@@ -1100,14 +1102,22 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             TextField(
               controller: customerController,
               onChanged: searchCustomers,
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 12, color: Color(0xFF18536A)),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
                 hintText: 'Search name / phone / customer ID',
                 hintStyle: const TextStyle(fontSize: 11),
                 prefixIcon: const Icon(Icons.search, size: 18),
                 isDense: true,
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
+                ),
               ),
             ),
             if (customers.isNotEmpty)
@@ -1160,13 +1170,13 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: const Color(0xFFD5EAF0)),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: const Color(0xFFBFE3EC), width: 1.2),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1418536A),
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
+                      color: Color(0x2418536A),
+                      blurRadius: 15,
+                      offset: Offset(0, 6),
                     ),
                   ],
                 ),
@@ -1328,7 +1338,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
     return section(
       '02',
-      'Product Selection',
+      'Product Showroom',
       const Color(0xFF159AB0),
       Column(
         children: [
@@ -1336,8 +1346,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             controller: barcodeController,
             focusNode: barcodeFocusNode,
             onSubmitted: scanBarcode,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF18536A)),
             decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
               hintText: 'Scan or enter barcode / SKU',
               hintStyle: const TextStyle(fontSize: 11),
               prefixIcon: const Icon(Icons.qr_code_scanner, size: 18),
@@ -1347,7 +1359,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
               isDense: true,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
               ),
             ),
           ),
@@ -1355,14 +1372,21 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           TextField(
             controller: productController,
             onChanged: searchProducts,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF18536A)),
             decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
               hintText: 'Search products',
               hintStyle: const TextStyle(fontSize: 11),
               prefixIcon: const Icon(Icons.search, size: 18),
               isDense: true,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
               ),
             ),
           ),
@@ -1407,7 +1431,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             ),
           if (visibleProducts.isNotEmpty)
             SizedBox(
-              height: 285,
+              height: 460,
               child: GridView.builder(
                 primary: false,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -1435,12 +1459,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFD5EAF0)),
+                        border: Border.all(color: const Color(0xFFBFE3EC), width: 1.2),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x1418536A),
-                            blurRadius: 15,
-                            offset: Offset(0, 6),
+                            color: Color(0x2818536A),
+                            blurRadius: 17,
+                            offset: Offset(0, 7),
                           ),
                         ],
                       ),
@@ -1519,8 +1543,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF159AB0),
-                              borderRadius: BorderRadius.circular(8),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFF35C2D2), Color(0xFF159AB0), Color(0xFF11758F)],
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x3018536A), blurRadius: 7, offset: Offset(0, 3)),
+                              ],
                             ),
                             child: const Text(
                               '＋  ADD TO SALE',
@@ -1717,7 +1748,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
     return section(
       '03',
-      'Selected Products (${selectedItems.length} Products)',
+      'Smart Cart (${selectedItems.length} Products)',
       Colors.purple,
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1727,7 +1758,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFE5F6F8),
+              color: const Color(0xFFEAF7FC),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Text(
@@ -1767,12 +1798,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFD5EAF0)),
+                      border: Border.all(color: const Color(0xFFBFE3EC), width: 1.2),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x1018536A),
-                          blurRadius: 15,
-                          offset: Offset(0, 6),
+                          color: Color(0x2418536A),
+                          blurRadius: 17,
+                          offset: Offset(0, 7),
                         ),
                       ],
                     ),
@@ -1846,9 +1877,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE8F7FA),
-                                borderRadius: BorderRadius.circular(11),
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: const Color(0xFFD5EAF0),
+                                  color: const Color(0xFFBFE3EC),
                                 ),
                               ),
                               child: Row(
@@ -1908,9 +1939,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                                     const TextInputType.numberWithOptions(
                                   decimal: true,
                                 ),
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   labelText: 'Price',
                                   isDense: true,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFD5EAF0))),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFD5EAF0))),
                                 ),
                                 onChanged: (value) {
                                   final newPrice = double.tryParse(value);
@@ -2517,8 +2553,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Widget paymentSection() {
     return section(
-      '05',
-      'Payment Method',
+      '06',
+      'Payment Control Center',
       Colors.indigo,
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2662,22 +2698,26 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Widget summaryRow(String title, double amount, {bool bold = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              fontSize: 12,
+              color: bold
+                  ? const Color(0xFF18536A)
+                  : const Color(0xFF587987),
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
             ),
           ),
           Text(
             'Rs. ${amount.toStringAsFixed(2)}',
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+              fontSize: bold ? 13 : 12,
+              color: const Color(0xFF18536A),
+              fontWeight: bold ? FontWeight.w900 : FontWeight.w600,
             ),
           ),
         ],
@@ -2689,8 +2729,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final customerDue = previousBalance + remaining;
 
     return section(
-      '06',
-      'Payment Summary',
+      '05',
+      'Billing Dashboard',
       Colors.green,
       Column(
         children: [
@@ -2700,32 +2740,66 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
           summaryRow('Tax', tax),
           summaryRow('Delivery Charges', number(deliveryController)),
           summaryRow('Other Charges', number(chargesController)),
-          const Divider(),
-          summaryRow('Grand Total', grandTotal, bold: true),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 5),
+            child: Divider(color: Color(0xFFBFE3EC), thickness: 1),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: const Color(0xFFBFE3EC)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1818536A),
+                  blurRadius: 9,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: summaryRow('Grand Total', grandTotal, bold: true),
+          ),
+          const SizedBox(height: 8),
           summaryRow('Paid Amount', paid),
           summaryRow('Balance', remaining),
           Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(10),
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
-              borderRadius: BorderRadius.circular(8),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE1F7EC), Color(0xFFD2F2E3)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: const Color(0xFFA8DFC1)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x2015803D),
+                  blurRadius: 12,
+                  offset: Offset(0, 5),
+                ),
+              ],
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Total Customer Due',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                const Expanded(
+                  child: Text(
+                    'Total Customer Due',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF18536A),
+                    ),
                   ),
                 ),
                 Text(
                   'Rs. ${customerDue.toStringAsFixed(2)}',
                   style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
                     color: Color(0xFF15803D),
                   ),
                 ),
@@ -2769,7 +2843,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -2791,7 +2865,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           input(
             'Other Charges',
             chargesController,
@@ -4495,8 +4569,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             productSection(),
             selectedProductsSection(),
             chargesSection(),
-            paymentSection(),
             paymentSummarySection(),
+            paymentSection(),
             notesSection(),
             const SizedBox(height: 5),
             Container(
