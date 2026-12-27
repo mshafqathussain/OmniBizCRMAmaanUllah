@@ -59,15 +59,24 @@ class LedgerAccountsScreen extends StatelessWidget {
   ];
 
   static const List<_LedgerItem> approvedItems = [
-    _LedgerItem('Give New Udhaar', Icons.handshake_rounded, Color(0xFFEDE5FF), Color(0xFF8968C9)),
-    _LedgerItem('Receive Recovery', Icons.price_check_rounded, Color(0xFFDCF5E8), Color(0xFF229B68)),
-    _LedgerItem('Customer Balances', Icons.people_alt_rounded, Color(0xFFDBEAFE), Color(0xFF4388CE)),
-    _LedgerItem('Customers Easy Ledger', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
-    _LedgerItem('Overdue Udhaar', Icons.alarm_rounded, Color(0xFFFFEBD9), Color(0xFFE18A3C)),
-    _LedgerItem('Cash Book', Icons.menu_book_rounded, Color(0xFFDDF5F1), Color(0xFF249B8D)),
-    _LedgerItem('Fund Transfer', Icons.swap_horiz_rounded, Color(0xFFE2F0FA), Color(0xFF468EB7)),
-    _LedgerItem('Profit & Loss', Icons.trending_up_rounded, Color(0xFFFFF2D4), Color(0xFFC99A32)),
-    _LedgerItem('Balance Sheet', Icons.account_balance_rounded, Color(0xFFFCE5EC), Color(0xFFD36C91)),
+    _LedgerItem('Give New Udhaar', Icons.handshake_rounded, Color(0xFFEDE5FF),
+        Color(0xFF8968C9)),
+    _LedgerItem('Receive Recovery', Icons.price_check_rounded,
+        Color(0xFFDCF5E8), Color(0xFF229B68)),
+    _LedgerItem('Customer Balances', Icons.people_alt_rounded,
+        Color(0xFFDBEAFE), Color(0xFF4388CE)),
+    _LedgerItem('Customers Easy Ledger', Icons.menu_book_rounded,
+        Color(0xFFDDF5F1), Color(0xFF249B8D)),
+    _LedgerItem('Overdue Udhaar', Icons.alarm_rounded, Color(0xFFFFEBD9),
+        Color(0xFFE18A3C)),
+    _LedgerItem('Cash Book', Icons.menu_book_rounded, Color(0xFFDDF5F1),
+        Color(0xFF249B8D)),
+    _LedgerItem('Fund Transfer', Icons.swap_horiz_rounded, Color(0xFFE2F0FA),
+        Color(0xFF468EB7)),
+    _LedgerItem('Profit & Loss', Icons.trending_up_rounded, Color(0xFFFFF2D4),
+        Color(0xFFC99A32)),
+    _LedgerItem('Balance Sheet', Icons.account_balance_rounded,
+        Color(0xFFFCE5EC), Color(0xFFD36C91)),
   ];
 
   static const List<_LedgerSection> sections = [
@@ -181,38 +190,52 @@ class LedgerAccountsScreen extends StatelessWidget {
         _openCreditRecovered(context);
         return;
       case 'Customers Easy Ledger':
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const CustomerCompleteLedgerScreen(),
-        ));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const CustomerCompleteLedgerScreen(),
+            ));
         return;
       case 'Customer Balances':
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const CustomerBalancesScreen(),
-        ));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const CustomerBalancesScreen(),
+            ));
         return;
       case 'Overdue Udhaar':
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const OverdueUdhaarScreen(),
-        ));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const OverdueUdhaarScreen(),
+            ));
         return;
       case 'Cash Book':
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const CashBookScreen(),
-        ));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const CashBookScreen(),
+            ));
         return;
       case 'Profit & Loss':
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const ProfitLossScreen(),
-        ));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ProfitLossScreen(),
+            ));
         return;
       case 'Balance Sheet':
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const BalanceSheetScreen(),
-        ));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const BalanceSheetScreen(),
+            ));
         return;
       default:
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$title screen is not connected in this branch yet.')),
+          SnackBar(
+              content:
+                  Text('$title screen is not connected in this branch yet.')),
         );
     }
   }
@@ -245,38 +268,49 @@ class LedgerAccountsScreen extends StatelessWidget {
               Expanded(
                 child: _cashMovementCard(
                   context,
-                  'Cash In', 'Rs. —', Icons.south_west_rounded,
-                  const Color(0xFF229B68), const Color(0xFFDCF5E8),
+                  'Cash In',
+                  'Rs. —',
+                  Icons.south_west_rounded,
+                  const Color(0xFF229B68),
+                  const Color(0xFFDCF5E8),
                 ),
               ),
               const SizedBox(width: 9),
               Expanded(
                 child: _cashMovementCard(
                   context,
-                  'Cash Out', 'Rs. —', Icons.north_east_rounded,
-                  const Color(0xFFE18A3C), const Color(0xFFFFEBD9),
+                  'Cash Out',
+                  'Rs. —',
+                  Icons.north_east_rounded,
+                  const Color(0xFFE18A3C),
+                  const Color(0xFFFFEBD9),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 21),
-          _heading('Udhaar & Customer Ledger', 'Customer credit, recovery and balances'),
+          _heading('Udhaar & Customer Ledger',
+              'Customer credit, recovery and balances'),
           const SizedBox(height: 10),
           _tileGrid(
             udhaarItems,
             columns: 2,
-            onTap: (index) => _openApprovedOption(context, udhaarItems[index].title),
+            onTap: (index) =>
+                _openApprovedOption(context, udhaarItems[index].title),
           ),
           const SizedBox(height: 20),
-          _heading('Cash & Banking', 'Manage cash records and account transfers'),
+          _heading(
+              'Cash & Banking', 'Manage cash records and account transfers'),
           const SizedBox(height: 10),
           _tileGrid(
             approvedItems.sublist(5, 7),
             columns: 2,
-            onTap: (index) => _openApprovedOption(context, approvedItems[index + 5].title),
+            onTap: (index) =>
+                _openApprovedOption(context, approvedItems[index + 5].title),
           ),
           const SizedBox(height: 20),
-          _heading('Financial Overview', 'Quick view of your business accounts'),
+          _heading(
+              'Financial Overview', 'Quick view of your business accounts'),
           const SizedBox(height: 10),
           _tileGrid(overview, columns: 2, showValue: true),
           const SizedBox(height: 20),
@@ -285,7 +319,8 @@ class LedgerAccountsScreen extends StatelessWidget {
           _tileGrid(
             approvedItems.sublist(7, 9),
             columns: 2,
-            onTap: (index) => _openApprovedOption(context, approvedItems[index + 7].title),
+            onTap: (index) =>
+                _openApprovedOption(context, approvedItems[index + 7].title),
           ),
         ],
       ),
@@ -419,15 +454,22 @@ class LedgerAccountsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(
-                    color: secondaryText, fontSize: 10, fontWeight: FontWeight.w600)),
+                  Text(title,
+                      style: const TextStyle(
+                          color: secondaryText,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 3),
-                  Text(value, style: TextStyle(
-                    color: color, fontSize: 14, fontWeight: FontWeight.bold)),
+                  Text(value,
+                      style: TextStyle(
+                          color: color,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: secondaryText, size: 17),
+            const Icon(Icons.chevron_right_rounded,
+                color: secondaryText, size: 17),
           ]),
         ),
       ),
@@ -740,7 +782,6 @@ class _LedgerSection {
   );
 }
 
-
 class _LedgerSearch extends StatefulWidget {
   final List<_LedgerItem> items;
   final ValueChanged<_LedgerItem> onSelect;
@@ -763,8 +804,10 @@ class _LedgerSearchState extends State<_LedgerSearch> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = widget.items.where((item) =>
-      item.title.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+    final matches = widget.items
+        .where((item) =>
+            item.title.toLowerCase().contains(_query.trim().toLowerCase()))
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -777,9 +820,11 @@ class _LedgerSearchState extends State<_LedgerSearch> {
             border: Border.all(color: const Color(0xFFD5EAF0)),
           ),
           child: Row(children: [
-            const Icon(Icons.search_rounded, color: Color(0xFF159AB0), size: 21),
+            const Icon(Icons.search_rounded,
+                color: Color(0xFF159AB0), size: 21),
             const SizedBox(width: 9),
-            Expanded(child: TextField(
+            Expanded(
+                child: TextField(
               controller: _controller,
               onChanged: (value) => setState(() => _query = value),
               decoration: const InputDecoration(
@@ -797,7 +842,8 @@ class _LedgerSearchState extends State<_LedgerSearch> {
                   _controller.clear();
                   setState(() => _query = '');
                 },
-                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF587987)),
+                icon: const Icon(Icons.close_rounded,
+                    size: 18, color: Color(0xFF587987)),
               ),
           ]),
         ),
@@ -806,7 +852,8 @@ class _LedgerSearchState extends State<_LedgerSearch> {
           if (matches.isEmpty)
             const Padding(
               padding: EdgeInsets.all(9),
-              child: Text('No matching Ledger option found.', style: TextStyle(color: Color(0xFF587987), fontSize: 11)),
+              child: Text('No matching Ledger option found.',
+                  style: TextStyle(color: Color(0xFF587987), fontSize: 11)),
             )
           else
             Container(
@@ -819,8 +866,13 @@ class _LedgerSearchState extends State<_LedgerSearch> {
                 for (final item in matches)
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF159AB0), size: 18),
-                    title: Text(item.title, style: const TextStyle(color: Color(0xFF18536A), fontSize: 12, fontWeight: FontWeight.w600)),
+                    leading: const Icon(Icons.arrow_forward_rounded,
+                        color: Color(0xFF159AB0), size: 18),
+                    title: Text(item.title,
+                        style: const TextStyle(
+                            color: Color(0xFF18536A),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                     onTap: () {
                       _controller.clear();
                       setState(() => _query = '');
