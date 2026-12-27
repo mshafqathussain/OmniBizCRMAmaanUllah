@@ -871,42 +871,81 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   Widget section(String number, String title, Color color, Widget child) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: const Color(0xFFFFFFFF),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFD5EAF0), width: 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1418536A),
+            blurRadius: 13,
+            offset: Offset(0, 5),
+          ),
+          BoxShadow(
+            color: Color(0x0A159AB0),
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 13,
-                backgroundColor: color.withOpacity(0.12),
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F7FA),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFC8E8EF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1418536A),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
                 child: Text(
                   number,
-                  style: TextStyle(
-                    color: color,
+                  style: const TextStyle(
+                    color: Color(0xFF159AB0),
                     fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF18536A),
+                  ),
+                ),
+              ),
+              Container(
+                width: 7,
+                height: 25,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF159AB0),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 11),
+            child: Divider(height: 1, color: Color(0xFFDDEEF2)),
+          ),
           child,
         ],
       ),
@@ -1103,40 +1142,176 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ),
               ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: addNewCustomer,
-                    icon: const Icon(Icons.person_add_alt_1, size: 15),
-                    label:
-                        const Text('Add New', style: TextStyle(fontSize: 11)),
-                  ),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: addNewCustomer,
+                icon: const Icon(Icons.person_add_alt_1, size: 17),
+                label: const Text(
+                  'Add New Customer',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: browseCustomers,
-                    icon: const Icon(Icons.people_outline, size: 15),
-                    label: const Text('Browse Customers',
-                        style: TextStyle(fontSize: 10)),
-                  ),
-                ),
-              ],
+              ),
             ),
             if (selectedCustomer != null)
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(9),
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: const Color(0xFFD5EAF0)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1418536A),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  '${selectedCustomer!['name'] ?? ''}\n'
-                  'Mobile: ${selectedCustomer!['mobile'] ?? '-'}',
-                  style: const TextStyle(fontSize: 11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F7FA),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.person,
+                            color: Color(0xFF159AB0),
+                            size: 25,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'SELECTED CUSTOMER',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: Color(0xFF587987),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                selectedCustomer!['name']?.toString() ?? '',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: Color(0xFF18536A),
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.verified,
+                          color: Color(0xFF159AB0),
+                          size: 21,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3FAFC),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'CUSTOMER ID',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Color(0xFF587987),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  '#${selectedCustomer!['id'] ?? '-'}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF18536A),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'MOBILE NUMBER',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Color(0xFF587987),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  selectedCustomer!['mobile']?.toString() ??
+                                      '-',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF18536A),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: Color(0xFF159AB0),
+                          size: 19,
+                        ),
+                        const SizedBox(width: 7),
+                        const Expanded(
+                          child: Text(
+                            'Previous Balance',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF587987),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          previousBalance.toStringAsFixed(2),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFF18536A),
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -1154,7 +1329,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     return section(
       '02',
       'Product Selection',
-      Colors.green,
+      const Color(0xFF159AB0),
       Column(
         children: [
           TextField(
@@ -1172,7 +1347,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               ),
               isDense: true,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(11),
               ),
             ),
           ),
@@ -1232,16 +1407,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             ),
           if (visibleProducts.isNotEmpty)
             SizedBox(
-              height: 250,
+              height: 285,
               child: GridView.builder(
                 primary: false,
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: visibleProducts.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  childAspectRatio: 0.95,
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
+                  crossAxisCount: 2,
+                  childAspectRatio: 0.80,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
                 ),
                 itemBuilder: (context, index) {
                   final product = visibleProducts[index];
@@ -1256,22 +1431,29 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   return InkWell(
                     onTap: () => addProduct(product),
                     child: Container(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFD5EAF0)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1418536A),
+                            blurRadius: 15,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           if (hasImage)
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(11),
                               child: Image.file(
                                 File(imagePath),
-                                height: 42,
-                                width: 48,
+                                height: 70,
+                                width: 70,
                                 fit: BoxFit.contain,
                                 errorBuilder: (context, error, stackTrace) =>
                                     const Icon(
@@ -1283,16 +1465,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             )
                           else
                             Container(
-                              height: 42,
-                              width: 48,
+                              height: 54,
+                              width: 62,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFDBEAFE),
+                                color: const Color(0xFFE8F7FA),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Icon(
                                 Icons.inventory_2_outlined,
-                                size: 25,
-                                color: Color(0xFF2563EB),
+                                size: 29,
+                                color: Color(0xFF159AB0),
                               ),
                             ),
                           const SizedBox(height: 2),
@@ -1302,7 +1484,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                                fontSize: 9, fontWeight: FontWeight.w600),
+                                fontSize: 12, fontWeight: FontWeight.w900),
                           ),
                           if (mrp > 0)
                             Text(
@@ -1310,7 +1492,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 7,
+                                fontSize: 9,
                                 color: Colors.grey,
                                 decoration: TextDecoration.lineThrough,
                               ),
@@ -1318,16 +1500,36 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           Text(
                             'Rs. ${product['selling_price'] ?? product['sale_price'] ?? product['price'] ?? 0}',
                             style: const TextStyle(
-                                fontSize: 8, color: Colors.green),
+                                fontSize: 11,
+                                color: Color(0xFF159AB0),
+                                fontWeight: FontWeight.w900),
                           ),
                           Text(
                             stock > 0 ? 'Stock: $stock $unit' : 'Out of Stock',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 7,
-                              color: stock > 0 ? Colors.blueGrey : Colors.red,
+                              fontSize: 9,
+                              color: stock > 0 ? Color(0xFF587987) : Colors.red,
                               fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF159AB0),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              '＋  ADD TO SALE',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ),
                         ],
@@ -1481,6 +1683,32 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     }
   }
 
+  void _changeSelectedQuantity(int index, double change) {
+    if (index < 0 || index >= selectedItems.length) return;
+
+    final item = selectedItems[index];
+    final current = (item['quantity'] as num).toDouble();
+    final next = current + change;
+
+    if (next < 1) return;
+
+    final stockValue = item['stock'];
+    if (change > 0 && stockValue is num && next > stockValue.toDouble()) {
+      showMessage('Available stock: ${stockValue.toString()}');
+      return;
+    }
+
+    final oldTotal = grandTotal;
+    final wasFullyPaid = (paid - oldTotal).abs() < 0.000001;
+
+    setState(() {
+      item['quantity'] = next;
+      if (selectedPayment != 'Udhaar' && wasFullyPaid) {
+        paidController.text = grandTotal.toStringAsFixed(2);
+      }
+    });
+  }
+
   Widget selectedProductsSection() {
     final totalQuantity = selectedItems.fold<double>(
       0,
@@ -1499,15 +1727,15 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF3E8FF),
-              borderRadius: BorderRadius.circular(7),
+              color: const Color(0xFFE5F6F8),
+              borderRadius: BorderRadius.circular(13),
             ),
             child: Text(
               'Total Quantity: ${totalQuantity.toStringAsFixed(totalQuantity % 1 == 0 ? 0 : 2)}',
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF6B21A8),
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF18536A),
               ),
             ),
           ),
@@ -1537,9 +1765,16 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFD5EAF0)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1018536A),
+                          blurRadius: 15,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1605,22 +1840,63 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               ),
                             ),
                             Container(
-                              width: 75,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 9,
+                                horizontal: 5,
+                                vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                borderRadius: BorderRadius.circular(6),
+                                color: const Color(0xFFE8F7FA),
+                                borderRadius: BorderRadius.circular(11),
                                 border: Border.all(
-                                  color: const Color(0xFFBFDBFE),
+                                  color: const Color(0xFFD5EAF0),
                                 ),
                               ),
-                              child: Text(
-                                'Qty: ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)}',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 10),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 30,
+                                      minHeight: 30,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    onPressed: quantity > 1
+                                        ? () =>
+                                            _changeSelectedQuantity(index, -1)
+                                        : null,
+                                    icon: const Icon(
+                                      Icons.remove_circle_outline,
+                                      size: 19,
+                                      color: Color(0xFF159AB0),
+                                    ),
+                                  ),
+                                  Text(
+                                    quantity.toStringAsFixed(
+                                      quantity % 1 == 0 ? 0 : 2,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF18536A),
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 30,
+                                      minHeight: 30,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    onPressed: () =>
+                                        _changeSelectedQuantity(index, 1),
+                                    icon: const Icon(
+                                      Icons.add_circle,
+                                      size: 19,
+                                      color: Color(0xFF159AB0),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1659,7 +1935,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.green,
+                                color: Color(0xFF159AB0),
                               ),
                             ),
                           ],
@@ -1877,14 +2153,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
               return Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
+                  color: const Color(0xFFE8F7FA),
                   borderRadius: BorderRadius.circular(7),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   icon,
                   size: 19,
-                  color: const Color(0xFF0369A1),
+                  color: const Color(0xFF159AB0),
                 ),
               );
             }
@@ -1906,23 +2182,23 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                   decoration: BoxDecoration(
                     gradient: active
                         ? const LinearGradient(
-                            colors: [Color(0xFFDCFCE7), Color(0xFFBBF7D0)],
+                            colors: [Color(0xFFDDF7FA), Color(0xFFB8EAF0)],
                           )
                         : const LinearGradient(
-                            colors: [Colors.white, Color(0xFFF1F5F9)],
+                            colors: [Colors.white, Color(0xFFF0FAFC)],
                           ),
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(17),
                     border: Border.all(
                       color: active
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFFE2E8F0),
+                          ? const Color(0xFF159AB0)
+                          : const Color(0xFFD5EAF0),
                       width: active ? 1.7 : 1,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.07),
-                        blurRadius: active ? 7 : 3,
-                        offset: const Offset(0, 3),
+                        color: const Color(0x24159AB0),
+                        blurRadius: active ? 13 : 7,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -1930,10 +2206,10 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                     children: [
                       if (active)
                         const Icon(Icons.check_circle,
-                            color: Color(0xFF15803D), size: 16)
+                            color: Color(0xFF159AB0), size: 16)
                       else
                         const Icon(Icons.circle_outlined,
-                            color: Colors.blueGrey, size: 16),
+                            color: const Color(0xFF9AB7C0), size: 16),
                       const SizedBox(width: 6),
                       SizedBox(
                         width: 25,
@@ -1949,7 +2225,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             fontWeight:
                                 active ? FontWeight.bold : FontWeight.w600,
                             color: active
-                                ? const Color(0xFF166534)
+                                ? const Color(0xFF18536A)
                                 : Colors.black87,
                           ),
                         ),
@@ -1964,9 +2240,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
               builder: (context, updateSheet) {
                 return Container(
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
+                    color: Color(0xFFEFF9FC),
                     borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(25)),
+                        BorderRadius.vertical(top: Radius.circular(28)),
                   ),
                   child: Column(
                     children: [
@@ -1975,7 +2251,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                         width: 42,
                         height: 5,
                         decoration: BoxDecoration(
-                          color: Colors.blueGrey.shade300,
+                          color: const Color(0xFF159AB0),
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
@@ -1987,7 +2263,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               child: Text(
                                 'Select Payment Method',
                                 style: TextStyle(
-                                    fontSize: 17, fontWeight: FontWeight.bold),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF18536A)),
                               ),
                             ),
                             IconButton(
@@ -2005,18 +2283,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                             const Text(
                               'QUICK OPTIONS',
                               style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.blueGrey),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: const Color(0xFF587987)),
                             ),
                             const SizedBox(height: 8),
                             GridView.count(
-                              crossAxisCount: 3,
+                              crossAxisCount: 2,
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               crossAxisSpacing: 8,
                               mainAxisSpacing: 8,
-                              childAspectRatio: 2.1,
+                              childAspectRatio: 2.8,
                               children: (isGeneralWalkIn && !allowWalkInUdhaar
                                       ? ['Cash', 'Online']
                                       : ['Cash', 'Udhaar', 'Online'])
@@ -2029,18 +2307,19 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               final pinned = pinnedCountries.contains(country);
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 12),
-                                padding: const EdgeInsets.all(11),
+                                padding: const EdgeInsets.all(13),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(18),
                                   border: Border.all(
-                                      color: const Color(0xFFE2E8F0)),
+                                      color: const Color(0xFFD5EAF0)),
                                   boxShadow: [
                                     BoxShadow(
                                       color:
                                           Colors.black.withValues(alpha: 0.045),
-                                      blurRadius: 7,
-                                      offset: const Offset(0, 3),
+                                      blurRadius: 14,
+                                      spreadRadius: 1,
+                                      offset: const Offset(0, 5),
                                     ),
                                   ],
                                 ),
@@ -2099,20 +2378,95 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                           ],
                         ),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFFFFFF), Color(0xFFE5F6F8)],
+                            ),
+                            borderRadius: BorderRadius.circular(17),
+                            border: Border.all(
+                              color: const Color(0xFF159AB0),
+                              width: 1.4,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x24159AB0),
+                                blurRadius: 12,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE0F4F7),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 26,
+                                    height: 26,
+                                    child:
+                                        paymentMethodLogo(temporarySelection),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'SELECTED PAYMENT METHOD',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFF587987),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      temporarySelection,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFF18536A),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.verified_rounded,
+                                color: Color(0xFF159AB0),
+                                size: 25,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       SafeArea(
                         top: false,
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
                           child: SizedBox(
                             width: double.infinity,
-                            height: 47,
+                            height: 52,
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF16A34A),
+                                backgroundColor: const Color(0xFF159AB0),
                                 foregroundColor: Colors.white,
-                                elevation: 4,
+                                elevation: 10,
+                                shadowColor: const Color(0x66159AB0),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
                               onPressed: () => Navigator.pop(
@@ -2170,7 +2524,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
             onTap: openPaymentPicker,
             child: Container(
               padding: const EdgeInsets.all(13),
@@ -2178,7 +2532,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 gradient: const LinearGradient(
                   colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
                 ),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: const Color(0xFF93C5FD)),
                 boxShadow: [
                   BoxShadow(
@@ -2199,7 +2553,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                       children: [
                         const Text('Selected Payment Method',
                             style: TextStyle(
-                                fontSize: 10, color: Colors.blueGrey)),
+                                fontSize: 10, color: Color(0xFF587987))),
                         Text(selectedPayment,
                             style: const TextStyle(
                                 fontSize: 13, fontWeight: FontWeight.bold)),
@@ -2453,7 +2807,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     return section(
       '07',
       'Order Notes / Remarks',
-      Colors.blueGrey,
+      Color(0xFF587987),
       input(
         'Order Notes',
         notesController,
@@ -3898,31 +4252,85 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             runSpacing: 7,
             children: [
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF159AB0),
+                  side: const BorderSide(color: Color(0xFFD5EAF0)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: () => _showSaleDocument(false),
                 icon: const Icon(Icons.visibility, size: 16),
                 label: const Text('Preview'),
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF159AB0),
+                  side: const BorderSide(color: Color(0xFFD5EAF0)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: () => _showSaleDocument(true),
                 icon: const Icon(Icons.receipt_long, size: 16),
                 label: const Text('Payment Slip'),
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF159AB0),
+                  side: const BorderSide(color: Color(0xFFD5EAF0)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: _printInvoice,
                 icon: const Icon(Icons.print, size: 16),
                 label: const Text('Print'),
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF159AB0),
+                  side: const BorderSide(color: Color(0xFFD5EAF0)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: _downloadInvoicePdf,
                 icon: const Icon(Icons.picture_as_pdf, size: 16),
                 label: const Text('Export PDF'),
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF159AB0),
+                  side: const BorderSide(color: Color(0xFFD5EAF0)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: _shareInvoicePdf,
                 icon: const Icon(Icons.share, size: 16),
                 label: const Text('Share PDF'),
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF159AB0),
+                  side: const BorderSide(color: Color(0xFFD5EAF0)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: _sendWhatsAppBill,
                 icon: const Icon(Icons.chat, size: 16),
                 label: const Text('WhatsApp'),
@@ -3938,74 +4346,125 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final pakistanDate = DateTime.now().toUtc().add(const Duration(hours: 5));
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF159AB0), Color(0xFF18536A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x3318536A),
+            blurRadius: 16,
+            offset: Offset(0, 7),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Container(
+                width: 43,
+                height: 43,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: const Icon(
+                  Icons.point_of_sale_rounded,
+                  color: Colors.white,
+                  size: 25,
+                ),
+              ),
+              const SizedBox(width: 11),
               const Expanded(
-                child: Text(
-                  'OmniBizCRM',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'OmniBizCRM',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'SMART BUSINESS MANAGEMENT',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
+                  horizontal: 11,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'NEW INVOICE',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF15803D),
+                child: Text(
+                  widget.saleId == null ? 'NEW SALE' : 'EDIT SALE',
+                  style: const TextStyle(
+                    color: Color(0xFF159AB0),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 3),
-          const Text(
-            'Smart Business Management',
-            style: TextStyle(fontSize: 10, color: Colors.blueGrey),
-          ),
-          const Divider(height: 16),
-          Row(
-            children: [
-              const Icon(Icons.calendar_today, size: 13),
-              const SizedBox(width: 5),
-              Text(
-                'Date: ${pakistanDate.day.toString().padLeft(2, '0')}-'
-                '${pakistanDate.month.toString().padLeft(2, '0')}-'
-                '${pakistanDate.year}',
-                style: const TextStyle(fontSize: 10),
-              ),
-              const Spacer(),
-              Text(
-                widget.saleId == null ? 'New Sale' : 'Edit Sale',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue,
+          const SizedBox(height: 17),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.13),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.calendar_month_rounded,
+                    color: Colors.white, size: 17),
+                const SizedBox(width: 7),
+                Text(
+                  '${pakistanDate.day.toString().padLeft(2, '0')}-'
+                  '${pakistanDate.month.toString().padLeft(2, '0')}-'
+                  '${pakistanDate.year}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
+                const Spacer(),
+                const Icon(Icons.receipt_long_rounded,
+                    color: Colors.white70, size: 16),
+                const SizedBox(width: 5),
+                const Text(
+                  'POS INVOICE',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -4015,17 +4474,21 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: const Color(0xFFEFF9FC),
       appBar: AppBar(
-        title: Text(widget.saleId == null ? 'New Sale' : 'Edit Sale'),
+        title: const Text(
+          'New Sale POS',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
         centerTitle: true,
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: const Color(0xFF18536A),
         elevation: 0,
+        surfaceTintColor: Colors.white,
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 22),
           children: [
             buildHeader(),
             customerSection(),
@@ -4035,51 +4498,75 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             paymentSection(),
             paymentSummarySection(),
             notesSection(),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 46,
-              child: ElevatedButton.icon(
-                onPressed: saving ? null : saveSale,
-                icon: saving
-                    ? const SizedBox(
-                        width: 17,
-                        height: 17,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.receipt_long, size: 18),
-                label: Text(
-                  saving
-                      ? 'Saving...'
-                      : widget.saleId == null
-                          ? 'Save Sale / Generate Order'
-                          : 'Update Sale',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
+            const SizedBox(height: 5),
+            Container(
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1F18536A),
+                    blurRadius: 16,
+                    offset: Offset(0, 5),
                   ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF16A34A),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
+                ],
+              ),
+              child: SizedBox(
+                height: 55,
+                child: ElevatedButton.icon(
+                  onPressed: saving ? null : saveSale,
+                  icon: saving
+                      ? const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_rounded, size: 21),
+                  label: Text(
+                    saving
+                        ? 'Saving...'
+                        : widget.saleId == null
+                            ? 'SAVE NEW SALE'
+                            : 'UPDATE SALE',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF159AB0),
+                    foregroundColor: Colors.white,
+                    elevation: 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
                   ),
                 ),
               ),
             ),
             if (lastGeneratedSaleDetails != null) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               invoiceActionsSection(),
             ],
-            const SizedBox(height: 8),
-            OutlinedButton(
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
               onPressed: saving ? null : _cancelSale,
-              child: const Text('Cancel'),
+              icon: const Icon(Icons.close_rounded, size: 18),
+              label: const Text('Cancel Sale'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF587987),
+                side: const BorderSide(color: Color(0xFFD5EAF0)),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             ),
-            const SizedBox(height: 15),
           ],
         ),
       ),
