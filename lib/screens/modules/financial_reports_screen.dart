@@ -735,6 +735,7 @@ class BalanceSheetScreen extends StatefulWidget {
 
 class _BalanceSheetState extends State<BalanceSheetScreen> {
   DateTime asOf = DateTime.now();
+  String selectedPeriod = 'Daily';
   ReportData? data;
   bool loading = true;
   String? error;
@@ -824,112 +825,326 @@ class _BalanceSheetState extends State<BalanceSheetScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
+
+    Widget periodButton(String label) {
+      final active = selectedPeriod == label;
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          if (label == 'Custom') {
+            setState(() => selectedPeriod = label);
+            choose();
+          } else {
+            setState(() => selectedPeriod = label);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? teal : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: active ? teal : line),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    active ? const Color(0x25159AB0) : const Color(0x0B18536A),
+                blurRadius: active ? 9 : 5,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: active ? Colors.white : deep,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget sectionTitle(String title, String subtitle, IconData icon) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 19, bottom: 9),
+        child: Row(
+          children: [
+            Container(
+              width: 37,
+              height: 37,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE1F4F7),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: line),
+              ),
+              child: Icon(icon, color: teal, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          color: deep,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 2),
+                  Text(subtitle,
+                      style: const TextStyle(color: muted, fontSize: 10)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget statusRow(String title, String status) {
+      return _TextRow(title, status);
+    }
+
     return Scaffold(
-        backgroundColor: bg,
-        appBar: AppBar(
-            backgroundColor: Colors.white,
-            foregroundColor: deep,
-            elevation: 0,
-            title: const Text('Balance Sheet',
-                style: TextStyle(fontWeight: FontWeight.w800)),
-            actions: [
-              IconButton(
-                  onPressed: refresh, icon: const Icon(Icons.refresh_rounded))
-            ]),
-        body: loading
-            ? const Center(child: CircularProgressIndicator(color: teal))
-            : error != null
-                ? _Error(error!, refresh)
-                : d == null
-                    ? const SizedBox()
-                    : RefreshIndicator(
-                        onRefresh: refresh,
-                        child: ListView(
-                            padding: const EdgeInsets.all(14),
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: deep,
+        elevation: 0,
+        title: const Text(
+          'Balance Sheet',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+        actions: [
+          IconButton(
+            onPressed: refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator(color: teal))
+          : error != null
+              ? _Error(error!, refresh)
+              : d == null
+                  ? const SizedBox()
+                  : RefreshIndicator(
+                      onRefresh: refresh,
+                      color: teal,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 25),
+                        children: [
+                          // Reporting period
+                          const Text(
+                            'REPORTING PERIOD',
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          Wrap(
+                            spacing: 7,
+                            runSpacing: 8,
                             children: [
-                              _DateCard(
-                                  'BALANCE SHEET DATE',
-                                  DateFormat('dd MMMM yyyy').format(asOf),
-                                  choose),
-                              const SizedBox(height: 13),
-                              _Hero(
-                                  'TOTAL TRACKED ASSETS',
-                                  money(d.assets),
-                                  'Liabilities ' +
-                                      money(d.payables) +
-                                      '  •  Equity not verified',
-                                  Icons.account_balance_rounded),
-                              const SizedBox(height: 18),
-                              const _Heading(
-                                  'Assets', 'Available asset records'),
-                              const _Group('CURRENT ASSETS',
-                                  Icons.account_balance_wallet_rounded, teal),
-                              _Tile('Customer Receivables', d.receivables,
-                                  Icons.people_alt_rounded, teal),
-                              _Tile('Inventory / Stock Value', d.stock,
-                                  Icons.inventory_2_rounded, green),
-                              _Tile('Total Current Assets Tracked', d.assets,
-                                  Icons.summarize_rounded, green,
-                                  bold: true),
-                              const _Group('NON-CURRENT ASSETS',
-                                  Icons.domain_rounded, muted),
-                              const _Empty(
-                                  'Fixed assets, equipment and property are not recorded in a dedicated asset register.'),
-                              const SizedBox(height: 18),
-                              const _Heading('Liabilities',
-                                  'Outstanding supplier balances'),
-                              const _Group('CURRENT LIABILITIES',
-                                  Icons.receipt_long_rounded, orange),
-                              _Tile('Supplier Payables', d.payables,
-                                  Icons.local_shipping_rounded, orange),
-                              const _Group('LONG-TERM LIABILITIES',
-                                  Icons.account_balance_rounded, muted),
-                              const _Empty(
-                                  'Long-term loans and non-current liabilities are not separately recorded.'),
-                              const SizedBox(height: 18),
-                              const _Heading("Owner's Equity",
-                                  'Capital and retained earnings'),
-                              const _TextRow('Opening Capital', 'Not recorded'),
-                              const _TextRow(
-                                  'Additional Investment', 'Not recorded'),
-                              const _TextRow(
-                                  'Retained Earnings / Profit', 'Not verified'),
-                              const _TextRow(
-                                  'Owner Withdrawals', 'Not recorded'),
-                              const _Note(
-                                  'Equity is not inferred as a balancing figure. Dedicated capital, investment and withdrawal entries are required for reliable equity totals.'),
-                              const SizedBox(height: 18),
-                              const _Heading('Balance Verification',
-                                  'Accounting equation check'),
-                              const _Verify(),
-                              const SizedBox(height: 18),
-                              const _Heading('Previous Period Comparison',
-                                  'Historical values from stored transactions'),
-                              const _Insight(
-                                  'Historical stock and cash',
-                                  'Not fully available',
-                                  'Stock value uses current quantity × purchase price. Past stock, cash and bank snapshots are not stored.',
-                                  Icons.history_rounded),
-                              const SizedBox(height: 18),
-                              const _Heading('Advanced Reports Center',
-                                  'Export or print tracked balances'),
-                              Row(children: [
-                                Expanded(
-                                    child: _Export(
-                                        'PDF / Print',
-                                        Icons.picture_as_pdf_rounded,
-                                        () => export(true))),
-                                const SizedBox(width: 9),
-                                Expanded(
-                                    child: _Export(
-                                        'Excel / CSV',
-                                        Icons.table_view_rounded,
-                                        () => export(false)))
-                              ]),
-                              const SizedBox(height: 12),
-                              const _Note(
-                                  'Tracked values include customer receivables, current inventory valuation and supplier payables. Cash, bank, fixed assets, loans, capital, investments and withdrawals are excluded until dedicated records are integrated. Supplier balances are sourced from supplier records; purchases are not double counted.')
-                            ])));
+                              periodButton('Daily'),
+                              periodButton('Weekly'),
+                              periodButton('Monthly'),
+                              periodButton('Quarterly'),
+                              periodButton('Yearly'),
+                              periodButton('Custom'),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _DateCard(
+                            'BALANCE SHEET AS OF',
+                            DateFormat('dd MMMM yyyy').format(asOf),
+                            choose,
+                          ),
+
+                          // Summary cards
+                          sectionTitle(
+                            'Financial Overview',
+                            'Balance sheet summary',
+                            Icons.account_balance_rounded,
+                          ),
+                          GridView.count(
+                            crossAxisCount: 2,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 9,
+                            crossAxisSpacing: 9,
+                            childAspectRatio: 1.65,
+                            children: [
+                              _Mini('Total Assets', money(d.assets), teal,
+                                  Icons.account_balance_wallet_rounded),
+                              _Mini('Total Liabilities', money(d.payables),
+                                  orange, Icons.receipt_long_rounded),
+                              const _Mini("Owner's Equity", 'Not verified',
+                                  green, Icons.person_pin_rounded),
+                              const _Mini('Net Worth', 'Not verified', deep,
+                                  Icons.savings_rounded),
+                            ],
+                          ),
+
+                          // Assets
+                          sectionTitle(
+                            'Assets',
+                            'Current and non-current business assets',
+                            Icons.account_balance_wallet_rounded,
+                          ),
+                          const _Group('CURRENT ASSETS',
+                              Icons.account_balance_wallet_rounded, teal),
+                          _Tile('Customer Receivables', d.receivables,
+                              Icons.people_alt_rounded, teal),
+                          _Tile('Inventory / Stock Value', d.stock,
+                              Icons.inventory_2_rounded, green),
+                          statusRow('Cash in Hand', 'Not recorded'),
+                          statusRow('Bank Accounts', 'Not recorded'),
+                          statusRow('Advance Payments', 'Not recorded'),
+                          statusRow('Other Current Assets', 'Not recorded'),
+                          _Tile('Total Current Assets Tracked', d.assets,
+                              Icons.summarize_rounded, green,
+                              bold: true),
+                          const _Group('NON-CURRENT ASSETS',
+                              Icons.domain_rounded, muted),
+                          statusRow('Furniture & Fixtures', 'Not recorded'),
+                          statusRow('Machinery & Equipment', 'Not recorded'),
+                          statusRow('Vehicles', 'Not recorded'),
+                          statusRow('Property', 'Not recorded'),
+                          statusRow('Other Fixed Assets', 'Not recorded'),
+                          const _Empty(
+                            'Fixed assets, equipment and property are not recorded in a dedicated asset register.',
+                          ),
+
+                          // Liabilities
+                          sectionTitle(
+                            'Liabilities',
+                            'Current and long-term obligations',
+                            Icons.receipt_long_rounded,
+                          ),
+                          const _Group('CURRENT LIABILITIES',
+                              Icons.receipt_long_rounded, orange),
+                          _Tile('Supplier Payables', d.payables,
+                              Icons.local_shipping_rounded, orange),
+                          statusRow('Outstanding Expenses', 'Not recorded'),
+                          statusRow('Short-Term Loans', 'Not recorded'),
+                          statusRow('Customer Advances', 'Not recorded'),
+                          statusRow(
+                              'Other Current Liabilities', 'Not recorded'),
+                          const _Group('LONG-TERM LIABILITIES',
+                              Icons.account_balance_rounded, muted),
+                          statusRow('Long-Term Loans', 'Not recorded'),
+                          statusRow('Other Long-Term Payables', 'Not recorded'),
+                          const _Empty(
+                            'Long-term loans and non-current liabilities are not separately recorded.',
+                          ),
+                          _TextRow('Total Liabilities', money(d.payables)),
+
+                          // Owner equity
+                          sectionTitle(
+                            "Owner's Equity",
+                            'Capital, investments and retained earnings',
+                            Icons.person_pin_rounded,
+                          ),
+                          const _Group('CAPITAL & EQUITY',
+                              Icons.account_balance_rounded, green),
+                          statusRow('Opening Capital', 'Not recorded'),
+                          statusRow('Additional Investment', 'Not recorded'),
+                          statusRow('Retained Earnings', 'Not verified'),
+                          statusRow(
+                              'Current Period Profit / Loss', 'Not verified'),
+                          statusRow('Owner Withdrawals', 'Not recorded'),
+                          statusRow('Capital Adjustments', 'Not recorded'),
+                          const _TextRow(
+                              "Total Owner's Equity", 'Not verified'),
+                          const _Note(
+                            'Equity is not inferred as a balancing figure. Dedicated capital, investment, profit and withdrawal records are required for a reliable equity total.',
+                          ),
+
+                          // Verification
+                          sectionTitle(
+                            'Balance Verification',
+                            'Accounting equation check',
+                            Icons.verified_user_rounded,
+                          ),
+                          const _Verify(),
+                          _TextRow('Total Assets', money(d.assets)),
+                          _TextRow(
+                              'Liabilities + Owner Equity', 'Not verified'),
+                          const _TextRow('Difference', 'Not verified'),
+
+                          // Previous period comparison
+                          sectionTitle(
+                            'Previous Period Comparison',
+                            'Historical comparison status',
+                            Icons.compare_arrows_rounded,
+                          ),
+                          const _Insight(
+                            'Assets Growth',
+                            'Not available',
+                            'Historical asset snapshots are not fully stored.',
+                            Icons.trending_up_rounded,
+                          ),
+                          const _Insight(
+                            'Liabilities Change',
+                            'Not available',
+                            'Historical liability comparison is not available here.',
+                            Icons.compare_arrows_rounded,
+                          ),
+                          const _Insight(
+                            'Equity Growth',
+                            'Not verified',
+                            'Capital and equity history is not recorded.',
+                            Icons.account_balance_rounded,
+                          ),
+                          const _Insight(
+                            'Net Worth Change',
+                            'Not verified',
+                            'Complete historical balance sheet records are required.',
+                            Icons.show_chart_rounded,
+                          ),
+
+                          // Reports and history
+                          sectionTitle(
+                            'Reports & History',
+                            'Available export and record information',
+                            Icons.description_rounded,
+                          ),
+                          statusRow(
+                              'Detailed Account History', 'Not available'),
+                          statusRow('Monthly Balance History', 'Not available'),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _Export(
+                                  'PDF / Print',
+                                  Icons.picture_as_pdf_rounded,
+                                  () => export(true),
+                                ),
+                              ),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: _Export(
+                                  'Excel / CSV',
+                                  Icons.table_view_rounded,
+                                  () => export(false),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 13),
+                          const _Note(
+                            'Tracked values include customer receivables, current inventory valuation and supplier payables. Cash, bank, fixed assets, loans, capital, investments and withdrawals are excluded until dedicated records are integrated. Supplier balances are sourced from supplier records; purchases are not double counted.',
+                          ),
+                        ],
+                      ),
+                    ),
+    );
   }
 }
 
