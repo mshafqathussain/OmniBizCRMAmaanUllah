@@ -299,20 +299,7 @@ class NewSaleV1000PreviewScreen extends StatelessWidget {
                 chip(s),
             ]),
           ]),
-          section('Billing Dashboard', Icons.calculate_rounded, [
-            line('Gross Subtotal', 'Rs. 2,500'),
-            line('Product Discount', 'Rs. 100'),
-            line('Bill Discount', 'Rs. 0'),
-            line('Sales Tax', 'Rs. 0'),
-            line('Delivery Charges', 'Rs. 100'),
-            line('Other Charges', 'Rs. 0'),
-            line('Previous Balance', 'Rs. 500'),
-            line('WHT', 'Rs. 0'),
-            const Divider(color: _border),
-            line('Net Payable', 'Rs. 3,000'),
-            line('Paid Amount', 'Rs. 1,000'),
-            line('Remaining Balance', 'Rs. 2,000'),
-          ]),
+          const BillingDashboardPreview(),
           section('Payment Control Center', Icons.account_balance_wallet, [
             tiles([
               'Cash',
@@ -426,6 +413,230 @@ class NewSaleV1000PreviewScreen extends StatelessWidget {
           const SizedBox(height: 12),
         ],
       ),
+    );
+  }
+}
+
+
+class BillingDashboardPreview extends StatefulWidget {
+  const BillingDashboardPreview({super.key});
+
+  @override
+  State<BillingDashboardPreview> createState() =>
+      _BillingDashboardPreviewState();
+}
+
+class _BillingDashboardPreviewState extends State<BillingDashboardPreview> {
+  final Map<String, double> _charges = {
+    'Bill Discount': 0,
+    'Sales Tax': 0,
+    'Delivery Charges': 100,
+    'Other Charges': 0,
+    'Previous Customer Balance': 500,
+    'WHT': 0,
+    'Additional Tax / Service Charges': 0,
+    'Previous Advance / Available Credit': 0,
+    'Credit Adjustment': 0,
+    'Round Off': 0,
+  };
+  double _paid = 1000;
+  final double _gross = 2500;
+  final double _productDiscount = 100;
+
+  double get _net {
+    final extra = _charges.entries
+        .where((e) => e.key != 'Previous Advance / Available Credit')
+        .fold<double>(0, (sum, e) => sum + e.value);
+    return (_gross - _productDiscount + extra -
+            _charges['Previous Advance / Available Credit']!)
+        .clamp(0, double.infinity);
+  }
+
+  double get _remaining => (_net - _paid).clamp(0, double.infinity);
+  double get _change => (_paid - _net).clamp(0, double.infinity);
+
+  void _editCharge(String key) {
+    final controller =
+        TextEditingController(text: _charges[key]!.toStringAsFixed(0));
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Edit ' + key),
+        content: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            prefixText: 'Rs. ',
+            hintText: 'Enter amount',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = double.tryParse(controller.text.trim());
+              if (value == null || value < 0) return;
+              setState(() => _charges[key] = value);
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
+  Widget _amount(String label, double value, {bool strong = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        Expanded(
+          child: Text(label,
+              style: TextStyle(
+                  color: _deep,
+                  fontSize: 12,
+                  fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
+        ),
+        Text('Rs. ' + value.toStringAsFixed(2),
+            style: TextStyle(
+                color: _deep,
+                fontSize: 12,
+                fontWeight: strong ? FontWeight.w900 : FontWeight.w700)),
+      ]),
+    );
+  }
+
+  Widget _editable(String key) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(children: [
+        Expanded(
+          child: Text(key,
+              style: const TextStyle(color: _deep, fontSize: 12)),
+        ),
+        Text('Rs. ' + _charges[key]!.toStringAsFixed(2),
+            style: const TextStyle(
+                color: _deep, fontSize: 12, fontWeight: FontWeight.w800)),
+        IconButton(
+          tooltip: 'Edit ' + key,
+          visualDensity: VisualDensity.compact,
+          onPressed: () => _editCharge(key),
+          icon: const Icon(Icons.edit_outlined, color: _teal, size: 17),
+        ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _remaining <= 0 ? 'Paid' : _paid > 0 ? 'Partial' : 'Pending';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: _border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          CircleAvatar(
+            radius: 17,
+            backgroundColor: Color(0xFFE5F6F8),
+            child: Icon(Icons.calculate_rounded, color: _teal, size: 19),
+          ),
+          SizedBox(width: 9),
+          Expanded(
+            child: Text('Billing Dashboard',
+                style: TextStyle(
+                    color: _deep, fontSize: 15, fontWeight: FontWeight.w800)),
+          ),
+          Text('LIVE',
+              style: TextStyle(
+                  color: _teal, fontSize: 10, fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 12),
+        _amount('Gross Subtotal', _gross),
+        _amount('Total Items / Quantity', 1),
+        _amount('Product-wise Discount', _productDiscount),
+        const Divider(color: _border),
+        for (final key in _charges.keys) _editable(key),
+        const Divider(color: _border),
+        _amount('Net Payable', _net, strong: true),
+        _amount('Paid Amount', _paid, strong: true),
+        _amount('Remaining Balance', _remaining, strong: true),
+        _amount('Change Return', _change),
+        const SizedBox(height: 7),
+        Row(children: [
+          const Expanded(
+            child: Text('Payment Status',
+                style: TextStyle(
+                    color: _deep, fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: _remaining <= 0
+                  ? const Color(0xFFE8F7ED)
+                  : const Color(0xFFFFF4DF),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(status,
+                style: const TextStyle(
+                    color: _deep, fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              final controller =
+                  TextEditingController(text: _paid.toStringAsFixed(0));
+              showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Edit Paid Amount'),
+                  content: TextField(
+                    controller: controller,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      prefixText: 'Rs. ',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () {
+                        final value = double.tryParse(controller.text.trim());
+                        if (value == null || value < 0) return;
+                        setState(() => _paid = value);
+                        Navigator.pop(dialogContext);
+                      },
+                      child: const Text('Save'),
+                    ),
+                  ],
+                ),
+              ).whenComplete(controller.dispose);
+            },
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            label: const Text('Edit Paid Amount'),
+          ),
+        ),
+        const Text(
+          'Demo preview only · Changes recalculate on this screen and are not saved to the database.',
+          style: TextStyle(color: Colors.blueGrey, fontSize: 10),
+        ),
+      ]),
     );
   }
 }
