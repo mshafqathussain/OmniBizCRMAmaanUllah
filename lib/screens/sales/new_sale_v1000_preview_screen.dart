@@ -444,16 +444,25 @@ class _BillingDashboardPreviewState extends State<BillingDashboardPreview> {
   final double _productDiscount = 100;
 
   double get _net {
-    final extra = _charges.entries
-        .where((e) => e.key != 'Previous Advance / Available Credit')
-        .fold<double>(0, (sum, e) => sum + e.value);
-    return (_gross - _productDiscount + extra -
-            _charges['Previous Advance / Available Credit']!)
-        .clamp(0, double.infinity);
+    final total = _gross -
+        _productDiscount -
+        _charges['Bill Discount']! +
+        _charges['Sales Tax']! +
+        _charges['Delivery Charges']! +
+        _charges['Other Charges']! +
+        _charges['Previous Customer Balance']! -
+        _charges['WHT']! +
+        _charges['Additional Tax / Service Charges']! -
+        _charges['Previous Advance / Available Credit']! -
+        _charges['Credit Adjustment']! +
+        _charges['Round Off']!;
+    return total.clamp(0, double.infinity).toDouble();
   }
 
-  double get _remaining => (_net - _paid).clamp(0, double.infinity);
-  double get _change => (_paid - _net).clamp(0, double.infinity);
+  double get _remaining =>
+      (_net - _paid).clamp(0, double.infinity).toDouble();
+  double get _change =>
+      (_paid - _net).clamp(0, double.infinity).toDouble();
 
   void _editCharge(String key) {
     final controller =
