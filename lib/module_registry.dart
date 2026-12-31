@@ -38,6 +38,8 @@ List<AppModule> get staffPermissionModules =>
 
 const modules = <AppModule>[
   AppModule(
+      'New Sale Virtual', 'Sales', Icons.point_of_sale, ['POS Layout Preview']),
+  AppModule(
       'Cash & Drawer Management',
       'Accounts',
       Icons.account_balance_wallet_rounded,
@@ -51,9 +53,6 @@ const modules = <AppModule>[
       staffEnabled: true),
   AppModule('Dashboard', 'Home', Icons.dashboard,
       ['Business Overview', 'Today Summary', 'Quick Actions']),
-  AppModule('New Sale', 'Sales', Icons.point_of_sale,
-      ['Create New Sale', 'Sale History', 'Sale Details', 'Payment Received'],
-      staffEnabled: true),
   AppModule('Sales Return', 'Sales', Icons.assignment_return,
       ['New Sales Return', 'Return History', 'Refund Details']),
   AppModule('Sale Return & Refund', 'Sales', Icons.assignment_return_rounded,

@@ -9,9 +9,9 @@ import 'database/app_database.dart';
 import 'screens/dashboard/dashboard_screen.dart' as approved_dashboard;
 import 'screens/expenses/expense_management_screen.dart';
 import 'screens/products/product_management_screen.dart';
-import 'screens/sales/new_sale_screen.dart';
 import 'screens/sales/return_approval_screen.dart';
 import 'screens/sales/sales_return_screen.dart';
+import 'screens/sales/new_sale_virtual_screen.dart';
 import 'screens/sales/sale_return_refund_dashboard_screen.dart';
 import 'screens/modules/module_entry_screen.dart';
 import 'screens/modules/cash_drawer_management_screen.dart';
@@ -52,9 +52,6 @@ class _PersistentBottomNavigationState
     switch (index) {
       case 0:
         navigator.popUntil((route) => route.isFirst);
-        break;
-      case 1:
-        openModuleByName(navContext, 'New Sale');
         break;
       case 2:
         openModuleByName(navContext, 'Customers');
@@ -394,23 +391,11 @@ class _OmniBizCRMState extends State<OmniBizCRM> {
     return Builder(
       builder: (homeContext) => approved_dashboard.DashboardScreen(
         ownerAccount: _ownerAccount,
-        onNewOrder: () => openModuleByName(homeContext, 'New Sale'),
-        onNewSale: () => openModuleByName(homeContext, 'New Sale'),
         onNewPurchase: () =>
             openModuleByName(homeContext, 'Purchase & Purchase Return'),
         onAddExpense: () => openModuleByName(homeContext, 'Expenses'),
         onOpenModule: (name) =>
             openModuleByName(homeContext, name, onLogout: _logoutOwner),
-        onEditSale: (bill) async {
-          await Navigator.push(
-            homeContext,
-            MaterialPageRoute(
-              builder: (_) => NewSaleScreen(
-                saleId: (bill['id'] as num).toInt(),
-              ),
-            ),
-          );
-        },
         onDeleteSale: (bill) async {
           try {
             await AppDatabase.instance.deleteSaleSafely(
@@ -2321,6 +2306,9 @@ void openModule(BuildContext context, AppModule module,
   Widget screen;
 
   switch (module.name) {
+    case 'New Sale Virtual':
+      screen = const NewSaleVirtualScreen();
+      break;
     case 'Cash & Drawer Management':
       screen = const CashDrawerManagementScreen();
       break;
@@ -2340,11 +2328,6 @@ void openModule(BuildContext context, AppModule module,
     case 'Suppliers':
       screen = const SupplierManagementScreen();
       break;
-
-    case 'New Sale':
-      screen = const NewSaleScreen();
-      break;
-
     case 'Products':
       screen = const ProductManagementScreen();
       break;
@@ -2498,22 +2481,10 @@ class _OmniSplashScreenState extends State<OmniSplashScreen>
           pageBuilder: (_, animation, __) => FadeTransition(
             opacity: animation,
             child: approved_dashboard.DashboardScreen(
-              onNewOrder: () => openModuleByName(context, 'New Sale'),
-              onNewSale: () => openModuleByName(context, 'New Sale'),
               onNewPurchase: () =>
                   openModuleByName(context, 'Purchase & Purchase Return'),
               onAddExpense: () => openModuleByName(context, 'Expenses'),
               onOpenModule: (name) => openModuleByName(context, name),
-              onEditSale: (bill) async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => NewSaleScreen(
-                      saleId: (bill['id'] as num).toInt(),
-                    ),
-                  ),
-                );
-              },
               onDeleteSale: (bill) async {
                 try {
                   await AppDatabase.instance.deleteSaleSafely(

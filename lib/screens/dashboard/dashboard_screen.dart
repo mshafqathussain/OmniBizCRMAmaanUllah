@@ -12,8 +12,6 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     super.key,
     this.ownerAccount,
-    this.onNewOrder,
-    this.onNewSale,
     this.onNewPurchase,
     this.onAddExpense,
     this.onOpenModule,
@@ -23,8 +21,6 @@ class DashboardScreen extends StatefulWidget {
   });
 
   final Map<String, dynamic>? ownerAccount;
-  final DashboardAction? onNewOrder;
-  final DashboardAction? onNewSale;
   final DashboardAction? onNewPurchase;
   final DashboardAction? onAddExpense;
   final DashboardModuleAction? onOpenModule;
@@ -599,9 +595,6 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   ),
                   const SizedBox(height: 9),
                   Row(children: [
-                    Expanded(
-                        child: quick('New Sale', Icons.shopping_cart_outlined,
-                            () => runAction(widget.onNewSale, 'New Sale'))),
                     const SizedBox(width: 8),
                     Expanded(
                         child: quick('Purchase', Icons.inventory_2_outlined,
@@ -1013,7 +1006,6 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
 
   void _showMoreModules() {
     const modules = [
-      'New Sale',
       'Sales Return',
       'Orders & Quotations',
       'Products',
@@ -1132,9 +1124,6 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
 
                   switch (index) {
                     case 0:
-                      break;
-                    case 1:
-                      openModule('New Sale');
                       break;
                     case 2:
                       openModule('Customers');
