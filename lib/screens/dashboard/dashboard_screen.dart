@@ -570,8 +570,8 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                       onTap: () => runAction(
                           widget.onOpenModule == null
                               ? null
-                              : () => widget.onOpenModule!('Orders'),
-                          'Orders'),
+                              : () => widget.onOpenModule!('New Sale Virtual'),
+                          'New Sale Virtual'),
                       child: const Padding(
                         padding: EdgeInsets.all(15),
                         child: Row(children: [
