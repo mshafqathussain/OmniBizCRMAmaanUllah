@@ -567,7 +567,11 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => runAction(widget.onNewOrder, 'New Order'),
+                      onTap: () => runAction(
+                          widget.onOpenModule == null
+                              ? null
+                              : () => widget.onOpenModule!('Orders'),
+                          'Orders'),
                       child: const Padding(
                         padding: EdgeInsets.all(15),
                         child: Row(children: [
