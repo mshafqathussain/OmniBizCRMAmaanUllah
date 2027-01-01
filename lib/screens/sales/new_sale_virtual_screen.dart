@@ -1,5 +1,34 @@
 import 'package:flutter/material.dart';
 
+class _PaymentDetailLine extends StatelessWidget {
+  final String label;
+
+  const _PaymentDetailLine(this.label);
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFF64818A),
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const Text(
+            '—',
+            style: TextStyle(
+              color: Colors.black,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      );
+}
+
 class NewSaleVirtualScreen extends StatefulWidget {
   const NewSaleVirtualScreen({super.key});
 
@@ -119,89 +148,347 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
             _action(Icons.edit_note_rounded, 'Edit Cart Items'),
           ]),
           const SizedBox(height: 14),
-          _section(4, 'BILLING DASHBOARD', Icons.calculate_rounded, [
-            _info('Subtotal', 'PKR ${subtotal.toStringAsFixed(2)}'),
-            const SizedBox(height: 8),
-            _info('Discount', 'PKR 0.00'),
-            const SizedBox(height: 8),
-            _info('Tax & Additional Charges', 'PKR 0.00'),
-            const SizedBox(height: 12),
-            _totalCard('GRAND TOTAL', 'PKR ${total.toStringAsFixed(2)}'),
-            const SizedBox(height: 10),
-            _action(Icons.tune_rounded, 'Adjust Billing'),
-          ]),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: const Color(0xFFB9A77B), width: 1.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 9,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.calculate_rounded,
+                        color: Color(0xFF967B43), size: 27),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        '04 — BILLING DASHBOARD',
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 17),
+                _billingRow('Subtotal', 'Rs. ${subtotal.toStringAsFixed(2)}'),
+                _billingRow('Item Discount', 'Rs. 0.00'),
+                _billingRow('Bill Discount', 'Rs. 0.00'),
+                _billingRow('Tax', 'Rs. 0.00'),
+                _billingRow('Withholding Tax', 'Rs. 0.00'),
+                _billingRow('Delivery Charges', 'Rs. 0.00'),
+                _billingRow('Other Charges', 'Rs. 0.00'),
+                _billingRow('Previous Balance', 'Rs. 0.00'),
+                const SizedBox(height: 13),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF2EBDD),
+                    borderRadius: BorderRadius.circular(15),
+                    border:
+                        Border.all(color: const Color(0xFFC1B18C), width: 1.3),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'TOTAL NET PAYABLE',
+                        style: TextStyle(
+                          color: Color(0xFF806A40),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Rs. ${total.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          color: Color(0xFF806A40),
+                          fontSize: 23,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
-          _section(5, 'PAYMENT CONTROL CENTER',
-              Icons.account_balance_wallet_rounded, [
-            _label('Payment Method'),
-            _select(
-                payment,
-                [
-                  'Cash',
-                  'Bank Transfer',
-                  'Raast',
-                  'JazzCash',
-                  'Easypaisa',
-                  'Card',
-                  'Credit / Udhaar'
-                ],
-                (v) => setState(() => payment = v)),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: _info('Amount Paid', 'PKR 0.00')),
-              const SizedBox(width: 8),
-              Expanded(
-                  child:
-                      _info('Balance Due', 'PKR ${total.toStringAsFixed(2)}')),
-            ]),
-            const SizedBox(height: 10),
-            _action(Icons.payments_rounded, 'Payment Details'),
-          ]),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: const Color(0xFFB9C9CB), width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.account_balance_wallet_rounded,
+                        color: Color(0xFF176F7C), size: 29),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        '05 — PAYMENT CONTROL CENTER',
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 17),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1.05,
+                  children: [
+                    _paymentTile(Icons.payments_outlined, 'CASH',
+                        const Color(0xFF328566), 'Cash'),
+                    _paymentTile(Icons.account_balance_rounded, 'BANK',
+                        const Color(0xFF176F7C), 'Bank'),
+                    _paymentTile(Icons.credit_card_rounded, 'CARD',
+                        const Color(0xFF526B7C), 'Card'),
+                    _paymentTile(Icons.account_balance_wallet_outlined,
+                        'WALLET', const Color(0xFF9A7B42), 'Wallet'),
+                    _paymentTile(Icons.menu_book_rounded, 'UDHAAR',
+                        const Color(0xFFB87550), 'Credit / Udhaar'),
+                    _paymentTile(Icons.monetization_on_outlined, 'OTHER',
+                        const Color(0xFF64818A), 'Other'),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F3F8),
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _PaymentDetailLine('Received Amount'),
+                      SizedBox(height: 19),
+                      _PaymentDetailLine('Remaining Amount'),
+                      SizedBox(height: 19),
+                      _PaymentDetailLine('Payment Reference'),
+                      SizedBox(height: 19),
+                      _PaymentDetailLine('Payment Notes'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 13),
+                SizedBox(
+                  width: double.infinity,
+                  height: 64,
+                  child: ElevatedButton(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF176F7C),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                    ),
+                    child: const Text(
+                      'SPLIT PAYMENT',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
           _section(6, 'INVOICE STUDIO', Icons.receipt_long_rounded, [
-            _info('Invoice Style', '5D Metallic Premium POS'),
-            const SizedBox(height: 8),
-            _info('Invoice Format', 'Thermal • A4 • Digital'),
-            const SizedBox(height: 10),
-            _action(Icons.visibility_rounded, 'Preview Bill / Invoice'),
-            _action(Icons.print_rounded, 'Print Invoice'),
-            _action(Icons.picture_as_pdf_rounded, 'PDF / Share'),
+            _studioGrid([
+              {'icon': Icons.receipt_long_rounded, 'label': 'Bill Slip'},
+              {'icon': Icons.print_rounded, 'label': 'Print'},
+              {'icon': Icons.share_rounded, 'label': 'Share'},
+              {'icon': Icons.picture_as_pdf_rounded, 'label': 'PDF'},
+              {
+                'icon': Icons.pause_circle_outline_rounded,
+                'label': 'Hold Sale'
+              },
+              {
+                'icon': Icons.check_circle_outline_rounded,
+                'label': 'Complete Sale'
+              },
+            ]),
           ]),
           const SizedBox(height: 14),
           _section(7, 'INVOICE HISTORY', Icons.history_rounded, [
-            _info('Recent Invoices', 'Virtual sample history'),
-            const SizedBox(height: 8),
-            _history('INV-000121', 'Ahmed Ali', 'PKR 4,500.00'),
-            _history('INV-000122', 'Usman Traders', 'PKR 8,200.00'),
-            _history('INV-000123', 'Walk-in Customer', 'PKR 1,950.00'),
-            const SizedBox(height: 10),
-            _action(Icons.search_rounded, 'Search Invoice History'),
+            _historyHeading('Invoice Summary'),
+            _historyGrid([
+              ['Total Invoices', '0'],
+              ['Full Paid', '0'],
+              ['Partial Paid', '0'],
+              ['Unpaid', '0'],
+              ['Udhaar', '0'],
+              ['Udhaar Paid', '0'],
+            ]),
+            const SizedBox(height: 14),
+            _historyHeading('Invoice Categories'),
+            _historyGrid([
+              ['All Invoices', ''],
+              ['Full Paid', ''],
+              ['Partial Paid', ''],
+              ['Unpaid', ''],
+              ['Udhaar', ''],
+              ['Udhaar Paid', ''],
+              ['Partially Paid Udhaar', ''],
+              ['Overdue Udhaar', ''],
+              ['Returned', ''],
+              ['Cancelled', ''],
+            ]),
+            const SizedBox(height: 14),
+            _historyHeading('Invoice Records — All Details'),
+            _historyGrid([
+              ['Invoice Number', '—'],
+              ['Payment Status', '—'],
+              ['Invoice Date', '—'],
+              ['Customer Name', '—'],
+              ['Total Amount', '—'],
+              ['Received Amount', '—'],
+              ['Remaining Balance', '—'],
+              ['Delivery Charges', '—'],
+              ['Other Charges', '—'],
+              ['Discount', '—'],
+              ['Tax', '—'],
+              ['Withholding Tax', '—'],
+              ['Paid Amount', '—'],
+              ['Unpaid Amount', '—'],
+              ['Udhaar Amount', '—'],
+              ['Partial Amount', '—'],
+            ]),
+            const SizedBox(height: 14),
+            _historyHeading('Invoice Actions'),
+            _historyActionGrid([
+              ['View', Icons.visibility_rounded],
+              ['Print', Icons.print_rounded],
+              ['Share', Icons.share_rounded],
+              ['Receive Payment', Icons.payments_rounded],
+              ['Return', Icons.keyboard_return_rounded],
+              ['Cancel', Icons.cancel_outlined],
+            ]),
+            const SizedBox(height: 12),
+            _historyHeading('Invoice Reports'),
+            _historyActionGrid([
+              ['PDF', Icons.picture_as_pdf_rounded],
+              ['Excel', Icons.table_chart_rounded],
+              ['Print History', Icons.print_rounded],
+              ['Sales Summary', Icons.summarize_rounded],
+            ]),
           ]),
           const SizedBox(height: 14),
           _section(8, 'BILL / INVOICE HISTORY', Icons.receipt_rounded, [
-            _info('Document Center', 'Bills • Invoices • Payment Slips'),
-            const SizedBox(height: 8),
-            _history('BILL-000121', 'Paid • Cash', 'View Bill'),
-            _history('INV-000122', 'Partial • Bank', 'View Invoice'),
-            _history('INV-000123', 'Credit • Udhaar', 'View Statement'),
-            const SizedBox(height: 10),
-            _action(Icons.folder_open_rounded, 'Open Document History'),
+            _goldHeading('Bill Status'),
+            _goldGrid([
+              'All Bills',
+              'Paid Bills',
+              'Partial Bills',
+              'Unpaid Bills',
+              'Udhaar Bills',
+              'Overdue Bills',
+              'Returned Bills',
+              'Cancelled Bills',
+            ]),
+            const SizedBox(height: 14),
+            _goldHeading('Bill Records — All Details'),
+            _goldGrid([
+              'Bill Number',
+              'Invoice Number',
+              'Payment Status',
+              'Bill Date',
+              'Customer Name',
+              'Total Amount',
+              'Received Amount',
+              'Remaining Balance',
+              'Delivery Charges',
+              'Other Charges',
+              'Discount',
+              'Tax',
+              'Withholding Tax',
+              'Paid Amount',
+              'Unpaid Amount',
+              'Udhaar Amount',
+              'Partial Amount',
+            ]),
+            const SizedBox(height: 14),
+            _goldHeading('Bill Actions'),
+            _goldActionGrid([
+              ['View Bill', Icons.visibility_rounded],
+              ['Print Bill', Icons.print_rounded],
+              ['Share Bill', Icons.share_rounded],
+              ['Receive Payment', Icons.payments_rounded],
+              ['Return Bill', Icons.keyboard_return_rounded],
+              ['Cancel Bill', Icons.cancel_outlined],
+            ]),
+            const SizedBox(height: 12),
+            _goldHeading('Bill Reports'),
+            _goldActionGrid([
+              ['PDF', Icons.picture_as_pdf_rounded],
+              ['Excel', Icons.table_chart_rounded],
+              ['Print History', Icons.print_rounded],
+              ['Sales Summary', Icons.summarize_rounded],
+            ]),
           ]),
           const SizedBox(height: 14),
           if (invoicePreview) _invoicePreview(),
-          _metalButton(Icons.receipt_long_rounded, 'PREVIEW BILL SLIP',
-              () => setState(() => invoicePreview = !invoicePreview)),
+          _metalButton(
+            Icons.receipt_long_rounded,
+            'PREVIEW BILL SLIP',
+            () => setState(() => invoicePreview = !invoicePreview),
+          ),
           const SizedBox(height: 8),
           _metalButton(
-              Icons.save_rounded,
-              'SAVE SALE (VIRTUAL)',
-              () => _message(
-                  'Virtual prototype only — database save is disabled.')),
+            Icons.save_rounded,
+            'SAVE SALE',
+            _saveSaleVirtual,
+          ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(Icons.close_rounded),
-            label: const Text('CANCEL'),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _confirmCancel,
+              icon: const Icon(Icons.close_rounded),
+              label: const Text('CANCEL SALE'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF9B4545),
+                side: const BorderSide(color: Color(0xFFD9A6A6)),
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 24),
         ],
@@ -434,6 +721,60 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
     );
   }
 
+  Widget _paymentTile(IconData icon, String label, Color color, String value) =>
+      InkWell(
+        borderRadius: BorderRadius.circular(19),
+        onTap: () => setState(() => payment = value),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F5F5),
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: const Color(0xFFC8D4D6), width: 1.4),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 37),
+              const SizedBox(height: 17),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _billingRow(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 13),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF647F87),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Color(0xFF111111),
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+
   Widget _totalCard(String label, String value) => Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
@@ -513,6 +854,308 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
           ),
         ),
       );
+
+  Widget _studioGrid(List<Map<String, dynamic>> items) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final width = (constraints.maxWidth - 16) / 3;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items.map((item) {
+            final label = item['label'] as String;
+            return SizedBox(
+              width: width,
+              height: 94,
+              child: _studioTile(
+                item['icon'] as IconData,
+                label,
+                () => _studioAction(label),
+              ),
+            );
+          }).toList(),
+        );
+      });
+
+  Widget _studioTile(IconData icon, String label, VoidCallback onTap) =>
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDF3F5),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFB8C8CC)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: const Color(0xFF176F7C), size: 27),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF176F7C),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _historyHeading(String title) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFF315765),
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      );
+
+  Widget _historyGrid(List<List<String>> items) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final width = (constraints.maxWidth - 8) / 2;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items.map((item) {
+            return SizedBox(
+              width: width,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 49),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEDF3F5),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFC4D1D4)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      item[0],
+                      style: const TextStyle(
+                        color: Color(0xFF526A70),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (item[1].isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        item[1],
+                        style: const TextStyle(
+                          color: Color(0xFF176F7C),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      });
+
+  Widget _historyActionGrid(List<List<dynamic>> items) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final width = (constraints.maxWidth - 16) / 3;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items.map((item) {
+            final label = item[0] as String;
+            return SizedBox(
+              width: width,
+              height: 58,
+              child: OutlinedButton(
+                onPressed: () => _message(
+                  '$label — no saved invoice records available.',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF176F7C),
+                  backgroundColor: const Color(0xFFEDF3F5),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  side: const BorderSide(color: Color(0xFFB8C8CC)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(item[1] as IconData, size: 19),
+                    const SizedBox(height: 3),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      });
+
+  Widget _goldHeading(String title) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFF806B43),
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      );
+
+  Widget _goldGrid(List<String> labels) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final width = (constraints.maxWidth - 8) / 2;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: labels.map((label) {
+            return SizedBox(
+              width: width,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 47),
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3EBDD),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFD1C19D)),
+                ),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF806B43),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      });
+
+  Widget _goldActionGrid(List<List<dynamic>> items) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final width = (constraints.maxWidth - 16) / 3;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items.map((item) {
+            final label = item[0] as String;
+            return SizedBox(
+              width: width,
+              height: 58,
+              child: OutlinedButton(
+                onPressed: () => _message(
+                  '$label — no saved bill records available.',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF806B43),
+                  backgroundColor: const Color(0xFFF3EBDD),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  side: const BorderSide(color: Color(0xFFD1C19D)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(item[1] as IconData, size: 19),
+                    const SizedBox(height: 3),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      });
+
+  void _studioAction(String action) {
+    switch (action) {
+      case 'Bill Slip':
+        setState(() => invoicePreview = !invoicePreview);
+        break;
+      case 'Hold Sale':
+        _message('Sale placed on hold in this preview.');
+        break;
+      case 'Complete Sale':
+        _saveSaleVirtual();
+        break;
+      default:
+        _message(
+            '$action action is a preview control; no external service is connected.');
+    }
+  }
+
+  void _saveSaleVirtual() {
+    if (cart.isEmpty) {
+      _message('Please add at least one product before saving the sale.');
+      return;
+    }
+    _message(
+        'Sale validated. Database saving is not connected in this design preview.');
+  }
+
+  Future<void> _confirmCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel Sale?'),
+        content: const Text(
+          'Are you sure you want to leave this sale screen?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep Sale'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Cancel Sale'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      Navigator.maybePop(context);
+    }
+  }
 
   Widget _headerChip(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
