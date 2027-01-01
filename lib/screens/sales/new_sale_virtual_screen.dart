@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 class _PaymentDetailLine extends StatelessWidget {
@@ -44,21 +45,95 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
   static const ink = Color(0xFF203047);
 
   String customer = 'Walk-in Customer';
+  String customerSearch = '';
+  String liveTime = '';
+  Timer? _clockTimer;
   String payment = 'Cash';
   String category = 'All Products';
   String search = '';
   bool invoicePreview = false;
 
   final products = [
-    {'name': 'Premium Product A', 'sku': 'SKU-1001', 'price': 2500.0},
-    {'name': 'Business Product B', 'sku': 'SKU-1002', 'price': 1800.0},
-    {'name': 'Classic Product C', 'sku': 'SKU-1003', 'price': 950.0},
+    {
+      'name': 'Premium Product A',
+      'sku': 'SKU-1001',
+      'price': 2500.0,
+      'tag': 'Popular'
+    },
+    {
+      'name': 'Business Product B',
+      'sku': 'SKU-1002',
+      'price': 1800.0,
+      'tag': 'New Arrivals'
+    },
+    {
+      'name': 'Classic Product C',
+      'sku': 'SKU-1003',
+      'price': 950.0,
+      'tag': 'Popular'
+    },
   ];
   final cart = <Map<String, dynamic>>[];
+
+  List<Map<String, String>> get _customerOptions => [
+        {'name': 'Walk-in Customer', 'id': '—', 'mobile': '—'},
+        {'name': 'Ahmed Ali', 'id': 'CUS-1001', 'mobile': '03XX-XXXXXXX'},
+        {'name': 'Usman Traders', 'id': 'CUS-1002', 'mobile': '03XX-XXXXXXX'},
+        {'name': 'Bilal Ahmed', 'id': 'CUS-1003', 'mobile': '03XX-XXXXXXX'},
+      ];
+
+  List<Map<String, String>> get _matchingCustomers {
+    final query = customerSearch.trim().toLowerCase();
+    final matches = _customerOptions.where((item) {
+      return query.isEmpty ||
+          item['name']!.toLowerCase().contains(query) ||
+          item['id']!.toLowerCase().contains(query) ||
+          item['mobile']!.toLowerCase().contains(query);
+    }).toList();
+
+    if (!matches.any((item) => item['name'] == customer)) {
+      matches.insert(
+        0,
+        _customerOptions.firstWhere((item) => item['name'] == customer),
+      );
+    }
+    return matches;
+  }
 
   double get subtotal => cart.fold(
       0, (sum, item) => sum + (item['price'] as double) * (item['qty'] as int));
   double get total => subtotal;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateClock();
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) {
+        if (mounted) _updateClock();
+      },
+    );
+  }
+
+  void _updateClock() {
+    final now = DateTime.now();
+    final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
+    final minute = now.minute.toString().padLeft(2, '0');
+    final second = now.second.toString().padLeft(2, '0');
+    final period = now.hour >= 12 ? 'PM' : 'AM';
+    setStateIfMounted(() => liveTime = '$hour:$minute:$second $period');
+  }
+
+  void setStateIfMounted(VoidCallback update) {
+    if (mounted) setState(update);
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,57 +158,189 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
         children: [
           _header(),
           const SizedBox(height: 14),
+          _section(0, 'SELECT CUSTOMER', Icons.person_search_rounded, [
+            TextField(
+              onChanged: (v) => setState(() => customerSearch = v),
+              decoration: _dec(
+                'Search by Name / Mobile / Customer ID',
+                Icons.search_rounded,
+              ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: customer,
+              isExpanded: true,
+              decoration: _dec(
+                'Select saved customer',
+                Icons.people_alt_rounded,
+              ),
+              items: _matchingCustomers
+                  .map((item) => DropdownMenuItem<String>(
+                        value: item['name'],
+                        child: Text(
+                          '${item['name']}  •  ${item['id']}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    customer = value;
+                    customerSearch = '';
+                  });
+                }
+              },
+            ),
+          ]),
+          const SizedBox(height: 14),
           _section(1, 'CUSTOMER HUB', Icons.people_alt_rounded, [
-            _label('Select Customer'),
-            _select(
-                customer,
+            Row(
+              children: [
+                Expanded(
+                    child: _metalButton(
+                  Icons.person_add_alt_1_rounded,
+                  'ADD NEW',
+                  () => _message('Add New Customer — preview control'),
+                )),
+                const SizedBox(width: 7),
+                Expanded(
+                    child: _metalButton(
+                  Icons.swap_horiz_rounded,
+                  'CHANGE',
+                  () => _message('Change Customer — use Select Customer above'),
+                )),
+                const SizedBox(width: 7),
+                Expanded(
+                    child: _metalButton(
+                  Icons.menu_book_rounded,
+                  'KHATA',
+                  () => _message('Customer Khata — preview control'),
+                )),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, constraints) {
+              final tileWidth = (constraints.maxWidth - 10) / 2;
+              final isWalkIn = customer == 'Walk-in Customer';
+              final customerId = isWalkIn
+                  ? '—'
+                  : customer == 'Ahmed Ali'
+                      ? 'CUS-1001'
+                      : customer == 'Usman Traders'
+                          ? 'CUS-1002'
+                          : 'CUS-1003';
+              final mobile = isWalkIn
+                  ? '—'
+                  : customer == 'Ahmed Ali'
+                      ? '03XX-XXXXXXX'
+                      : customer == 'Usman Traders'
+                          ? '03XX-XXXXXXX'
+                          : '03XX-XXXXXXX';
+              final details = [
+                [Icons.person_rounded, 'Customer Name', customer],
                 [
-                  'Walk-in Customer',
-                  'Ahmed Ali',
-                  'Usman Traders',
-                  'Bilal Ahmed'
+                  Icons.phone_iphone_rounded,
+                  'Mobile / ID',
+                  '$mobile\n$customerId'
                 ],
-                (v) => setState(() => customer = v)),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _info('Customer ID', 'CUS-1001')),
-              const SizedBox(width: 8),
-              Expanded(child: _info('Mobile', '03XX-XXXXXXX')),
-            ]),
-            const SizedBox(height: 10),
-            _info('Customer Account / Address', 'Customer profile preview'),
-            const SizedBox(height: 10),
-            _action(Icons.person_add_alt_1, 'Add Customer'),
+                [
+                  Icons.badge_rounded,
+                  'Customer Type',
+                  isWalkIn ? 'Walk-in' : 'Regular Customer'
+                ],
+                [
+                  Icons.account_balance_wallet_rounded,
+                  'Outstanding Balance',
+                  isWalkIn ? 'Rs. 0.00' : 'Rs. 35,000.00'
+                ],
+                [
+                  Icons.shopping_bag_rounded,
+                  'Lifetime Sales',
+                  isWalkIn ? 'Rs. 0.00' : 'Rs. 100,000.00'
+                ],
+                [
+                  Icons.stars_rounded,
+                  'Loyalty Points',
+                  isWalkIn ? '0 Points' : '650 Points'
+                ],
+              ];
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: details
+                    .map((item) => SizedBox(
+                          width: tileWidth,
+                          child: _customerInfo(
+                            item[0] as IconData,
+                            item[1].toString(),
+                            item[2].toString(),
+                          ),
+                        ))
+                    .toList(),
+              );
+            }),
           ]),
           const SizedBox(height: 14),
           _section(2, 'PRODUCT SHOWROOM', Icons.storefront_rounded, [
             TextField(
               onChanged: (v) => setState(() => search = v),
-              decoration:
-                  _dec('Search product, SKU or barcode', Icons.search_rounded),
+              decoration: _dec(
+                'Search Product / Barcode / SKU',
+                Icons.search_rounded,
+              ),
             ),
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, children: [
-              for (final c in ['All Products', 'Popular', 'New Arrivals'])
-                ChoiceChip(
-                  label: Text(c),
-                  selected: category == c,
-                  onSelected: (_) => setState(() => category = c),
-                  selectedColor: const Color(0xFFDDF5FA),
-                ),
-            ]),
-            const SizedBox(height: 10),
-            for (final p in products.where((p) =>
-                search.isEmpty ||
-                p['name']
-                    .toString()
-                    .toLowerCase()
-                    .contains(search.toLowerCase()) ||
-                p['sku']
-                    .toString()
-                    .toLowerCase()
-                    .contains(search.toLowerCase())))
-              _product(p),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final c in ['All Products', 'Popular', 'New Arrivals'])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: _metalButton(
+                        c == 'All Products'
+                            ? Icons.grid_view_rounded
+                            : c == 'Popular'
+                                ? Icons.local_fire_department_rounded
+                                : Icons.new_releases_rounded,
+                        c.toUpperCase(),
+                        () => setState(() => category = c),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, constraints) {
+              final width = (constraints.maxWidth - 10) / 2;
+              final filtered = products.where((p) {
+                final q = search.toLowerCase();
+                final matchesSearch = q.isEmpty ||
+                    p['name'].toString().toLowerCase().contains(q) ||
+                    p['sku'].toString().toLowerCase().contains(q);
+                final matchesCategory =
+                    category == 'All Products' || p['tag'] == category;
+                return matchesSearch && matchesCategory;
+              }).toList();
+
+              if (filtered.isEmpty) {
+                return _empty(
+                  'No products found',
+                  'Try another product name or SKU.',
+                );
+              }
+
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: filtered
+                    .map((p) => SizedBox(
+                          width: width,
+                          child: _product(p),
+                        ))
+                    .toList(),
+              );
+            }),
           ]),
           const SizedBox(height: 14),
           _section(3, 'SMART CART (${cart.length} PRODUCTS)',
@@ -539,21 +746,54 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
             const Icon(Icons.auto_awesome_rounded, color: gold),
           ]),
           const SizedBox(height: 18),
-          const Text('NEW SALE',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1)),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('NEW SALE',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1)),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F7EE),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF9AD7B1)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle_rounded,
+                        color: Color(0xFF218653), size: 13),
+                    SizedBox(width: 5),
+                    Text('READY',
+                        style: TextStyle(
+                            color: Color(0xFF218653),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: .7)),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 5),
           const Text('SMART BILLING • PREMIUM INVOICE STUDIO',
               style: TextStyle(color: Colors.white70, fontSize: 10)),
           const SizedBox(height: 15),
-          Row(children: [
-            _headerChip('POS INVOICE'),
-            const Spacer(),
-            _headerChip('VIRTUAL DESIGN'),
-          ]),
+          Row(
+            children: [
+              Expanded(child: _headerStatus('LIVE TIME', liveTime)),
+              const SizedBox(width: 7),
+              Expanded(child: _headerStatus('DATE', 'TODAY')),
+              const SizedBox(width: 7),
+              Expanded(child: _headerStatus('INVOICE', 'AUTO')),
+            ],
+          ),
         ]),
       );
 
@@ -561,9 +801,9 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
       Container(
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: const Color(0xFFEAF4F8),
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: const Color(0xFFD5EAF0), width: 1),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: gold.withOpacity(.72), width: 1.25),
           boxShadow: const [
             BoxShadow(
                 color: Color(0x1818536A), blurRadius: 10, offset: Offset(0, 4))
@@ -582,7 +822,14 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                 child: Icon(icon, color: Colors.white, size: 20)),
             const SizedBox(width: 9),
             Expanded(
-                child: Text('$n. $title',
+                child: Text(
+                    n == 0
+                        ? title
+                        : n == 1
+                            ? '01 — $title'
+                            : n == 2
+                                ? '02 — $title'
+                                : '$n. $title',
                     style: const TextStyle(
                         color: deep,
                         fontSize: 13,
@@ -628,6 +875,56 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
             borderSide: const BorderSide(color: Color(0xFFD0E6ED))),
       );
 
+  Widget _customerInfo(IconData icon, String label, String value) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, Color(0xFFEAF6F9)],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFB9DDE5)),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x1018536A), blurRadius: 6, offset: Offset(0, 2)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Container(
+                width: 27,
+                height: 27,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD9F0F4),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: deep, size: 16),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: Colors.blueGrey,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700)),
+              ),
+            ]),
+            const SizedBox(height: 9),
+            Text(value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: ink, fontSize: 12, fontWeight: FontWeight.w900)),
+          ],
+        ),
+      );
+
   Widget _info(String label, String value) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
@@ -646,48 +943,92 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
       );
 
   Widget _product(Map<String, dynamic> p) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-            color: const Color(0xFFF7FBFD),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFD5EAF0))),
-        child: Row(children: [
-          Container(
-              width: 42,
-              height: 42,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, Color(0xFFF0F8FA)],
+          ),
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: gold.withOpacity(.75), width: 1.1),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1518536A),
+              blurRadius: 8,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 76,
+              width: double.infinity,
               decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      colors: [Color(0xFFE0F4F8), Color(0xFFC4E6EE)]),
-                  borderRadius: BorderRadius.circular(11)),
-              child: const Icon(Icons.inventory_2_rounded, color: deep)),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(p['name'].toString(),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, color: ink, fontSize: 12)),
-                Text(p['sku'].toString(),
-                    style:
-                        const TextStyle(color: Colors.blueGrey, fontSize: 10)),
-                Text('PKR ${(p['price'] as double).toStringAsFixed(2)}',
-                    style: const TextStyle(
-                        color: teal, fontWeight: FontWeight.w900)),
-              ])),
-          IconButton(
-              onPressed: () => setState(() {
-                    final i = cart.indexWhere((e) => e['name'] == p['name']);
-                    if (i < 0) {
-                      cart.add(
-                          {'name': p['name'], 'price': p['price'], 'qty': 1});
-                    } else {
-                      cart[i]['qty'] = (cart[i]['qty'] as int) + 1;
-                    }
-                  }),
-              icon: const Icon(Icons.add_circle_rounded, color: teal)),
-        ]),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFE4F5F8), Color(0xFFC8E8EF)],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: const Color(0xFFB7DCE5)),
+              ),
+              child: const Icon(
+                Icons.inventory_2_rounded,
+                color: deep,
+                size: 39,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              p['name'].toString(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: ink,
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              p['sku'].toString(),
+              style: const TextStyle(
+                color: Colors.blueGrey,
+                fontSize: 10,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              'PKR ${(p['price'] as double).toStringAsFixed(2)}',
+              style: const TextStyle(
+                color: teal,
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: _metalButton(
+                Icons.add_shopping_cart_rounded,
+                'ADD TO CART',
+                () => setState(() {
+                  final i = cart.indexWhere((e) => e['name'] == p['name']);
+                  if (i < 0) {
+                    cart.add({
+                      'name': p['name'],
+                      'price': p['price'],
+                      'qty': 1,
+                    });
+                  } else {
+                    cart[i]['qty'] = (cart[i]['qty'] as int) + 1;
+                  }
+                }),
+              ),
+            ),
+          ],
+        ),
       );
 
   Widget _cartItem(int i) {
@@ -727,9 +1068,18 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
         onTap: () => setState(() => payment = value),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F5F5),
+            gradient: const LinearGradient(
+              colors: [Colors.white, Color(0xFFF0F7F8)],
+            ),
             borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: const Color(0xFFC8D4D6), width: 1.4),
+            border: Border.all(color: gold.withOpacity(.75), width: 1.3),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1218536A),
+                blurRadius: 7,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -842,7 +1192,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
   Widget _action(IconData icon, String label) => Padding(
         padding: const EdgeInsets.only(top: 5),
         child: OutlinedButton.icon(
-          onPressed: () => _message('$label — Virtual preview control'),
+          onPressed: () => _message('$label — preview control'),
           icon: Icon(icon, size: 17, color: teal),
           label: Text(label,
               style: const TextStyle(
@@ -1157,6 +1507,37 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
     }
   }
 
+  Widget _headerStatus(String label, String value) => Container(
+        constraints: const BoxConstraints(minHeight: 57),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(.13),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: gold.withOpacity(.9)),
+        ),
+        child: Column(
+          children: [
+            Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                )),
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                  )),
+            ),
+          ],
+        ),
+      );
+
   Widget _headerChip(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
@@ -1195,7 +1576,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
       );
 
   Widget _invoicePreview() =>
-      _section(9, 'VIRTUAL BILL SLIP PREVIEW', Icons.receipt_long_rounded, [
+      _section(9, 'BILL SLIP PREVIEW', Icons.receipt_long_rounded, [
         _info('OmniBizCRM • Sales Invoice', 'INV-VIRTUAL-001'),
         const SizedBox(height: 8),
         _info('Customer', customer),
