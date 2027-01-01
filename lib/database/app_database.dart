@@ -2219,6 +2219,104 @@ class AppDatabase {
     });
   }
 
+  Future<List<Map<String, dynamic>>> getSalesHistoryForNewSale({
+    String search = '',
+    String status = 'All',
+  }) async {
+    final db = await database;
+    final where = <String>[];
+    final args = <dynamic>[];
+
+    if (search.trim().isNotEmpty) {
+      where.add('''
+        (sales.bill_number LIKE ?
+        OR customers.name LIKE ?
+        OR customers.mobile LIKE ?
+        OR CAST(customers.id AS TEXT) LIKE ?)
+      ''');
+      final term = '%${search.trim()}%';
+      args.addAll([term, term, term, term]);
+    }
+
+    switch (status) {
+      case 'Full Paid':
+      case 'Paid':
+        where.add("LOWER(sales.payment_status) = 'paid'");
+        break;
+      case 'Partial Paid':
+      case 'Partial':
+      case 'Partial Payments':
+        where.add("LOWER(sales.payment_status) = 'partial'");
+        break;
+      case 'Unpaid':
+      case 'Pending':
+        where.add("LOWER(sales.payment_status) = 'unpaid'");
+        break;
+      case 'Udhaar':
+      case 'Udhaar Bills':
+        where.add('COALESCE(sales.remaining, 0) > 0');
+        break;
+      case 'Overdue':
+      case 'Overdue Udhaar':
+      case 'Overdue Bills':
+        where.add('''
+          COALESCE(sales.remaining, 0) > 0
+          AND sales.udhaar_due_date IS NOT NULL
+          AND date(sales.udhaar_due_date) < date('now', 'localtime')
+        ''');
+        break;
+      case 'Returned':
+      case 'Returned Bills':
+        where.add('''
+          EXISTS (
+            SELECT 1 FROM sale_returns sr
+            WHERE sr.sale_id = sales.id
+            AND sr.status NOT IN ('Rejected', 'Cancelled')
+          )
+        ''');
+        break;
+      case 'All':
+        break;
+      default:
+        throw ArgumentError('Unsupported sales history filter: $status');
+    }
+
+    return db.rawQuery('''
+      SELECT sales.*,
+             customers.name AS customer_name,
+             customers.mobile AS customer_mobile
+      FROM sales
+      LEFT JOIN customers ON customers.id = sales.customer_id
+      ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
+      ORDER BY sales.sale_date DESC, sales.id DESC
+    ''', args);
+  }
+
+  Future<Map<String, dynamic>> getSalesHistorySummaryForNewSale() async {
+    final db = await database;
+    final rows = await db.rawQuery('''
+      SELECT
+        COUNT(*) AS total_invoices,
+        COALESCE(SUM(COALESCE(paid, 0)), 0) AS total_received,
+        COALESCE(SUM(CASE WHEN LOWER(payment_status) = 'paid'
+          THEN 1 ELSE 0 END), 0) AS full_paid,
+        COALESCE(SUM(CASE WHEN LOWER(payment_status) = 'partial'
+          THEN 1 ELSE 0 END), 0) AS partial_paid,
+        COALESCE(SUM(CASE WHEN LOWER(payment_status) = 'unpaid'
+          THEN 1 ELSE 0 END), 0) AS unpaid,
+        COALESCE(SUM(CASE
+          WHEN udhaar_due_date IS NOT NULL
+          AND COALESCE(remaining, 0) > 0
+          THEN 1 ELSE 0 END), 0) AS udhaar,
+        COALESCE(SUM(CASE
+          WHEN udhaar_due_date IS NOT NULL
+          AND COALESCE(remaining, 0) <= 0
+          THEN 1 ELSE 0 END), 0) AS udhaar_paid
+      FROM sales
+    ''');
+    return rows.isEmpty ? <String, dynamic>{} : rows.first;
+  }
+
   Future<Map<String, dynamic>?> getSaleDetails(int saleId) async {
     final db = await database;
     final saleRows = await db.rawQuery(

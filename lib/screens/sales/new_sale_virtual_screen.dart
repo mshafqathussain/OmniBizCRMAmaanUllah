@@ -53,6 +53,8 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
   String search = '';
   bool invoicePreview = false;
   bool _showGlobalPaymentPicker = false;
+  bool _showBankPaymentPicker = false;
+  String _bankPaymentSearch = '';
   String _globalPaymentSearch = '';
   String _selectedPaymentCountry = 'Pakistan';
   final Set<String> _selectedGlobalProviders = {};
@@ -780,6 +782,48 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
     );
   }
 
+  Widget _providerLogo(Map<String, String> provider, {double size = 29}) {
+    final domain = (provider['domain'] ?? '').trim();
+    final name = (provider['name'] ?? 'Payment').trim();
+    final initials = name
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF4F5),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: const Color(0xFFD0E1E4)),
+      ),
+      child: Text(
+        initials.isEmpty ? '?' : initials,
+        style: TextStyle(
+          color: const Color(0xFF176F7C),
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+
+    if (domain.isEmpty) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(7),
+      child: Image.network(
+        'https://logo.clearbit.com/$domain?size=128',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => fallback,
+      ),
+    );
+  }
+
   Widget _providerDetailsPopup(Map<String, String> provider) {
     final name = provider['name'] ?? 'Payment Provider';
     final country = provider['country'] ?? _selectedPaymentCountry;
@@ -842,9 +886,8 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
               borderRadius: BorderRadius.circular(11),
             ),
             child: Row(children: [
-              const Icon(Icons.verified_user_outlined,
-                  color: Color(0xFF176F7C), size: 20),
-              const SizedBox(width: 8),
+              _providerLogo(provider, size: 42),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1046,6 +1089,195 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
     );
   }
 
+  Widget _bankPaymentPicker() {
+    final q = _bankPaymentSearch.trim().toLowerCase();
+    final banks = _globalProviders.where((p) {
+      final isBank = (p['type'] ?? '').toLowerCase() == 'bank';
+      final countryMatch = p['country'] == _selectedPaymentCountry;
+      final searchMatch =
+          q.isEmpty || p.values.any((v) => v.toLowerCase().contains(q));
+      return isBank && countryMatch && searchMatch;
+    }).toList();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 13, bottom: 13),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFFFF), Color(0xFFEAF4F5)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD0AD65), width: 1.6),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1C18536A),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.account_balance_rounded,
+                  color: Color(0xFF176F7C), size: 24),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'BANK SELECTION',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF18536A),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => setState(() => _showBankPaymentPicker = false),
+                icon: const Icon(Icons.close_rounded, color: Color(0xFF64818A)),
+              ),
+            ],
+          ),
+          DropdownButtonFormField<String>(
+            initialValue: _selectedPaymentCountry,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Select country',
+              filled: true,
+              fillColor: const Color(0xFFF4F8FA),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            items: _globalCountries
+                .map((c) => DropdownMenuItem<String>(
+                      value: c['name']!,
+                      child: Text(c['name']!),
+                    ))
+                .toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() {
+                  _selectedPaymentCountry = value;
+                  _activeGlobalProvider = null;
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            onChanged: (value) => setState(() => _bankPaymentSearch = value),
+            decoration: InputDecoration(
+              hintText: 'Search bank name...',
+              prefixIcon:
+                  const Icon(Icons.search_rounded, color: Color(0xFF176F7C)),
+              filled: true,
+              fillColor: const Color(0xFFF4F8FA),
+              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(13),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${banks.length} banks in $_selectedPaymentCountry',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF64818A),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (banks.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'No bank found for this country. Try another search or country.',
+                style: TextStyle(color: Color(0xFF64818A), fontSize: 12),
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: banks.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 2.7,
+              ),
+              itemBuilder: (context, i) {
+                final bank = banks[i];
+                final key = '${bank['country']}:${bank['name']}';
+                final selected = _selectedGlobalProviders.contains(key);
+                return InkWell(
+                  onTap: () => setState(() {
+                    _selectedGlobalProviders.add(key);
+                    _activeGlobalProvider = Map<String, String>.from(bank);
+                    _globalProviderDetailsDraft.clear();
+                    _globalProviderDetailsDraft.addAll(
+                      _savedGlobalProviderDetails[key] ?? const {},
+                    );
+                  }),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: selected ? const Color(0xFFE1F4E9) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFF328566)
+                            : const Color(0xFFDCE6E8),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        _providerLogo(bank),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            bank['name']!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF203047),
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          selected
+                              ? Icons.check_circle_rounded
+                              : Icons.add_circle_outline_rounded,
+                          size: 17,
+                          color: selected
+                              ? const Color(0xFF328566)
+                              : const Color(0xFF64818A),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          if (_activeGlobalProvider != null &&
+              (_activeGlobalProvider!['type'] ?? '').toLowerCase() == 'bank')
+            _providerDetailsPopup(_activeGlobalProvider!),
+        ],
+      ),
+    );
+  }
+
   Widget _globalPaymentPicker() {
     final providers = _visibleProviders;
     return Container(
@@ -1213,17 +1445,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                             : const Color(0xFFDCE6E8)),
                   ),
                   child: Row(children: [
-                    ClipRRect(
-                        borderRadius: BorderRadius.circular(7),
-                        child: Image.network(
-                            'https://logo.clearbit.com/${p['domain']}',
-                            width: 29,
-                            height: 29,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const Icon(
-                                Icons.account_balance_rounded,
-                                color: Color(0xFF176F7C),
-                                size: 25))),
+                    _providerLogo(p),
                     const SizedBox(width: 7),
                     Expanded(
                         child: Column(
@@ -1733,7 +1955,13 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                     _paymentTile(Icons.payments_outlined, 'CASH',
                         const Color(0xFF328566), 'Cash'),
                     _paymentTile(Icons.account_balance_rounded, 'BANK',
-                        const Color(0xFF176F7C), 'Bank'),
+                        const Color(0xFF176F7C), 'Bank',
+                        onTap: () => setState(() {
+                              payment = 'Bank';
+                              _showBankPaymentPicker = !_showBankPaymentPicker;
+                              _showGlobalPaymentPicker = false;
+                              _activeGlobalProvider = null;
+                            })),
                     _paymentTile(Icons.credit_card_rounded, 'CARD',
                         const Color(0xFF526B7C), 'Card'),
                     _paymentTile(Icons.account_balance_wallet_outlined,
@@ -1746,9 +1974,12 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                               payment = 'Other';
                               _showGlobalPaymentPicker =
                                   !_showGlobalPaymentPicker;
+                              _showBankPaymentPicker = false;
+                              _activeGlobalProvider = null;
                             })),
                   ],
                 ),
+                if (_showBankPaymentPicker) _bankPaymentPicker(),
                 if (_showGlobalPaymentPicker) _globalPaymentPicker(),
                 const SizedBox(height: 13),
                 Container(
@@ -1934,32 +2165,97 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
           ]),
           const SizedBox(height: 14),
           if (invoicePreview) _invoicePreview(),
-          _metalButton(
-            Icons.receipt_long_rounded,
-            'PREVIEW BILL SLIP',
-            () => setState(() => invoicePreview = !invoicePreview),
-          ),
-          const SizedBox(height: 8),
-          _metalButton(
-            Icons.save_rounded,
-            'SAVE SALE',
-            _saveSaleVirtual,
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _confirmCancel,
-              icon: const Icon(Icons.close_rounded),
-              label: const Text('CANCEL SALE'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF9B4545),
-                side: const BorderSide(color: Color(0xFFD9A6A6)),
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F7),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => setState(
+                      () => invoicePreview = !invoicePreview,
+                    ),
+                    icon: const Icon(Icons.receipt_rounded, size: 14),
+                    label: const Text(
+                      'Preview Bill',
+                      maxLines: 1,
+                      style:
+                          TextStyle(fontSize: 9, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF287DB5),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 7,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _saveSaleVirtual,
+                    icon: const Icon(Icons.save_rounded, size: 14),
+                    label: const Text(
+                      'Save Sale',
+                      maxLines: 1,
+                      style:
+                          TextStyle(fontSize: 9, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF198451),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 7,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _confirmCancel,
+                    icon: const Icon(Icons.close_rounded, size: 14),
+                    label: const Text(
+                      'Cancel Sale',
+                      maxLines: 1,
+                      style:
+                          TextStyle(fontSize: 9, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFC34B42),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 7,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 24),

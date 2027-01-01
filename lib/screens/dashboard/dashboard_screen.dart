@@ -937,8 +937,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RouteAware {
             if (widget.onEditSale != null)
               widget.onEditSale!(bill);
             else
-              message(
-                  'Edit ko existing New Sale form ke saath connect karna baqi hai.');
+              message('Sale editing is not currently available.');
           })),
           const SizedBox(width: 7),
           Expanded(

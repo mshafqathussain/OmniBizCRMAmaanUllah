@@ -2292,6 +2292,191 @@ bool _staffCanOpenModule(String name, Map<String, bool> permissions) {
   return staffPermissionModules.any((module) => module.name == name);
 }
 
+class SalesChargesSettingsScreen extends StatefulWidget {
+  const SalesChargesSettingsScreen({super.key});
+
+  @override
+  State<SalesChargesSettingsScreen> createState() =>
+      _SalesChargesSettingsScreenState();
+}
+
+class _SalesChargesSettingsScreenState
+    extends State<SalesChargesSettingsScreen> {
+  final taxController = TextEditingController(text: '0');
+  final discountController = TextEditingController(text: '0');
+  final deliveryController = TextEditingController(text: '0');
+  final otherChargesController = TextEditingController(text: '0');
+  bool loading = true;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadSettings();
+  }
+
+  @override
+  void dispose() {
+    taxController.dispose();
+    discountController.dispose();
+    deliveryController.dispose();
+    otherChargesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ownerId = prefs.getInt('owner_session_id');
+    if (ownerId != null) {
+      taxController.text =
+          (prefs.getDouble('sale_tax_rate_$ownerId') ?? 0).toString();
+      discountController.text =
+          (prefs.getDouble('sale_discount_$ownerId') ?? 0).toString();
+      deliveryController.text =
+          (prefs.getDouble('sale_delivery_charge_$ownerId') ?? 0).toString();
+      otherChargesController.text =
+          (prefs.getDouble('sale_other_charges_$ownerId') ?? 0).toString();
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> saveSettings() async {
+    final tax = double.tryParse(taxController.text.trim()) ?? -1;
+    final discount = double.tryParse(discountController.text.trim()) ?? -1;
+    final delivery = double.tryParse(deliveryController.text.trim()) ?? -1;
+    final otherCharges =
+        double.tryParse(otherChargesController.text.trim()) ?? -1;
+
+    if (tax < 0 ||
+        tax > 100 ||
+        discount < 0 ||
+        delivery < 0 ||
+        otherCharges < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter valid values.')),
+      );
+      return;
+    }
+
+    setState(() => saving = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ownerId = prefs.getInt('owner_session_id');
+      if (ownerId == null) throw Exception('Owner session not found.');
+
+      await prefs.setDouble('sale_tax_rate_$ownerId', tax);
+      await prefs.setDouble('sale_discount_$ownerId', discount);
+      await prefs.setDouble('sale_delivery_charge_$ownerId', delivery);
+      await prefs.setDouble('sale_other_charges_$ownerId', otherCharges);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sales charges settings saved.')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Save failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget settingField(String label, String hint,
+      TextEditingController controller, IconData icon) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFD5EAF0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(icon, color: const Color(0xFF159AB0)),
+            const SizedBox(width: 9),
+            Text(label,
+                style: const TextStyle(
+                  color: Color(0xFF18536A),
+                  fontWeight: FontWeight.w700,
+                )),
+          ]),
+          const SizedBox(height: 10),
+          TextField(
+            controller: controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              hintText: hint,
+              filled: true,
+              fillColor: const Color(0xFFF5FBFD),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(11),
+                borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(11),
+                borderSide: const BorderSide(color: Color(0xFFD5EAF0)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF9FC),
+      appBar: AppBar(
+        title: const Text('Discounts & Taxes'),
+        backgroundColor: const Color(0xFF159AB0),
+        foregroundColor: Colors.white,
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                settingField(
+                    'Tax Rate (%)', '0', taxController, Icons.percent_rounded),
+                settingField('Default Discount (Rs)', '0', discountController,
+                    Icons.discount_outlined),
+                settingField('Default Delivery Charges (Rs)', '0',
+                    deliveryController, Icons.local_shipping_outlined),
+                settingField('Default Other Charges (Rs)', '0',
+                    otherChargesController, Icons.add_circle_outline_rounded),
+                const Text(
+                  'These saved values will be applied automatically to sales.',
+                  style: TextStyle(color: Color(0xFF587987), fontSize: 12),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: saving ? null : saveSettings,
+                    icon: const Icon(Icons.save_rounded),
+                    label: Text(saving ? 'Saving...' : 'Save Settings'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF159AB0),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
 void openModule(BuildContext context, AppModule module,
     {Future<void> Function()? onLogout, Map<String, bool>? staffPermissions}) {
   if (staffPermissions != null &&
@@ -2317,6 +2502,9 @@ void openModule(BuildContext context, AppModule module,
       break;
     case 'Settings':
       screen = SettingsScreen(onLogout: onLogout);
+      break;
+    case 'Discounts & Taxes':
+      screen = const SalesChargesSettingsScreen();
       break;
     case 'Owner Profile & Security':
       screen = const OwnerProfileSecurityScreen();
