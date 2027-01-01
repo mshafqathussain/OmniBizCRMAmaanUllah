@@ -52,6 +52,1261 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
   String category = 'All Products';
   String search = '';
   bool invoicePreview = false;
+  bool _showGlobalPaymentPicker = false;
+  String _globalPaymentSearch = '';
+  String _selectedPaymentCountry = 'Pakistan';
+  final Set<String> _selectedGlobalProviders = {};
+  Map<String, String>? _activeGlobalProvider;
+  final Map<String, String> _globalProviderDetailsDraft = {};
+  final Map<String, Map<String, String>> _savedGlobalProviderDetails = {};
+
+  static const List<Map<String, String>> _globalCountries = [
+    {'name': 'Pakistan', 'code': 'pk'},
+    {'name': 'India', 'code': 'in'},
+    {'name': 'Afghanistan', 'code': 'af'},
+    {'name': 'Albania', 'code': 'al'},
+    {'name': 'Algeria', 'code': 'dz'},
+    {'name': 'Andorra', 'code': 'ad'},
+    {'name': 'Angola', 'code': 'ao'},
+    {'name': 'Antigua and Barbuda', 'code': 'ag'},
+    {'name': 'Argentina', 'code': 'ar'},
+    {'name': 'Armenia', 'code': 'am'},
+    {'name': 'Australia', 'code': 'au'},
+    {'name': 'Austria', 'code': 'at'},
+    {'name': 'Azerbaijan', 'code': 'az'},
+    {'name': 'Bahamas', 'code': 'bs'},
+    {'name': 'Bahrain', 'code': 'bh'},
+    {'name': 'Bangladesh', 'code': 'bd'},
+    {'name': 'Barbados', 'code': 'bb'},
+    {'name': 'Belarus', 'code': 'by'},
+    {'name': 'Belgium', 'code': 'be'},
+    {'name': 'Belize', 'code': 'bz'},
+    {'name': 'Benin', 'code': 'bj'},
+    {'name': 'Bhutan', 'code': 'bt'},
+    {'name': 'Bolivia', 'code': 'bo'},
+    {'name': 'Bosnia and Herzegovina', 'code': 'ba'},
+    {'name': 'Botswana', 'code': 'bw'},
+    {'name': 'Brazil', 'code': 'br'},
+    {'name': 'Brunei', 'code': 'bn'},
+    {'name': 'Bulgaria', 'code': 'bg'},
+    {'name': 'Burkina Faso', 'code': 'bf'},
+    {'name': 'Burundi', 'code': 'bi'},
+    {'name': 'Cabo Verde', 'code': 'cv'},
+    {'name': 'Cambodia', 'code': 'kh'},
+    {'name': 'Cameroon', 'code': 'cm'},
+    {'name': 'Canada', 'code': 'ca'},
+    {'name': 'Central African Republic', 'code': 'cf'},
+    {'name': 'Chad', 'code': 'td'},
+    {'name': 'Chile', 'code': 'cl'},
+    {'name': 'China', 'code': 'cn'},
+    {'name': 'Colombia', 'code': 'co'},
+    {'name': 'Comoros', 'code': 'km'},
+    {'name': 'Congo', 'code': 'cg'},
+    {'name': 'Costa Rica', 'code': 'cr'},
+    {'name': 'Croatia', 'code': 'hr'},
+    {'name': 'Cuba', 'code': 'cu'},
+    {'name': 'Cyprus', 'code': 'cy'},
+    {'name': 'Czechia', 'code': 'cz'},
+    {'name': 'Denmark', 'code': 'dk'},
+    {'name': 'Djibouti', 'code': 'dj'},
+    {'name': 'Dominica', 'code': 'dm'},
+    {'name': 'Dominican Republic', 'code': 'do'},
+    {'name': 'DR Congo', 'code': 'cd'},
+    {'name': 'Ecuador', 'code': 'ec'},
+    {'name': 'Egypt', 'code': 'eg'},
+    {'name': 'El Salvador', 'code': 'sv'},
+    {'name': 'Equatorial Guinea', 'code': 'gq'},
+    {'name': 'Eritrea', 'code': 'er'},
+    {'name': 'Estonia', 'code': 'ee'},
+    {'name': 'Eswatini', 'code': 'sz'},
+    {'name': 'Ethiopia', 'code': 'et'},
+    {'name': 'Fiji', 'code': 'fj'},
+    {'name': 'Finland', 'code': 'fi'},
+    {'name': 'France', 'code': 'fr'},
+    {'name': 'Gabon', 'code': 'ga'},
+    {'name': 'Gambia', 'code': 'gm'},
+    {'name': 'Georgia', 'code': 'ge'},
+    {'name': 'Germany', 'code': 'de'},
+    {'name': 'Ghana', 'code': 'gh'},
+    {'name': 'Greece', 'code': 'gr'},
+    {'name': 'Grenada', 'code': 'gd'},
+    {'name': 'Guatemala', 'code': 'gt'},
+    {'name': 'Guinea', 'code': 'gn'},
+    {'name': 'Guinea-Bissau', 'code': 'gw'},
+    {'name': 'Guyana', 'code': 'gy'},
+    {'name': 'Haiti', 'code': 'ht'},
+    {'name': 'Honduras', 'code': 'hn'},
+    {'name': 'Hungary', 'code': 'hu'},
+    {'name': 'Iceland', 'code': 'is'},
+    {'name': 'Indonesia', 'code': 'id'},
+    {'name': 'Iran', 'code': 'ir'},
+    {'name': 'Iraq', 'code': 'iq'},
+    {'name': 'Ireland', 'code': 'ie'},
+    {'name': 'Israel', 'code': 'il'},
+    {'name': 'Italy', 'code': 'it'},
+    {'name': 'Jamaica', 'code': 'jm'},
+    {'name': 'Japan', 'code': 'jp'},
+    {'name': 'Jordan', 'code': 'jo'},
+    {'name': 'Kazakhstan', 'code': 'kz'},
+    {'name': 'Kenya', 'code': 'ke'},
+    {'name': 'Kiribati', 'code': 'ki'},
+    {'name': 'Kuwait', 'code': 'kw'},
+    {'name': 'Kyrgyzstan', 'code': 'kg'},
+    {'name': 'Laos', 'code': 'la'},
+    {'name': 'Latvia', 'code': 'lv'},
+    {'name': 'Lebanon', 'code': 'lb'},
+    {'name': 'Lesotho', 'code': 'ls'},
+    {'name': 'Liberia', 'code': 'lr'},
+    {'name': 'Libya', 'code': 'ly'},
+    {'name': 'Liechtenstein', 'code': 'li'},
+    {'name': 'Lithuania', 'code': 'lt'},
+    {'name': 'Luxembourg', 'code': 'lu'},
+    {'name': 'Madagascar', 'code': 'mg'},
+    {'name': 'Malawi', 'code': 'mw'},
+    {'name': 'Malaysia', 'code': 'my'},
+    {'name': 'Maldives', 'code': 'mv'},
+    {'name': 'Mali', 'code': 'ml'},
+    {'name': 'Malta', 'code': 'mt'},
+    {'name': 'Marshall Islands', 'code': 'mh'},
+    {'name': 'Mauritania', 'code': 'mr'},
+    {'name': 'Mauritius', 'code': 'mu'},
+    {'name': 'Mexico', 'code': 'mx'},
+    {'name': 'Micronesia', 'code': 'fm'},
+    {'name': 'Moldova', 'code': 'md'},
+    {'name': 'Monaco', 'code': 'mc'},
+    {'name': 'Mongolia', 'code': 'mn'},
+    {'name': 'Montenegro', 'code': 'me'},
+    {'name': 'Morocco', 'code': 'ma'},
+    {'name': 'Mozambique', 'code': 'mz'},
+    {'name': 'Myanmar', 'code': 'mm'},
+    {'name': 'Namibia', 'code': 'na'},
+    {'name': 'Nauru', 'code': 'nr'},
+    {'name': 'Nepal', 'code': 'np'},
+    {'name': 'Netherlands', 'code': 'nl'},
+    {'name': 'New Zealand', 'code': 'nz'},
+    {'name': 'Nicaragua', 'code': 'ni'},
+    {'name': 'Niger', 'code': 'ne'},
+    {'name': 'Nigeria', 'code': 'ng'},
+    {'name': 'North Korea', 'code': 'kp'},
+    {'name': 'North Macedonia', 'code': 'mk'},
+    {'name': 'Norway', 'code': 'no'},
+    {'name': 'Oman', 'code': 'om'},
+    {'name': 'Palau', 'code': 'pw'},
+    {'name': 'Palestine', 'code': 'ps'},
+    {'name': 'Panama', 'code': 'pa'},
+    {'name': 'Papua New Guinea', 'code': 'pg'},
+    {'name': 'Paraguay', 'code': 'py'},
+    {'name': 'Peru', 'code': 'pe'},
+    {'name': 'Philippines', 'code': 'ph'},
+    {'name': 'Poland', 'code': 'pl'},
+    {'name': 'Portugal', 'code': 'pt'},
+    {'name': 'Qatar', 'code': 'qa'},
+    {'name': 'Romania', 'code': 'ro'},
+    {'name': 'Russia', 'code': 'ru'},
+    {'name': 'Rwanda', 'code': 'rw'},
+    {'name': 'Saint Kitts and Nevis', 'code': 'kn'},
+    {'name': 'Saint Lucia', 'code': 'lc'},
+    {'name': 'Saint Vincent', 'code': 'vc'},
+    {'name': 'Samoa', 'code': 'ws'},
+    {'name': 'San Marino', 'code': 'sm'},
+    {'name': 'Sao Tome and Principe', 'code': 'st'},
+    {'name': 'Saudi Arabia', 'code': 'sa'},
+    {'name': 'Senegal', 'code': 'sn'},
+    {'name': 'Serbia', 'code': 'rs'},
+    {'name': 'Seychelles', 'code': 'sc'},
+    {'name': 'Sierra Leone', 'code': 'sl'},
+    {'name': 'Singapore', 'code': 'sg'},
+    {'name': 'Slovakia', 'code': 'sk'},
+    {'name': 'Slovenia', 'code': 'si'},
+    {'name': 'Solomon Islands', 'code': 'sb'},
+    {'name': 'Somalia', 'code': 'so'},
+    {'name': 'South Africa', 'code': 'za'},
+    {'name': 'South Korea', 'code': 'kr'},
+    {'name': 'South Sudan', 'code': 'ss'},
+    {'name': 'Spain', 'code': 'es'},
+    {'name': 'Sri Lanka', 'code': 'lk'},
+    {'name': 'Sudan', 'code': 'sd'},
+    {'name': 'Suriname', 'code': 'sr'},
+    {'name': 'Sweden', 'code': 'se'},
+    {'name': 'Switzerland', 'code': 'ch'},
+    {'name': 'Syria', 'code': 'sy'},
+    {'name': 'Tajikistan', 'code': 'tj'},
+    {'name': 'Tanzania', 'code': 'tz'},
+    {'name': 'Thailand', 'code': 'th'},
+    {'name': 'Timor-Leste', 'code': 'tl'},
+    {'name': 'Togo', 'code': 'tg'},
+    {'name': 'Tonga', 'code': 'to'},
+    {'name': 'Trinidad and Tobago', 'code': 'tt'},
+    {'name': 'Tunisia', 'code': 'tn'},
+    {'name': 'Turkey', 'code': 'tr'},
+    {'name': 'Turkmenistan', 'code': 'tm'},
+    {'name': 'Tuvalu', 'code': 'tv'},
+    {'name': 'Uganda', 'code': 'ug'},
+    {'name': 'Ukraine', 'code': 'ua'},
+    {'name': 'United Arab Emirates', 'code': 'ae'},
+    {'name': 'United Kingdom', 'code': 'gb'},
+    {'name': 'United States', 'code': 'us'},
+    {'name': 'Uruguay', 'code': 'uy'},
+    {'name': 'Uzbekistan', 'code': 'uz'},
+    {'name': 'Vanuatu', 'code': 'vu'},
+    {'name': 'Vatican City', 'code': 'va'},
+    {'name': 'Venezuela', 'code': 've'},
+    {'name': 'Vietnam', 'code': 'vn'},
+    {'name': 'Yemen', 'code': 'ye'},
+    {'name': 'Zambia', 'code': 'zm'},
+    {'name': 'Zimbabwe', 'code': 'zw'},
+  ];
+
+  final List<Map<String, String>> _globalProviders = [
+    {'country': 'Pakistan', 'name': 'HBL', 'type': 'Bank', 'domain': 'hbl.com'},
+    {
+      'country': 'Pakistan',
+      'name': 'UBL',
+      'type': 'Bank',
+      'domain': 'ubl.com.pk'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'MCB Bank',
+      'type': 'Bank',
+      'domain': 'mcb.com.pk'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'Meezan Bank',
+      'type': 'Bank',
+      'domain': 'meezanbank.com'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'Bank Alfalah',
+      'type': 'Bank',
+      'domain': 'bankalfalah.com'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'Allied Bank',
+      'type': 'Bank',
+      'domain': 'abl.com'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'Easypaisa',
+      'type': 'Wallet',
+      'domain': 'easypaisa.com.pk'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'JazzCash',
+      'type': 'Wallet',
+      'domain': 'jazzcash.com.pk'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'SadaPay',
+      'type': 'Wallet',
+      'domain': 'sadapay.pk'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'NayaPay',
+      'type': 'Wallet',
+      'domain': 'nayapay.com'
+    },
+    {
+      'country': 'Pakistan',
+      'name': 'Payoneer',
+      'type': 'Global Payment',
+      'domain': 'payoneer.com'
+    },
+    {
+      'country': 'India',
+      'name': 'State Bank of India',
+      'type': 'Bank',
+      'domain': 'sbi.co.in'
+    },
+    {
+      'country': 'India',
+      'name': 'HDFC Bank',
+      'type': 'Bank',
+      'domain': 'hdfcbank.com'
+    },
+    {
+      'country': 'India',
+      'name': 'ICICI Bank',
+      'type': 'Bank',
+      'domain': 'icicibank.com'
+    },
+    {
+      'country': 'India',
+      'name': 'Axis Bank',
+      'type': 'Bank',
+      'domain': 'axisbank.com'
+    },
+    {
+      'country': 'India',
+      'name': 'Paytm',
+      'type': 'Wallet',
+      'domain': 'paytm.com'
+    },
+    {
+      'country': 'India',
+      'name': 'PhonePe',
+      'type': 'UPI',
+      'domain': 'phonepe.com'
+    },
+    {
+      'country': 'India',
+      'name': 'Google Pay',
+      'type': 'UPI',
+      'domain': 'pay.google.com'
+    },
+    {
+      'country': 'India',
+      'name': 'Razorpay',
+      'type': 'Gateway',
+      'domain': 'razorpay.com'
+    },
+    {
+      'country': 'United States',
+      'name': 'Chase',
+      'type': 'Bank',
+      'domain': 'chase.com'
+    },
+    {
+      'country': 'United States',
+      'name': 'Bank of America',
+      'type': 'Bank',
+      'domain': 'bankofamerica.com'
+    },
+    {
+      'country': 'United States',
+      'name': 'Wells Fargo',
+      'type': 'Bank',
+      'domain': 'wellsfargo.com'
+    },
+    {
+      'country': 'United States',
+      'name': 'PayPal',
+      'type': 'Wallet',
+      'domain': 'paypal.com'
+    },
+    {
+      'country': 'United States',
+      'name': 'Stripe',
+      'type': 'Gateway',
+      'domain': 'stripe.com'
+    },
+    {
+      'country': 'United States',
+      'name': 'Venmo',
+      'type': 'Wallet',
+      'domain': 'venmo.com'
+    },
+    {
+      'country': 'United Kingdom',
+      'name': 'Barclays',
+      'type': 'Bank',
+      'domain': 'barclays.co.uk'
+    },
+    {
+      'country': 'United Kingdom',
+      'name': 'HSBC UK',
+      'type': 'Bank',
+      'domain': 'hsbc.co.uk'
+    },
+    {
+      'country': 'United Kingdom',
+      'name': 'Lloyds Bank',
+      'type': 'Bank',
+      'domain': 'lloydsbank.com'
+    },
+    {
+      'country': 'United Kingdom',
+      'name': 'Wise',
+      'type': 'Global Payment',
+      'domain': 'wise.com'
+    },
+    {
+      'country': 'United Kingdom',
+      'name': 'Revolut',
+      'type': 'Wallet',
+      'domain': 'revolut.com'
+    },
+    {
+      'country': 'United Arab Emirates',
+      'name': 'Emirates NBD',
+      'type': 'Bank',
+      'domain': 'emiratesnbd.com'
+    },
+    {
+      'country': 'United Arab Emirates',
+      'name': 'First Abu Dhabi Bank',
+      'type': 'Bank',
+      'domain': 'bankfab.com'
+    },
+    {
+      'country': 'United Arab Emirates',
+      'name': 'ADCB',
+      'type': 'Bank',
+      'domain': 'adcb.com'
+    },
+    {
+      'country': 'United Arab Emirates',
+      'name': 'Careem Pay',
+      'type': 'Wallet',
+      'domain': 'careem.com'
+    },
+    {
+      'country': 'Saudi Arabia',
+      'name': 'Al Rajhi Bank',
+      'type': 'Bank',
+      'domain': 'alrajhibank.com.sa'
+    },
+    {
+      'country': 'Saudi Arabia',
+      'name': 'Saudi National Bank',
+      'type': 'Bank',
+      'domain': 'alahli.com'
+    },
+    {
+      'country': 'Saudi Arabia',
+      'name': 'STC Pay',
+      'type': 'Wallet',
+      'domain': 'stcpay.com.sa'
+    },
+    {
+      'country': 'Bangladesh',
+      'name': 'bKash',
+      'type': 'Wallet',
+      'domain': 'bkash.com'
+    },
+    {
+      'country': 'Bangladesh',
+      'name': 'Nagad',
+      'type': 'Wallet',
+      'domain': 'nagad.com.bd'
+    },
+    {
+      'country': 'Malaysia',
+      'name': 'Maybank',
+      'type': 'Bank',
+      'domain': 'maybank.com'
+    },
+    {
+      'country': 'Malaysia',
+      'name': 'Touch n Go eWallet',
+      'type': 'Wallet',
+      'domain': 'tngdigital.com.my'
+    },
+    {
+      'country': 'Indonesia',
+      'name': 'GoPay',
+      'type': 'Wallet',
+      'domain': 'gopay.co.id'
+    },
+    {
+      'country': 'Indonesia',
+      'name': 'DANA',
+      'type': 'Wallet',
+      'domain': 'dana.id'
+    },
+    {
+      'country': 'Turkey',
+      'name': 'Ziraat Bank',
+      'type': 'Bank',
+      'domain': 'ziraatbank.com.tr'
+    },
+    {'country': 'Qatar', 'name': 'QNB', 'type': 'Bank', 'domain': 'qnb.com'},
+    {
+      'country': 'Egypt',
+      'name': 'CIB Egypt',
+      'type': 'Bank',
+      'domain': 'cibeg.com'
+    },
+    {
+      'country': 'Singapore',
+      'name': 'DBS',
+      'type': 'Bank',
+      'domain': 'dbs.com'
+    },
+    {'country': 'Canada', 'name': 'RBC', 'type': 'Bank', 'domain': 'rbc.com'},
+    {
+      'country': 'Australia',
+      'name': 'Commonwealth Bank',
+      'type': 'Bank',
+      'domain': 'commbank.com.au'
+    },
+    {
+      'country': 'Japan',
+      'name': 'PayPay',
+      'type': 'Wallet',
+      'domain': 'paypay.ne.jp'
+    },
+    {
+      'country': 'Global',
+      'name': 'Visa',
+      'type': 'Card Network',
+      'domain': 'visa.com'
+    },
+    {
+      'country': 'Global',
+      'name': 'Mastercard',
+      'type': 'Card Network',
+      'domain': 'mastercard.com'
+    },
+    {
+      'country': 'Global',
+      'name': 'Payoneer',
+      'type': 'Global Payment',
+      'domain': 'payoneer.com'
+    },
+    {
+      'country': 'Global',
+      'name': 'PayPal',
+      'type': 'Global Payment',
+      'domain': 'paypal.com'
+    },
+    {
+      'country': 'Global',
+      'name': 'Stripe',
+      'type': 'Gateway',
+      'domain': 'stripe.com'
+    },
+    {
+      'country': 'Global',
+      'name': 'Wise',
+      'type': 'Global Payment',
+      'domain': 'wise.com'
+    },
+  ];
+
+  List<Map<String, String>> get _visibleCountries {
+    final q = _globalPaymentSearch.trim().toLowerCase();
+    final list = _globalCountries
+        .where((c) => q.isEmpty || c['name']!.toLowerCase().contains(q))
+        .toList();
+    list.sort((a, b) {
+      final priority = {
+        'Pakistan': 0,
+        'India': 1,
+        'Afghanistan': 2,
+        'Algeria': 3,
+        'Bahrain': 4,
+        'Bangladesh': 5,
+        'Egypt': 6,
+        'Indonesia': 7,
+        'Iran': 8,
+        'Iraq': 9,
+        'Jordan': 10,
+        'Malaysia': 11,
+        'Maldives': 12,
+        'Morocco': 13,
+        'Oman': 14,
+        'Qatar': 15,
+        'Saudi Arabia': 16,
+        'Turkey': 17,
+        'United Arab Emirates': 18
+      };
+      return (priority[a['name']] ?? 100).compareTo(priority[b['name']] ?? 100);
+    });
+    return list;
+  }
+
+  List<Map<String, String>> get _visibleProviders {
+    final q = _globalPaymentSearch.trim().toLowerCase();
+    return _globalProviders.where((p) {
+      final countryMatch =
+          p['country'] == _selectedPaymentCountry || p['country'] == 'Global';
+      final searchMatch =
+          q.isEmpty || p.values.any((v) => v.toLowerCase().contains(q));
+      return q.isEmpty ? countryMatch : searchMatch;
+    }).toList();
+  }
+
+  Future<void> _addGlobalProvider() async {
+    final nameController = TextEditingController();
+    final domainController = TextEditingController();
+    String country = _selectedPaymentCountry;
+    String type = 'Bank';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refreshDialog) => AlertDialog(
+          title: const Text('ADD NEW PROVIDER'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Provider / Bank Name',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: country,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Country',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: _globalCountries.map((c) {
+                    return DropdownMenuItem(
+                      value: c['name']!,
+                      child: Text(c['name']!),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      refreshDialog(() => country = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: type,
+                  decoration: const InputDecoration(
+                    labelText: 'Provider Type',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    'Bank',
+                    'Wallet',
+                    'UPI',
+                    'Gateway',
+                    'Global Payment',
+                    'Card Network',
+                    'Other',
+                  ]
+                      .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      refreshDialog(() => type = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: domainController,
+                  decoration: const InputDecoration(
+                    labelText: 'Website Domain',
+                    hintText: 'example.com',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('CANCEL'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final name = nameController.text.trim();
+                final domain = domainController.text
+                    .trim()
+                    .replaceFirst(RegExp(r'^https?://'), '')
+                    .replaceAll('/', '');
+                if (name.isEmpty || domain.isEmpty) return;
+
+                final exists = _globalProviders.any((p) =>
+                    p['name']!.toLowerCase() == name.toLowerCase() &&
+                    p['country'] == country);
+                if (exists) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content:
+                            Text('Provider already exists for this country.')),
+                  );
+                  return;
+                }
+
+                setState(() {
+                  _globalProviders.add({
+                    'country': country,
+                    'name': name,
+                    'type': type,
+                    'domain': domain,
+                  });
+                  _selectedPaymentCountry = country;
+                  _selectedGlobalProviders.add('$country:$name');
+                });
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('ADD PROVIDER'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    nameController.dispose();
+    domainController.dispose();
+  }
+
+  Widget _providerDetailsField(String key, String label,
+      {TextInputType keyboardType = TextInputType.text, int maxLines = 1}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextFormField(
+        key: ValueKey('${_activeGlobalProvider?['name']}:$key'),
+        initialValue: _globalProviderDetailsDraft[key] ?? '',
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        onChanged: (value) => _globalProviderDetailsDraft[key] = value,
+        decoration: InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: const Color(0xFFF7FAFB),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(11),
+            borderSide: const BorderSide(color: Color(0xFFDCE6E8)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(11),
+            borderSide: const BorderSide(color: Color(0xFFDCE6E8)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _providerDetailsPopup(Map<String, String> provider) {
+    final name = provider['name'] ?? 'Payment Provider';
+    final country = provider['country'] ?? _selectedPaymentCountry;
+    final type = provider['type'] ?? '';
+    final isBank = type.toLowerCase() == 'bank';
+    final key = '$country:$name';
+    final title = isBank ? 'BANK ACCOUNT DETAILS' : 'ONLINE PAYMENT DETAILS';
+
+    return Container(
+      key: ValueKey('details-$key'),
+      margin: const EdgeInsets.only(top: 12, bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFFFF), Color(0xFFEAF4F5)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFD0AD65), width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1C18536A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(
+              isBank ? Icons.account_balance_rounded : Icons.language_rounded,
+              color: const Color(0xFF176F7C),
+              size: 23,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Color(0xFF18536A),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Close details',
+              onPressed: () => setState(() => _activeGlobalProvider = null),
+              icon: const Icon(Icons.close_rounded, color: Color(0xFF64818A)),
+            ),
+          ]),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE1F1F3),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Row(children: [
+              const Icon(Icons.verified_user_outlined,
+                  color: Color(0xFF176F7C), size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        color: Color(0xFF203047),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      '$country • $type',
+                      style: const TextStyle(
+                        color: Color(0xFF64818A),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Text(
+                'SELECTED',
+                style: TextStyle(
+                  color: Color(0xFF328566),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 13),
+          const Text(
+            '01 — ACCOUNT HOLDER DETAILS',
+            style: TextStyle(
+              color: Color(0xFF176F7C),
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 9),
+          _providerDetailsField(
+              'accountTitle', 'Account Holder / Account Title'),
+          _providerDetailsField('email', 'Email Address',
+              keyboardType: TextInputType.emailAddress),
+          _providerDetailsField(
+            'accountNumber',
+            isBank ? 'Account Number / IBAN' : 'Wallet ID / Merchant Account',
+          ),
+          const SizedBox(height: 3),
+          const Text(
+            '02 — TRANSACTION DETAILS',
+            style: TextStyle(
+              color: Color(0xFF176F7C),
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 9),
+          _providerDetailsField('transactionId', 'Transaction ID / Reference'),
+          _providerDetailsField('amount', 'Transaction Amount',
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true)),
+          _providerDetailsField(
+              'transactionDate', 'Transaction Date (DD-MM-YYYY)'),
+          _providerDetailsField('note', 'Payment Note', maxLines: 2),
+          const SizedBox(height: 3),
+          const Text(
+            '03 — PAYMENT PROOF & VERIFICATION',
+            style: TextStyle(
+              color: Color(0xFF176F7C),
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                    'Receipt upload will be connected in the next integration stage.'),
+              ),
+            ),
+            icon: const Icon(Icons.upload_file_rounded),
+            label: const Text('UPLOAD RECEIPT / PAYMENT PROOF'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF176F7C),
+              side: const BorderSide(color: Color(0xFFD0AD65)),
+            ),
+          ),
+          const SizedBox(height: 5),
+          const Row(children: [
+            Icon(Icons.pending_outlined, color: Color(0xFFB87550), size: 17),
+            SizedBox(width: 6),
+            Text(
+              'Verification Status: PENDING',
+              style: TextStyle(
+                color: Color(0xFF9A7044),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 13),
+          const Text(
+            '04 — ACTION CENTER',
+            style: TextStyle(
+              color: Color(0xFF176F7C),
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 9),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: Text('$name — Details Preview'),
+                      content: SingleChildScrollView(
+                        child: Text(
+                          _globalProviderDetailsDraft.entries
+                                  .where((e) => e.value.trim().isNotEmpty)
+                                  .map((e) => '${e.key}: ${e.value}')
+                                  .join('\n')
+                                  .isEmpty
+                              ? 'Abhi koi details enter nahi ki gayi.'
+                              : _globalProviderDetailsDraft.entries
+                                  .where((e) => e.value.trim().isNotEmpty)
+                                  .map((e) => '${e.key}: ${e.value}')
+                                  .join('\n'),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: const Text('CLOSE'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.visibility_outlined, size: 16),
+                label: const Text('PREVIEW'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                        'Print feature will be connected during integration.'),
+                  ),
+                ),
+                icon: const Icon(Icons.print_outlined, size: 16),
+                label: const Text('PRINT'),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _globalProviderDetailsDraft.clear();
+                    _activeGlobalProvider = null;
+                  });
+                },
+                child: const Text('CANCEL'),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _savedGlobalProviderDetails[key] =
+                        Map<String, String>.from(_globalProviderDetailsDraft);
+                    _selectedGlobalProviders.add(key);
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$name details saved in this screen.'),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.save_rounded, size: 16),
+                label: const Text('SAVE DETAILS'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF176F7C),
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Virtual details workspace — no live bank transfer, payment connection or verification is performed.',
+            style: TextStyle(color: Color(0xFF789097), fontSize: 9),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _globalPaymentPicker() {
+    final providers = _visibleProviders;
+    return Container(
+      margin: const EdgeInsets.only(top: 13, bottom: 13),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFEAF4F5)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD0AD65), width: 1.6),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x1C18536A), blurRadius: 12, offset: Offset(0, 4))
+        ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.public_rounded, color: Color(0xFF176F7C), size: 24),
+          const SizedBox(width: 8),
+          const Expanded(
+              child: Text('GLOBAL PAYMENT DIRECTORY',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF18536A),
+                      fontSize: 14))),
+          IconButton(
+              onPressed: () => setState(() => _showGlobalPaymentPicker = false),
+              icon: const Icon(Icons.close_rounded, color: Color(0xFF64818A))),
+        ]),
+        TextField(
+          onChanged: (v) => setState(() => _globalPaymentSearch = v),
+          decoration: InputDecoration(
+            hintText: 'Search 195 countries, banks, wallets, gateways...',
+            prefixIcon:
+                const Icon(Icons.search_rounded, color: Color(0xFF176F7C)),
+            filled: true,
+            fillColor: const Color(0xFFF4F8FA),
+            contentPadding: const EdgeInsets.symmetric(vertical: 11),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(13),
+                borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text('COUNTRIES • SELECT A FLAG',
+            style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF64818A))),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 154,
+          child: GridView.builder(
+            itemCount: _visibleCountries.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 7,
+                crossAxisSpacing: 7,
+                childAspectRatio: 2.45),
+            itemBuilder: (context, i) {
+              final c = _visibleCountries[i];
+              final selected = _selectedPaymentCountry == c['name'];
+              return InkWell(
+                onTap: () =>
+                    setState(() => _selectedPaymentCountry = c['name']!),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFFDDF2F4) : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: selected
+                            ? const Color(0xFF159AB0)
+                            : const Color(0xFFDCE6E8),
+                        width: selected ? 1.5 : 1),
+                  ),
+                  child: Row(children: [
+                    ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: Image.network(
+                            'https://flagcdn.com/w80/${c['code']}.png',
+                            width: 25,
+                            height: 18,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const Icon(Icons.flag_rounded, size: 17))),
+                    const SizedBox(width: 5),
+                    Expanded(
+                        child: Text(c['name']!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: selected
+                                    ? FontWeight.w900
+                                    : FontWeight.w700,
+                                color: const Color(0xFF203047)))),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          const Expanded(
+              child: Text('BANKS & ONLINE PAYMENT OPTIONS',
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF64818A)))),
+          Text('${providers.length} options',
+              style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF176F7C))),
+        ]),
+        const SizedBox(height: 8),
+        if (providers.isEmpty)
+          const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                  'No listed provider found. Try another country or search.',
+                  style: TextStyle(color: Color(0xFF64818A), fontSize: 12)))
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: providers.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 2.7),
+            itemBuilder: (context, i) {
+              final p = providers[i];
+              final key = '${p['country']}:${p['name']}';
+              final selected = _selectedGlobalProviders.contains(key);
+              return InkWell(
+                onTap: () => setState(() {
+                  if (selected) {
+                    _selectedGlobalProviders.remove(key);
+                  } else {
+                    _selectedGlobalProviders.add(key);
+                  }
+                  _activeGlobalProvider = Map<String, String>.from(p);
+                  _globalProviderDetailsDraft.clear();
+                  _globalProviderDetailsDraft.addAll(
+                    _savedGlobalProviderDetails[key] ?? const {},
+                  );
+                }),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFFE1F4E9) : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: selected
+                            ? const Color(0xFF328566)
+                            : const Color(0xFFDCE6E8)),
+                  ),
+                  child: Row(children: [
+                    ClipRRect(
+                        borderRadius: BorderRadius.circular(7),
+                        child: Image.network(
+                            'https://logo.clearbit.com/${p['domain']}',
+                            width: 29,
+                            height: 29,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                                Icons.account_balance_rounded,
+                                color: Color(0xFF176F7C),
+                                size: 25))),
+                    const SizedBox(width: 7),
+                    Expanded(
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(p['name']!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF203047))),
+                          Text('${p['type']} • ${p['country']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 8, color: Color(0xFF64818A))),
+                        ])),
+                    Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.add_circle_outline_rounded,
+                        size: 17,
+                        color: selected
+                            ? const Color(0xFF328566)
+                            : const Color(0xFF64818A)),
+                  ]),
+                ),
+              );
+            },
+          ),
+        if (_activeGlobalProvider != null)
+          _providerDetailsPopup(_activeGlobalProvider!),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: _addGlobalProvider,
+            icon: const Icon(Icons.add_business_rounded, size: 17),
+            label: const Text('ADD NEW PROVIDER'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF176F7C),
+              side: const BorderSide(color: Color(0xFFD0AD65)),
+              textStyle: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(
+              child: Text('${_selectedGlobalProviders.length} methods selected',
+                  style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF18536A)))),
+          ElevatedButton.icon(
+            onPressed: _selectedGlobalProviders.isEmpty
+                ? null
+                : () => setState(() {
+                      payment =
+                          'Other (${_selectedGlobalProviders.length} selected)';
+                      _showGlobalPaymentPicker = false;
+                    }),
+            icon: const Icon(Icons.check_rounded, size: 17),
+            label: const Text('ADD SELECTED'),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF176F7C),
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: const Color(0xFFDCE6E8),
+                textStyle:
+                    const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+          ),
+        ]),
+        const Text(
+            'Provider availability and logos may vary by country. This is a virtual directory; no payment connection is made.',
+            style: TextStyle(fontSize: 9, color: Color(0xFF789097))),
+      ]),
+    );
+  }
 
   final products = [
     {
@@ -202,6 +1457,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                   Icons.person_add_alt_1_rounded,
                   'ADD NEW',
                   () => _message('Add New Customer — preview control'),
+                  compact: true,
                 )),
                 const SizedBox(width: 7),
                 Expanded(
@@ -209,6 +1465,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                   Icons.swap_horiz_rounded,
                   'CHANGE',
                   () => _message('Change Customer — use Select Customer above'),
+                  compact: true,
                 )),
                 const SizedBox(width: 7),
                 Expanded(
@@ -216,6 +1473,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                   Icons.menu_book_rounded,
                   'KHATA',
                   () => _message('Customer Khata — preview control'),
+                  compact: true,
                 )),
               ],
             ),
@@ -305,6 +1563,7 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                                 : Icons.new_releases_rounded,
                         c.toUpperCase(),
                         () => setState(() => category = c),
+                        compact: true,
                       ),
                     ),
                   ),
@@ -482,9 +1741,15 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                     _paymentTile(Icons.menu_book_rounded, 'UDHAAR',
                         const Color(0xFFB87550), 'Credit / Udhaar'),
                     _paymentTile(Icons.monetization_on_outlined, 'OTHER',
-                        const Color(0xFF64818A), 'Other'),
+                        const Color(0xFF64818A), 'Other',
+                        onTap: () => setState(() {
+                              payment = 'Other';
+                              _showGlobalPaymentPicker =
+                                  !_showGlobalPaymentPicker;
+                            })),
                   ],
                 ),
+                if (_showGlobalPaymentPicker) _globalPaymentPicker(),
                 const SizedBox(height: 13),
                 Container(
                   width: double.infinity,
@@ -1062,10 +2327,11 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
     );
   }
 
-  Widget _paymentTile(IconData icon, String label, Color color, String value) =>
+  Widget _paymentTile(IconData icon, String label, Color color, String value,
+          {VoidCallback? onTap}) =>
       InkWell(
         borderRadius: BorderRadius.circular(19),
-        onTap: () => setState(() => payment = value),
+        onTap: onTap ?? () => setState(() => payment = value),
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
@@ -1549,7 +2815,8 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
                 color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
       );
 
-  Widget _metalButton(IconData icon, String label, VoidCallback onPressed) =>
+  Widget _metalButton(IconData icon, String label, VoidCallback onPressed,
+          {bool compact = false}) =>
       Container(
         decoration: BoxDecoration(
             gradient: const LinearGradient(
@@ -1562,13 +2829,26 @@ class _NewSaleVirtualScreenState extends State<NewSaleVirtualScreen> {
             ]),
         child: ElevatedButton.icon(
           onPressed: onPressed,
-          icon: Icon(icon),
-          label: Text(label),
+          icon: Icon(icon, size: compact ? 17 : 24),
+          label: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: compact ? 12 : 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
             shadowColor: Colors.transparent,
-            padding: const EdgeInsets.all(16),
+            padding: compact
+                ? const EdgeInsets.symmetric(horizontal: 5, vertical: 10)
+                : const EdgeInsets.all(16),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
           ),
