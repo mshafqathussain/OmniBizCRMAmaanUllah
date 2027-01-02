@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'sale_return_virtual_screen.dart';
 
 class SaleReturnRefundDashboardScreen extends StatelessWidget {
   final Map<String, bool>? staffPermissions;
@@ -262,43 +263,57 @@ class SaleReturnRefundDashboardScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final option = section.options[index];
               final colorIndex = index % tileColors.length;
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: tileColors[colorIndex],
-                        borderRadius: BorderRadius.circular(9),
+              return InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: option.title == 'New Sale Return'
+                    ? () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SaleReturnVirtualScreen(),
+                          ),
+                        );
+                      }
+                    : null,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: tileColors[colorIndex],
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Icon(
+                          option.icon,
+                          color: iconColors[colorIndex],
+                          size: 20,
+                        ),
                       ),
-                      child: Icon(
-                        option.icon,
-                        color: iconColors[colorIndex],
-                        size: 20,
+                      const SizedBox(height: 5),
+                      Text(
+                        option.title,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF334155),
+                          fontSize: 9,
+                          height: 1.15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      option.title,
-                      textAlign: TextAlign.center,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF334155),
-                        fontSize: 9,
-                        height: 1.15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
