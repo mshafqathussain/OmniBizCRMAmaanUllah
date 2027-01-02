@@ -37,6 +37,11 @@ jobs:
       - name: Generate Android project
         run: flutter create . --platforms=android --org com.omnibizcrm --project-name app
 
+      - name: Configure Gradle memory for GitHub Actions
+        run: |
+          sed -i 's|^org.gradle.jvmargs=.*|org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8|' android/gradle.properties
+          grep '^org.gradle.jvmargs=' android/gradle.properties
+
       - name: Set and verify Android package ID
         run: |
           sed -i -E 's/namespace = ".*"/namespace = "com.omnibizcrm.app"/; s/applicationId = ".*"/applicationId = "com.omnibizcrm.app"/' android/app/build.gradle.kts

@@ -21,6 +21,11 @@ jobs:
       - name: Flutter dependencies
         run: flutter pub get
 
+      - name: Configure Gradle memory for GitHub Actions
+        run: |
+          sed -i 's|^org.gradle.jvmargs=.*|org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8|' android/gradle.properties
+          grep '^org.gradle.jvmargs=' android/gradle.properties
+
       - name: Fix image_cropper Android compile SDK
         run: |
           PLUGIN_FILES="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/image_cropper-*/android/build.gradle*' -o -path '*/image_cropper_android-*/android/build.gradle*' \) -not -path '*/example/*')"
